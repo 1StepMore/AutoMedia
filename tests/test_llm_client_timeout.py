@@ -116,6 +116,8 @@ def test_build_client_fallback_spec_inherits_timeout() -> None:
     client = _build_client(_config(timeout=42), provider_spec=spec)
     try:
         assert "fallback.test" in str(client.base_url)
+        # The primary provider's key must not leak into a different provider.
+        assert client.api_key == "sk-fallback"
         assert client.timeout.read == 42
         assert client.timeout.connect == 10
         assert client.max_retries == 0

@@ -622,18 +622,23 @@ def _build_client(
             "Install it with: pip install automedia[openai]"
         ) from None
 
-    llm_cfg: dict[str, Any] = dict(config.get("llm", {}).get(task_type, {}))
+    llm_cfg: dict[str, Any] = config.get("llm", {}).get(task_type, {})
     if provider_spec is not None:
-        # Merge the fallback spec OVER the task block instead of replacing it.
-        # Replacing it dropped every key the spec does not carry — notably
-        # `timeout`, so every fallback attempt silently used the 600s default
-        # and ignored ``llm.<task>.timeout`` / ``AUTOMEDIA_LLM_TIMEOUT``.
-        # Measured as a peer-disconnect hang on the fallback path (#733):
+        # A fallback provider spec carries only provider/model/base_url/key, so
+        # replacing the task block with it dropped ``timeout``: every fallback
+        # attempt then used the 600s default and ignored
+        # ``llm.<task>.timeout`` / ``AUTOMEDIA_LLM_TIMEOUT`` (#733 — the stall
         # stacks sat in httpx ``_receive_response_headers`` for 30+ minutes
-        # while the operator's 60s timeout never applied.
-        for key, value in provider_spec.items():
-            if value is not None and value != "":
-                llm_cfg[key] = value
+        # while the operator's 60s never applied).
+        # Only the transport bound is inherited: credentials and routing must
+        # stay exactly what the spec says, otherwise a cross-provider fallback
+        # with an intentionally empty key would silently borrow the primary
+        # provider's key (the doctor reports that case).
+        inherited_timeout = llm_cfg.get("timeout")
+        llm_cfg = dict(provider_spec)
+        if llm_cfg.get("timeout") in (None, "") and inherited_timeout not in (None, ""):
+            llm_cfg["timeout"] = inherited_timeout
+
     provider: str = llm_cfg.get("provider", "") or ""
     api_key: str = llm_cfg.get("api_key", "") or ""
 
