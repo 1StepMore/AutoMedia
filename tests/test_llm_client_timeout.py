@@ -99,6 +99,30 @@ def test_build_client_applies_configured_timeout() -> None:
         client.close()
 
 
+def test_build_client_fallback_spec_inherits_timeout() -> None:
+    """A fallback provider spec must not drop ``llm.<task>.timeout`` (#733).
+
+    The fallback chain passes a spec that carries only provider/model/base_url/
+    api_key.  Replacing the task block with it made every fallback attempt fall
+    back to the 600s default, so ``AUTOMEDIA_LLM_TIMEOUT`` had no effect on the
+    path that actually hung.
+    """
+    spec: dict[str, Any] = {
+        "provider": "openai",
+        "model": "fallback-model",
+        "base_url": "https://fallback.test/v1",
+        "api_key": "sk-fallback",
+    }
+    client = _build_client(_config(timeout=42), provider_spec=spec)
+    try:
+        assert "fallback.test" in str(client.base_url)
+        assert client.timeout.read == 42
+        assert client.timeout.connect == 10
+        assert client.max_retries == 0
+    finally:
+        client.close()
+
+
 def test_build_client_without_timeout_uses_socket_bounded_default() -> None:
     """Missing timeout no longer leaves the unbounded SDK defaults (#733).
 

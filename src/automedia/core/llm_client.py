@@ -622,9 +622,18 @@ def _build_client(
             "Install it with: pip install automedia[openai]"
         ) from None
 
-    llm_cfg: dict[str, Any] = config.get("llm", {}).get(task_type, {})
+    llm_cfg: dict[str, Any] = dict(config.get("llm", {}).get(task_type, {}))
     if provider_spec is not None:
-        llm_cfg = provider_spec
+        # Merge the fallback spec OVER the task block instead of replacing it.
+        # Replacing it dropped every key the spec does not carry — notably
+        # `timeout`, so every fallback attempt silently used the 600s default
+        # and ignored ``llm.<task>.timeout`` / ``AUTOMEDIA_LLM_TIMEOUT``.
+        # Measured as a peer-disconnect hang on the fallback path (#733):
+        # stacks sat in httpx ``_receive_response_headers`` for 30+ minutes
+        # while the operator's 60s timeout never applied.
+        for key, value in provider_spec.items():
+            if value is not None and value != "":
+                llm_cfg[key] = value
     provider: str = llm_cfg.get("provider", "") or ""
     api_key: str = llm_cfg.get("api_key", "") or ""
 
