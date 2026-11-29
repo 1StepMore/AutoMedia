@@ -1609,6 +1609,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#chain-wide-wall-clock-budget-739" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chain-wide wall-clock budget (#739)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#thinking-disable-pathway-525" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2516,6 +2527,11 @@ is the onboarding guide. How to read a scenario:</p>
 <td><code>600</code> (plus a 10s connect bound; unset = these socket defaults, SDK retries off)</td>
 </tr>
 <tr>
+<td><code>AUTOMEDIA_LLM_TOTAL_BUDGET</code></td>
+<td>Wall-clock budget for the whole provider-fallback chain (seconds; overrides <code>llm.&lt;task&gt;.total_budget</code>; <code>&lt;= 0</code> disables the guard, garbage falls back to the default)</td>
+<td><code>900</code> (#739)</td>
+</tr>
+<tr>
 <td><code>AUTOMEDIA_FAKE_LLM</code></td>
 <td>Set to <code>1</code> for deterministic mock LLM responses</td>
 <td>(unset)</td>
@@ -2563,6 +2579,20 @@ is the onboarding guide. How to read a scenario:</p>
 </tbody>
 </table>
 <p>The <code>AUTOMEDIA_LLM_*</code> vars map to <code>llm.text_generation.*</code> config keys in <code>automedia/core/config_loader.py</code>. See <code>.env.example</code> for the complete list.</p>
+<h3 id="chain-wide-wall-clock-budget-739">Chain-wide wall-clock budget (#739)<a class="headerlink" href="#chain-wide-wall-clock-budget-739" title="Permanent link">&para;</a></h3>
+<p>A single call may legally run long (a real call measured ~522s), so the
+per-call timeout stays large. The <strong>chain</strong> (attempts x providers x
+degradation passes) is bounded by a wall-clock budget instead:</p>
+<ul>
+<li>Resolution: env <code>AUTOMEDIA_LLM_TOTAL_BUDGET</code> &gt; <code>llm.&lt;task&gt;.total_budget</code>
+  in <code>~/.automedia/model_config.yaml</code> &gt; 900s default.</li>
+<li><code>&lt;= 0</code> disables the guard; a non-numeric value falls back to the default
+  (a typo cannot silently unbind the chain).</li>
+<li>When the budget is spent, the next provider is NOT attempted: the call
+  fails fast with an <code>LLMError</code> naming the budget, the skipped provider,
+  and the knob to raise. Per-client timeouts are clamped to the remaining
+  budget so one provider can no longer burn 600s x retries of chain time.</li>
+</ul>
 <h3 id="thinking-disable-pathway-525">Thinking-disable pathway (#525)<a class="headerlink" href="#thinking-disable-pathway-525" title="Permanent link">&para;</a></h3>
 <p>Reasoning-mode models share <code>max_tokens</code> between hidden reasoning and visible
 content — long tasks surface as empty output or truncation, not errors. Each
