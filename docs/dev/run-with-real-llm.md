@@ -29,6 +29,7 @@ export AUTOMEDIA_LLM_BASE_URL=<端点路径，按提供方规定>   # 形如 htt
 export AUTOMEDIA_LLM_MODEL=<模型名>
 export AUTOMEDIA_LLM_MAX_TOKENS=8192                    # 推理模型会把默认 2048 预算烧在 reasoning 上
 export AUTOMEDIA_LLM_TIMEOUT=180                        # 慢端点可调低（默认 600s 总超时 / 10s 连接超时，#733）
+export AUTOMEDIA_LLM_TOTAL_BUDGET=900                   # 整条 fallback 链的墙钟预算，默认 900s（#739）
 unset AUTOMEDIA_FAKE_LLM                                # 关键：别让 fake 混进质量验收
 ```
 

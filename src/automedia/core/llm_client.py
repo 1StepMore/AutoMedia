@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
 import time
 from copy import deepcopy
@@ -902,12 +903,102 @@ def _client_wall_clock_budget(client: OpenAI) -> float | None:
     bound.
     """
     timeout = getattr(client, "timeout", None)
+    if isinstance(timeout, int | float) and timeout > 0:
+        return float(timeout)
     candidates: list[float] = []
     for attr in ("read", "write", "pool", "connect"):
         value = getattr(timeout, attr, None)
         if isinstance(value, int | float) and value > 0:
             candidates.append(float(value))
     return max(candidates) if candidates else None
+
+
+# ---------------------------------------------------------------------------
+# Chain-wide wall-clock budget (#739, option A)
+# ---------------------------------------------------------------------------
+
+# One real call measured ~522s, so the per-call read timeout must stay large;
+# this budget bounds the *chain* (attempts x providers x degradation passes)
+# instead of a single attempt.
+_DEFAULT_TOTAL_BUDGET_S: float = 900.0
+
+
+def _llm_chain_budget(
+    config: dict[str, Any], task_type: str
+) -> tuple[float, float] | None:
+    """Wall-clock budget for the whole provider-fallback chain (#739).
+
+    Resolution order: env ``AUTOMEDIA_LLM_TOTAL_BUDGET`` (incl. ``.env``
+    overlay) > ``llm.<task>.total_budget`` > 900s default.
+
+    Returns ``(total_budget_s, monotonic_deadline)``, or ``None`` when the
+    budget is explicitly disabled (non-positive / non-finite / unparseable
+    values fall back to the default rather than disabling it — only an
+    explicit ``<= 0`` disables, so a typo cannot silently unbind the chain).
+    """
+    value: Any = env_lookup("AUTOMEDIA_LLM_TOTAL_BUDGET")
+    if value is None or str(value).strip() == "":
+        value = config.get("llm", {}).get(task_type, {}).get("total_budget")
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        return (
+            _DEFAULT_TOTAL_BUDGET_S,
+            time.monotonic() + _DEFAULT_TOTAL_BUDGET_S,
+        )
+    try:
+        budget = float(value)
+    except (TypeError, ValueError):
+        return (
+            _DEFAULT_TOTAL_BUDGET_S,
+            time.monotonic() + _DEFAULT_TOTAL_BUDGET_S,
+        )
+    if not math.isfinite(budget) or budget <= 0:
+        return None
+    return budget, time.monotonic() + budget
+
+
+def _guard_chain_budget(
+    chain: tuple[float, float] | None, provider: str, stage: str
+) -> None:
+    """Raise :class:`LLMError` once the chain-wide budget is spent.
+
+    Called *between* providers, before any network work: an exhausted budget
+    fails fast with the layer information an operator needs instead of
+    burning another per-provider 600s timeout stack (#739).  The message
+    names the budget, the provider that was NOT attempted, and how to raise
+    the limit.
+    """
+    if chain is None:
+        return
+    total, deadline = chain
+    if deadline - time.monotonic() <= 0:
+        raise LLMError(
+            f"LLM total wall-clock budget {total:.0f}s exhausted before "
+            f"provider {provider!r} (stage={stage}); the attempt was NOT "
+            f"made. Raise llm.<task>.total_budget or "
+            f"AUTOMEDIA_LLM_TOTAL_BUDGET to allow more time."
+        )
+
+
+def _cap_client_to_budget(
+    client: OpenAI, chain: tuple[float, float] | None
+) -> OpenAI:
+    """Clamp *client*'s wall-clock bound to the remaining chain budget.
+
+    ``_client_wall_clock_budget`` derives the tenacity delay budget from the
+    client's own timeout, so clamping the timeout clamps the httpx attempt
+    and the retry loop in one move (#739).  Returns the client unchanged
+    when the budget is disabled, the client's own bound already fits inside
+    the remaining budget, or the client exposes no numeric bound (in-memory
+    mocks — guessing a clamp there would replace a client the retry layer
+    already trusts).
+    """
+    if chain is None:
+        return client
+    remaining = chain[1] - time.monotonic()
+    current = _client_wall_clock_budget(client)
+    if current is None or remaining >= current or remaining <= 0:
+        return client
+    return client.with_options(timeout=remaining, max_retries=0)
 
 
 def _llm_chat_completion_with_retry(
@@ -1433,11 +1524,16 @@ def _structured_completion_with_fallback(
             "Set it in ~/.automedia/model_config.yaml or pass model= explicitly."
         )
 
+    chain = _llm_chain_budget(config, task_type)
     errors: list[str] = []
     for spec in specs:
         provider_key: str = spec.get("provider", "openai") or "openai"
+        _guard_chain_budget(chain, provider_key, stage="structured_chain")
         try:
-            client = _build_client(config, task_type=task_type, provider_spec=spec)
+            client = _cap_client_to_budget(
+                _build_client(config, task_type=task_type, provider_spec=spec),
+                chain,
+            )
             resolved_model: str = model or spec.get("model", "")
             if not resolved_model:
                 raise LLMError(
@@ -1680,6 +1776,13 @@ def _structured_completion_with_fallback(
                         # The bigger budget needs wall clock; bound the whole
                         # retry with the widened timeout instead of the SDK
                         # default (#625).
+                        if chain is not None:
+                            # #739: the escalated wall clock may not extend
+                            # the chain-wide budget.
+                            escalated_timeout = max(
+                                min(escalated_timeout, chain[1] - time.monotonic()),
+                                1.0,
+                            )
                         attempt_client = client.with_options(
                             timeout=escalated_timeout, max_retries=0
                         )
@@ -1861,9 +1964,11 @@ def llm_complete(
             "Set it in ~/.automedia/model_config.yaml or pass model= explicitly."
         )
 
+    chain = _llm_chain_budget(config, task_type)
     errors: list[str] = []
     for spec in specs:
         spec_provider: str = spec.get("provider", "openai") or "openai"
+        _guard_chain_budget(chain, spec_provider, stage="complete_chain")
         try:
             client = _build_client(config, task_type=task_type, provider_spec=spec)
             if timeout is not None:
@@ -1871,6 +1976,7 @@ def llm_complete(
                 # SDK's own transparent retries (default 2); without it a 15s
                 # socket timeout still costs up to 3x as the SDK retries.
                 client = client.with_options(timeout=timeout, max_retries=0)
+            client = _cap_client_to_budget(client, chain)
             resolved_model: str = model or spec.get("model", "")
             if not resolved_model:
                 raise LLMError(
@@ -2052,11 +2158,16 @@ def llm_complete_structured(
             "Set it in ~/.automedia/model_config.yaml or pass model= explicitly."
         )
 
+    chain = _llm_chain_budget(config, task_type)
     errors: list[str] = []
     for spec in specs:
         spec_provider: str = spec.get("provider", "openai") or "openai"
+        _guard_chain_budget(chain, spec_provider, stage="structured_chain")
         try:
-            client = _build_client(config, task_type=task_type, provider_spec=spec)
+            client = _cap_client_to_budget(
+                _build_client(config, task_type=task_type, provider_spec=spec),
+                chain,
+            )
             resolved_model: str = model or spec.get("model", "")
             if not resolved_model:
                 raise LLMError(
