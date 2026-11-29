@@ -5,7 +5,7 @@
 | Path | Size (bytes) | Type |
 |------|-------------:|------|
 | AGENTS.md | 15721 | file |
-| README.md | 36113 | file |
+| README.md | 36153 | file |
 | docs/AGENTS.md | 827 | file |
 | docs/adr | — | dir |
 | docs/adr/ADR-001-singleton-registry-unification.md | 4740 | file |

@@ -89,6 +89,7 @@ The 8 manual-stub rows are **intentional divergences** documented in `docs/dev/f
 
 ## Table of Contents
 
+- [Platform support](#platform-support)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Agent Quickstart](#agent-quickstart)
