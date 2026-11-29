@@ -291,19 +291,17 @@ class AudioPipeline:
         ]
 
         logger.info("edge-tts: generating TTS → %s", output_path)
-        result = subprocess.run(  # noqa: S603 — trusted internal command
+        proc = subprocess.run(  # noqa: S603 — trusted internal command
             cmd,
             capture_output=True,
             text=True,
             timeout=120,
         )
-        if result.returncode != 0:
-            logger.error("edge-tts failed (rc=%d): %s", result.returncode, result.stderr)
+        if proc.returncode != 0:
+            logger.error("edge-tts failed (rc=%d): %s", proc.returncode, proc.stderr)
             if os.path.isfile(output_path):
                 os.remove(output_path)
-            raise subprocess.CalledProcessError(
-                result.returncode, cmd, result.stdout, result.stderr
-            )
+            raise subprocess.CalledProcessError(proc.returncode, cmd, proc.stdout, proc.stderr)
 
         logger.info("edge-tts: wrote %s", output_path)
         self.last_engine_name = EdgeTTSEngine.engine_name

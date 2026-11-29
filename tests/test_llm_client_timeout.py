@@ -1,8 +1,10 @@
-"""Wall-clock timeout and structured-fallback behavior (issue #621).
+"""Wall-clock timeout and structured-fallback behavior (issues #621, #733).
 
 Covers:
 - ``_build_client`` consumes ``llm.<task>.timeout`` (and disables SDK retries).
-- No configured timeout leaves SDK defaults untouched.
+- No configured timeout falls back to a socket-bounded default
+  (600s total / 10s connect, SDK retries off) instead of leaving the
+  unbounded SDK defaults.
 - A ``beta.chat.completions.parse`` timeout degrades to the manual
   ``response_format={"type": "json_object"}`` path after a single attempt
   and marks the provider as lacking beta structured support.
@@ -90,17 +92,41 @@ def test_build_client_applies_configured_timeout() -> None:
     """A configured timeout is passed through and SDK retries are disabled."""
     client = _build_client(_config(timeout=7.5))
     try:
-        assert client.timeout == 7.5
+        assert client.timeout.read == 7.5
+        assert client.timeout.connect == 7.5  # min(_DEFAULT_CONNECT_TIMEOUT_S, 7.5)
         assert client.max_retries == 0
     finally:
         client.close()
 
 
-def test_build_client_without_timeout_keeps_sdk_defaults() -> None:
-    """Missing timeout preserves the pre-#621 SDK defaults."""
+def test_build_client_without_timeout_uses_socket_bounded_default() -> None:
+    """Missing timeout no longer leaves the unbounded SDK defaults (#733).
+
+    The default keeps the SDK's historical 600s total so long reasoning
+    calls survive, but bounds connect at 10s and disables the SDK's
+    transparent retries — the tenacity layer owns retrying with a jittered,
+    attempt- and wall-clock-capped loop.
+    """
     client = _build_client(_config())
     try:
-        assert client.max_retries == 2
+        assert client.max_retries == 0
         assert client.timeout.read == 600
+        assert client.timeout.connect == 10
+    finally:
+        client.close()
+
+
+def test_build_client_configured_timeout_bounds_connect() -> None:
+    """A configured timeout also gets the tight connect bound (#733).
+
+    ``httpx.Timeout(value, connect=min(10, value))`` — a configured 30s
+    keeps connect at 10s instead of inheriting the total as its connect
+    bound.
+    """
+    client = _build_client(_config(timeout=30))
+    try:
+        assert client.timeout.read == 30
+        assert client.timeout.connect == 10
+        assert client.max_retries == 0
     finally:
         client.close()

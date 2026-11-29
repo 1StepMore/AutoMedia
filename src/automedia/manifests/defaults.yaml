@@ -82,6 +82,11 @@ gate_engine:
   # shipping unreviewed content; "approve" restores the old fail-open
   # behaviour. Override per run with `--hitl-on-timeout`.
   hitl_on_timeout: reject
+  # Soft watchdog per gate execution, in seconds (#733). 0 disables it —
+  # video renders and H0 human-review waits are legitimately long, so the
+  # watchdog is opt-in; unattended cron deployments are the ones that want
+  # it so a hung gate becomes a deterministic failure instead of a stall.
+  gate_timeout_s: 0
 
 engines:
   tts:

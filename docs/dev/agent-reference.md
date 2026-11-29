@@ -153,7 +153,7 @@ Key `AUTOMEDIA_*` environment variables:
 | `AUTOMEDIA_LLM_API_KEY` | API key | (required) |
 | `AUTOMEDIA_LLM_TEMPERATURE` | LLM temperature | (varies) |
 | `AUTOMEDIA_LLM_MAX_TOKENS` | Max tokens per request | (varies) |
-| `AUTOMEDIA_LLM_TIMEOUT` | LLM request timeout (seconds) | `60` |
+| `AUTOMEDIA_LLM_TIMEOUT` | LLM request timeout (seconds) | `600` (plus a 10s connect bound; unset = these socket defaults, SDK retries off) |
 | `AUTOMEDIA_FAKE_LLM` | Set to `1` for deterministic mock LLM responses | (unset) |
 | `AUTOMEDIA_DEFAULT_BRAND` | Default brand for pipelines | `my-brand` |
 | `AUTOMEDIA_FEATURE_TIER` | Open-core tier override: core\|pro\|enterprise; gates above the override tier are excluded at gate-list composition (declarative; unset = all tiers available) | (unset) |

@@ -13,6 +13,8 @@ import time
 import traceback
 import warnings
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -266,6 +268,17 @@ class GateEngine:
         ``False`` the engine never blocks: it consumes an already-delivered
         decision if present, otherwise parks the run (``hitl_awaiting``)
         for an external reviewer.
+    gate_timeout_s:
+        Soft watchdog (#733): maximum wall-clock seconds for ONE gate
+        execution.  ``0`` (default) disables the watchdog and keeps the
+        historical direct-call path byte-identical — long video renders and
+        H0 human-review waits are legitimate, so opting in is the deployer's
+        call.  When enabled, each gate runs in a worker thread; on expiry a
+        deterministic failed result (``soft_timeout: True``) is recorded and
+        the engine proceeds per the gate's ``failure_mode``.  The abandoned
+        worker is not interrupted — it is bounded by the LLM client's
+        socket-level timeouts (#733) — and its token-usage accounting may be
+        lost (same caveat as the bounded LLM helper threads).
     """
 
     def __init__(
@@ -279,6 +292,7 @@ class GateEngine:
         pause_on_approval: bool = False,
         media_stage: Callable[[GateContext | dict[str, Any]], None] | None = None,
         wait_for_hitl: bool = True,
+        gate_timeout_s: float = 0.0,
     ) -> None:
         """Initialize the gate engine with an ordered list of gates.
 
@@ -307,6 +321,10 @@ class GateEngine:
             wait_for_hitl: When ``True`` (default), block at a gate returning
                 ``awaiting_hitl`` until a human decides.  When ``False``, never
                 block — consume a delivered decision or park the run.
+            gate_timeout_s: Soft watchdog per gate execution in seconds (#733).
+                ``0`` (default) disables it.  On expiry the gate fails
+                deterministically (``soft_timeout: True``) and the engine
+                proceeds per the gate's ``failure_mode``.
         """
         self._gates = list(gates)
         self._hooks: list[GateHook] = list(hooks) if hooks else []
@@ -317,6 +335,7 @@ class GateEngine:
         self._pause_on_approval = pause_on_approval
         self._media_stage = media_stage
         self._wait_for_hitl = wait_for_hitl
+        self._gate_timeout_s = float(gate_timeout_s)
         # Per-gate approval coordination (thread-safe via lock + Event).
         self._approval_events: dict[str, threading.Event] = {}
         self._approval_results: dict[str, dict[str, Any]] = {}
@@ -831,6 +850,61 @@ class GateEngine:
         return None
 
     # ------------------------------------------------------------------
+    # Soft watchdog (issue #733) — opt-in per-gate wall-clock bound
+    # ------------------------------------------------------------------
+
+    def _execute_gate_once(
+        self,
+        gate: BaseGate,
+        gate_context: GateContext | dict[str, Any],
+        gate_name: str,
+    ) -> dict[str, Any]:
+        """Run ONE gate execution, through the soft watchdog when enabled.
+
+        With ``gate_timeout_s <= 0`` this is a plain direct call — byte
+        identical to the historical behavior.  When the watchdog is on, the
+        gate runs in a worker thread; on expiry a deterministic failed
+        result with ``soft_timeout`` + ``non_retryable`` is returned (the
+        engine's existing non-retryable branch skips the quality-retry
+        loop, and ``failure_mode`` still routes stop/retry as before).  The
+        executor is shut down WITHOUT waiting — an abandoned gate thread is
+        not interrupted; the LLM client's socket-level timeouts (#733) reap
+        it.
+        """
+        if self._gate_timeout_s <= 0:
+            return gate.execute(gate_context)
+        start = time.monotonic()
+        executor = ThreadPoolExecutor(max_workers=1)
+        try:
+            future = executor.submit(gate.execute, gate_context)
+            return future.result(timeout=self._gate_timeout_s)
+        except FutureTimeoutError:
+            duration = time.monotonic() - start
+            log.error(
+                "gate.soft_timeout",
+                gate_name=gate_name,
+                timeout_s=self._gate_timeout_s,
+                duration_s=duration,
+            )
+            message = (
+                f"gate soft timeout exceeded ({duration:.1f}s elapsed, "
+                f"limit {self._gate_timeout_s:.0f}s)"
+            )
+            return {
+                "passed": False,
+                "gate": gate_name,
+                "error": message,
+                "duration_s": duration,
+                "soft_timeout": True,
+                # A hung gate is not a quality defect: re-running with
+                # quality feedback cannot converge — skip level-1 retries.
+                "non_retryable": True,
+                "non_retryable_reason": "soft timeout",
+            }
+        finally:
+            executor.shutdown(wait=False)
+
+    # ------------------------------------------------------------------
     # Retry helper
     # ------------------------------------------------------------------
 
@@ -848,7 +922,7 @@ class GateEngine:
         exceptions are never retried — they propagate immediately.
         """
         if fm != "retry":
-            return gate.execute(gate_context)
+            return self._execute_gate_once(gate, gate_context, gate_name)
 
         _attempt_counter = {"n": 0}
 
@@ -887,7 +961,10 @@ class GateEngine:
             before_sleep=_before_sleep,
             reraise=True,
         )
-        result = retryer(gate.execute, gate_context)
+        result = retryer(
+            lambda ctx: self._execute_gate_once(gate, ctx, gate_name),
+            gate_context,
+        )
 
         if _attempt_counter["n"] > 0:
             result.setdefault("retry_count", _attempt_counter["n"])

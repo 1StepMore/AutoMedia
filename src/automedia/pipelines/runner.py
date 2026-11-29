@@ -1388,6 +1388,10 @@ _ENGINE_RETRY_DEFAULTS: dict[str, int | float] = {
     "retry_delay": 1.0,
     "max_quality_retries": 3,
     "max_regenerations": 2,
+    # Soft watchdog per gate execution (#733): 0 disables it.  Video renders
+    # and H0 human-review waits are legitimate long phases, so the watchdog
+    # is opt-in; unattended cron deployments are expected to enable it.
+    "gate_timeout_s": 0.0,
 }
 
 
@@ -1413,6 +1417,7 @@ def _engine_retry_settings(config: dict[str, Any] | None) -> dict[str, int | flo
         "retry_delay": _read("retry_delay", 0.0, float),
         "max_quality_retries": _read("max_quality_retries", 0, int),
         "max_regenerations": _read("max_regenerations", 0, int),
+        "gate_timeout_s": _read("gate_timeout_s", 0.0, float),
     }
 
 
@@ -1447,6 +1452,7 @@ def _setup_and_run_engine(
         # artifacts this pipeline must produce first (P0-1 wiring).
         media_stage=_produce_media_assets,
         wait_for_hitl=wait_for_hitl,
+        gate_timeout_s=float(retry["gate_timeout_s"]),
     )
     register_engine(project.project_id, engine)
 
