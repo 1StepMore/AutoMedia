@@ -209,7 +209,9 @@ write_atomic() {
     local target="$1" tmp mode
     tmp="$(mktemp "$target.tmp.XXXXXX")"
     if [[ -f "$target" ]]; then
-        mode="$(stat -c '%a' "$target" 2>/dev/null || true)"
+        # GNU stat takes -c '%a'; BSD/macOS stat takes -f '%Lp' (README
+        # "Platform support": macOS is untested, but this must not be the reason).
+        mode="$(stat -c '%a' "$target" 2>/dev/null || stat -f '%Lp' "$target" 2>/dev/null || true)"
         if [[ -n "$mode" ]]; then chmod "$mode" "$tmp" || true; fi
     else
         chmod 644 "$tmp" 2>/dev/null || true
