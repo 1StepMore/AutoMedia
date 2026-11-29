@@ -37,7 +37,7 @@ please open an issue with `uname -a` + the command + the output:
 | area | macOS vs Linux |
 |:--|:--|
 | userland | BSD sed/awk/date differ from GNU (e.g. `sed -i ''`, `date -r`) |
-| `timeout` | not shipped; needs `brew install coreutils` (then use gtimeout) |
+| timeout (GNU) | not shipped; needs `brew install coreutils` (then use gtimeout) |
 | filesystem | APFS default is **case-insensitive** (Linux is case-sensitive) |
 | process model | multiprocessing defaults to spawn (Linux uses fork) |
 | python | usually Homebrew's `/opt/homebrew/bin/python3`; `/usr/bin/python3` is a stub |
