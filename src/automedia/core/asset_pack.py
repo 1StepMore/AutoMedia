@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import shutil
 import subprocess
 import sys
@@ -20,13 +21,44 @@ from automedia.core.env_overlay import env_lookup
 
 log = logging.getLogger(__name__)
 
-# Zero-config fallback for the workspace this integration was built for.  Other
-# hosts should set ``AUTOMEDIA_ASSET_LIBRARY``; a missing path is non-fatal and
-# only skips the pull.
-DEFAULT_LIBRARY = Path("/mnt/d/Hermes-Workspace/01-Projects/AutoMedia/AssetLibrary")
 _SOURCE_FILENAME = "_source.json"
 _RECORD_FILENAME = "_pull_record.json"
 _SKIP_VALUES = {"1", "true", "yes"}
+
+
+def _home_library() -> Path:
+    """Per-user fallback location for the asset library."""
+    return Path.home() / "Automedia" / "AssetLibrary"
+
+
+def _find_repo_root() -> Path | None:
+    """Nearest ancestor of this module that carries a ``pyproject.toml``."""
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "pyproject.toml").is_file():
+            return parent
+    return None
+
+
+def _default_library() -> Path:
+    """Resolve the default asset-library root.
+
+    Priority: ``AUTOMEDIA_ASSET_LIBRARY`` (real environment) → ``AssetLibrary``
+    next to the repo root → ``~/Automedia/AssetLibrary``.  Nothing here assumes
+    a specific developer machine; a missing directory is non-fatal and only
+    skips the pull.
+    """
+    env_value = (os.environ.get("AUTOMEDIA_ASSET_LIBRARY") or "").strip()
+    if env_value:
+        return Path(env_value).expanduser()
+    repo_root = _find_repo_root()
+    if repo_root is not None:
+        candidate = repo_root / "AssetLibrary"
+        if candidate.is_dir():
+            return candidate
+    return _home_library()
+
+
+DEFAULT_LIBRARY = _default_library()
 
 
 def _skip_requested() -> bool:
@@ -111,7 +143,13 @@ def pull_video_assets(
         library = _resolve_library(library_dir)
         script = library / "_tools" / "pull_assets.py"
         if not library.is_dir():
-            log.warning("Asset library not found at %s; skipping asset pull", library)
+            log.warning(
+                "Asset library not found at %s; skipping asset pull. "
+                "Set AUTOMEDIA_ASSET_LIBRARY to your AssetLibrary root "
+                "(suggested: %s) or create that directory.",
+                library,
+                _home_library(),
+            )
             return None
         if not script.is_file():
             log.warning("Asset pull script not found at %s; skipping asset pull", script)
