@@ -24,7 +24,7 @@
 | docs/dev/DEBT.md | 603 | file |
 | docs/dev/adapter-credentials-matrix.md | 4425 | file |
 | docs/dev/agent-era-doc-architecture.md | 18625 | file |
-| docs/dev/agent-reference.md | 26267 | file |
+| docs/dev/agent-reference.md | 26343 | file |
 | docs/dev/agent-troubleshooting.md | 29007 | file |
 | docs/dev/api-gotchas.md | 10981 | file |
 | docs/dev/autonomy.md | 8199 | file |
@@ -55,7 +55,7 @@
 | docs/dev/project-health-assessment-20260917.md | 17689 | file |
 | docs/dev/project-validation-framework.md | 12572 | file |
 | docs/dev/remediation-report-20260917.md | 11999 | file |
-| docs/dev/run-with-real-llm.md | 3523 | file |
+| docs/dev/run-with-real-llm.md | 3543 | file |
 | docs/dev/task-routing.md | 2291 | file |
 | docs/dev/validation-evidence | — | dir |
 | docs/dev/validation-evidence/README.md | 659 | file |

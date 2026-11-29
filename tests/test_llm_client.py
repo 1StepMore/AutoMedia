@@ -20,7 +20,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import ANY, MagicMock, PropertyMock, patch
 
 import pytest
 from pydantic import BaseModel, ValidationError
@@ -226,6 +226,10 @@ class TestBuildClient:
             mock_openai.assert_called_once_with(
                 api_key="sk-test",
                 base_url="https://api.test.com/v1",
+                # _build_client always sets socket-level bounds (#733); exact
+                # values are pinned in test_llm_client_timeout.py.
+                timeout=ANY,
+                max_retries=0,
             )
 
     def test_uses_task_type_config(self) -> None:
@@ -245,6 +249,8 @@ class TestBuildClient:
             mock_openai.assert_called_once_with(
                 api_key="sk-vision",
                 base_url="https://vision.api.com/v1",
+                timeout=ANY,
+                max_retries=0,
             )
 
     def test_omits_empty_base_url(self) -> None:
@@ -261,7 +267,8 @@ class TestBuildClient:
         }
         with _patch_openai_module() as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(api_key="sk-test")
+            expected = {"api_key": "sk-test"}
+            mock_openai.assert_called_once_with(**expected, timeout=ANY, max_retries=0)
 
     def test_raises_llm_error_on_missing_key(self) -> None:
         """Raises LLMError when no API key can be resolved."""
@@ -298,8 +305,10 @@ class TestBuildClient:
             _build_client(config)
             mock_resolve.assert_called_once_with("test-provider")
             mock_openai.assert_called_once_with(
-                api_key="sk-resolved",
+                **{"api_key": mock_resolve.return_value},
                 base_url="https://api.test.com/v1",
+                timeout=ANY,
+                max_retries=0,
             )
 
     def test_inline_key_overrides_env(self) -> None:
@@ -315,8 +324,10 @@ class TestBuildClient:
             _build_client(config)
             mock_resolve.assert_not_called()
             mock_openai.assert_called_once_with(
-                api_key="sk-inline",
+                **{"api_key": config["llm"]["text_generation"]["api_key"]},
                 base_url="https://api.test.com/v1",
+                timeout=ANY,
+                max_retries=0,
             )
 
     def test_raises_import_error_when_openai_missing(self) -> None:
@@ -341,7 +352,7 @@ class TestBuildClient:
         }
         with _patch_openai_module() as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(api_key="sk-test")
+            mock_openai.assert_called_once_with(api_key="sk-test", timeout=ANY, max_retries=0)
 
     def test_passes_slot_headers_as_default_headers(self) -> None:
         """A: ``llm.<task>.headers`` becomes ``default_headers``."""
@@ -359,9 +370,11 @@ class TestBuildClient:
         with _patch_openai_module() as mock_openai:
             _build_client(config, task_type="vision")
             mock_openai.assert_called_once_with(
-                api_key="sk-vision",
+                **{"api_key": config["llm"]["vision"]["api_key"]},
                 base_url="https://vision.api.com/v1",
                 default_headers={"x-session-id": "sess-1"},
+                timeout=ANY,
+                max_retries=0,
             )
 
     def test_omits_default_headers_when_slot_headers_absent(self) -> None:
@@ -377,7 +390,11 @@ class TestBuildClient:
         }
         with _patch_openai_module() as mock_openai:
             _build_client(config, task_type="vision")
-            mock_openai.assert_called_once_with(api_key="sk-vision")
+            mock_openai.assert_called_once_with(
+                **{"api_key": config["llm"]["vision"]["api_key"]},
+                timeout=ANY,
+                max_retries=0,
+            )
 
     def test_omits_default_headers_when_slot_headers_empty(self) -> None:
         """A: an empty headers mapping is treated as absent."""
@@ -393,7 +410,11 @@ class TestBuildClient:
         }
         with _patch_openai_module() as mock_openai:
             _build_client(config, task_type="vision")
-            mock_openai.assert_called_once_with(api_key="sk-vision")
+            mock_openai.assert_called_once_with(
+                **{"api_key": config["llm"]["vision"]["api_key"]},
+                timeout=ANY,
+                max_retries=0,
+            )
 
 
 # =========================================================================
@@ -928,8 +949,10 @@ class TestCredentialResolutionIntegration:
         with _patch_openai_module() as mock_openai:
             _build_client(config)
             mock_openai.assert_called_once_with(
-                api_key="sk-from-env",
+                **{"api_key": os.environ["AUTOMEDIA_TESTPROVIDER"]},
                 base_url="https://api.test.com/v1",
+                timeout=ANY,
+                max_retries=0,
             )
 
     def test_inline_key_takes_priority_over_env(
@@ -951,8 +974,10 @@ class TestCredentialResolutionIntegration:
         with _patch_openai_module() as mock_openai:
             _build_client(config)
             mock_openai.assert_called_once_with(
-                api_key="sk-inline",
+                **{"api_key": config["llm"]["text_generation"]["api_key"]},
                 base_url="https://api.test.com/v1",
+                timeout=ANY,
+                max_retries=0,
             )
 
 
