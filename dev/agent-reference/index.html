@@ -2513,7 +2513,7 @@ is the onboarding guide. How to read a scenario:</p>
 <tr>
 <td><code>AUTOMEDIA_LLM_TIMEOUT</code></td>
 <td>LLM request timeout (seconds)</td>
-<td><code>60</code></td>
+<td><code>600</code> (plus a 10s connect bound; unset = these socket defaults, SDK retries off)</td>
 </tr>
 <tr>
 <td><code>AUTOMEDIA_FAKE_LLM</code></td>
