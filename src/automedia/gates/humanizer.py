@@ -36,7 +36,6 @@ from __future__ import annotations
 import difflib
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -48,7 +47,11 @@ from automedia.gates._context import GateContext
 from automedia.gates._result import CheckResult, build_gate_result
 from automedia.gates.base import BaseGate
 from automedia.gates.lexicon import CN_OFFICIALESE_RE, CN_OFFICIALESE_WORDS
-from automedia.gates.llm_helpers import LLMCheckResult, llm_check_with_fallback
+from automedia.gates.llm_helpers import (
+    LLMCheckResult,
+    llm_check_with_fallback,
+    submit_bounded,
+)
 from automedia.prompts import load_prompt
 
 log = get_logger(__name__)
@@ -774,10 +777,10 @@ def _attempt_g1_rewrite(content: str, reason: str) -> str | None:
     Any provider/parse exception, an empty result, or a call exceeding
     ``_G1_REWRITE_TIMEOUT_S`` yields ``None`` so the caller keeps the #642
     stop-the-bleeding behavior instead of emitting a half-product.  The
-    timeout reuses the ``llm_check_with_fallback`` mechanism (worker thread +
-    ``future.result(timeout=...)``); the executor is shut down WITHOUT
-    waiting because a still-running provider call must not re-block the
-    pipeline after the result was already abandoned — that would defeat the
+    timeout reuses the shared :func:`submit_bounded` mechanism (worker
+    thread + ``future.result(timeout=...)``, shutdown WITHOUT waiting so a
+    still-running provider call cannot re-block the pipeline after the
+    result was already abandoned — that would defeat the
     180s bound the budget exists to enforce.  A result that is identical to
     the original once whitespace is stripped is also rejected — that is
     exactly the ``before == after`` idle retry the plan-A rewrite exists to
@@ -789,14 +792,10 @@ def _attempt_g1_rewrite(content: str, reason: str) -> str | None:
             content=content,
             failure_reason=reason,
         )
-        executor = ThreadPoolExecutor(max_workers=1)
-        try:
-            future = executor.submit(
-                lambda: llm_complete_structured_safe(prompt, response_format=G1RewriteResult)
-            )
-            rewrite = future.result(timeout=_G1_REWRITE_TIMEOUT_S)
-        finally:
-            executor.shutdown(wait=False)
+        rewrite = submit_bounded(
+            lambda: llm_complete_structured_safe(prompt, response_format=G1RewriteResult),
+            _G1_REWRITE_TIMEOUT_S,
+        )
     except Exception:
         log.warning("G1 rewrite attempt failed (fail-closed)", exc_info=True)
         return None

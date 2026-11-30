@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -1506,13 +1508,12 @@ def test_continue_on_exhaustion_runs_downstream_gates() -> None:
 
 def test_failed_upstream_is_recorded_as_skipped_not_silently_dropped() -> None:
     """A gate that declares an upstream dependency is a first-class skip."""
+
     def _always_fail(ctx: dict[str, Any]) -> dict[str, Any]:
         return {"passed": False, "gate": "G0", "error": "questionable claim"}
 
     gate = _ContinuingFakeGate("G0", "retry", _always_fail)
-    dependent = _DependentFakeGate(
-        "G1", "stop", lambda ctx: {"passed": True, "gate": "G1"}
-    )
+    dependent = _DependentFakeGate("G1", "stop", lambda ctx: {"passed": True, "gate": "G1"})
     engine = GateEngine(
         [gate, dependent],  # type: ignore[arg-type]  # duck-typed gate stub
         max_quality_retries=1,
@@ -1528,3 +1529,102 @@ def test_failed_upstream_is_recorded_as_skipped_not_silently_dropped() -> None:
     assert skipped["status"] == "skipped"
     assert skipped["skip_reason"] == "skipped:upstream-g0"
     assert "G0" in skipped["reason"]
+
+
+# ---------------------------------------------------------------------------
+# Soft watchdog (issue #733): opt-in per-gate wall-clock bound
+# ---------------------------------------------------------------------------
+
+
+def _releasable_hang() -> tuple[Any, threading.Event]:
+    """Return a gate fn that blocks past any watchdog bound + its release."""
+    release = threading.Event()
+
+    def _blocked(_ctx: dict[str, Any]) -> dict[str, Any]:
+        # Event-based so the abandoned worker exits promptly at teardown
+        # (executor threads are joined at interpreter exit).
+        release.wait(timeout=30)
+        return {"passed": True, "gate": "hung"}
+
+    return _blocked, release
+
+
+def test_soft_timeout_fails_gate_and_continues_on_retry_mode() -> None:
+    blocked, release = _releasable_hang()
+    hung = _FakeGate("G1", "retry", blocked)
+    after = _FakeGate("G2", "stop", lambda ctx: {"passed": True, "gate": "G2"})
+    engine = GateEngine(
+        [hung, after],  # type: ignore[arg-type]  # duck-typed gate stub
+        gate_timeout_s=0.5,
+    )
+    try:
+        start = time.monotonic()
+        ok, results = engine.run({})
+        elapsed = time.monotonic() - start
+    finally:
+        release.set()
+
+    assert ok is False
+    assert elapsed < 10, "the watchdog must bound the gate, not wait it out"
+    assert results[0]["passed"] is False
+    assert results[0]["soft_timeout"] is True
+    assert results[0]["non_retryable"] is True
+    assert "soft timeout" in results[0]["error"]
+    # failure_mode="retry" → the engine proceeds to the next gate.
+    assert results[1]["passed"] is True
+
+
+def test_soft_timeout_halts_on_stop_mode() -> None:
+    blocked, release = _releasable_hang()
+    hung = _FakeGate("CW", "stop", blocked)
+    after = _FakeGate("G0", "retry", lambda ctx: {"passed": True, "gate": "G0"})
+    engine = GateEngine(
+        [hung, after],  # type: ignore[arg-type]  # duck-typed gate stub
+        gate_timeout_s=0.5,
+    )
+    try:
+        ok, results = engine.run({})
+    finally:
+        release.set()
+
+    assert ok is False
+    assert results[0]["soft_timeout"] is True
+    # failure_mode="stop" → the pipeline halts; the next gate never ran.
+    assert len(results) == 1
+
+
+def test_soft_timeout_skips_quality_retry() -> None:
+    release = threading.Event()
+    calls = {"n": 0}
+
+    def _hang_first_rerun_raises(_ctx: dict[str, Any]) -> dict[str, Any]:
+        calls["n"] += 1
+        if calls["n"] > 1:
+            raise AssertionError("quality retry must never re-run a soft-timed-out gate")
+        release.wait(timeout=30)
+        return {"passed": True, "gate": "hung"}
+
+    gate = _FakeGate("G1", "retry", _hang_first_rerun_raises)
+    engine = GateEngine(
+        [gate],  # type: ignore[arg-type]  # duck-typed gate stub
+        max_quality_retries=3,
+        gate_timeout_s=0.5,
+    )
+    try:
+        ok, results = engine.run({})
+    finally:
+        release.set()
+
+    assert ok is False
+    assert calls["n"] == 1
+    assert results[0]["soft_timeout"] is True
+
+
+def test_zero_timeout_disables_watchdog_byte_identical_path() -> None:
+    gate = _FakeGate("G0", "retry", lambda ctx: {"passed": True, "gate": "G0"})
+    engine = GateEngine([gate], gate_timeout_s=0.0)
+    ok, results = engine.run({})
+
+    assert ok is True
+    assert results[0]["passed"] is True
+    assert "soft_timeout" not in results[0]

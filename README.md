@@ -24,6 +24,25 @@ If you are an AI coding agent entering this codebase:
 3. **Explore config files** — `.opencode/`, `.claude/`, `.env.example` for tool-specific setup
 4. **Find tests** — `tests/` directory, run with `make test` or `pytest`
 
+## Platform support
+
+**Tested: Windows 11 and Linux (Ubuntu 24.04, x86_64).** Every release check runs
+the full lifecycle on both — install → CLI → a real artifact → the test suite.
+
+**macOS: not tested.** We have no macOS machine, so nothing here has been verified
+on it. It is likely close to Linux (POSIX userland, system tzdata, no chcp), but
+the differences below are unmeasured — treat any macOS run as **unverified** and
+please open an issue with `uname -a` + the command + the output:
+
+| area | macOS vs Linux |
+|:--|:--|
+| userland | BSD sed/awk/date differ from GNU (e.g. `sed -i ''`, `date -r`) |
+| timeout (GNU) | not shipped; needs `brew install coreutils` (then use gtimeout) |
+| filesystem | APFS default is **case-insensitive** (Linux is case-sensitive) |
+| process model | multiprocessing defaults to spawn (Linux uses fork) |
+| python | usually Homebrew's `/opt/homebrew/bin/python3`; `/usr/bin/python3` is a stub |
+| accelerators | Apple Silicon has no CUDA (torch uses MPS; some steps are CPU-only) |
+
 ## Features
 
 - **Three-layer API**: SDK / CLI (21 commands) / MCP Server (64 tools)
@@ -70,6 +89,7 @@ The 8 manual-stub rows are **intentional divergences** documented in `docs/dev/f
 
 ## Table of Contents
 
+- [Platform support](#platform-support)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Agent Quickstart](#agent-quickstart)

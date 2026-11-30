@@ -153,7 +153,8 @@ Key `AUTOMEDIA_*` environment variables:
 | `AUTOMEDIA_LLM_API_KEY` | API key | (required) |
 | `AUTOMEDIA_LLM_TEMPERATURE` | LLM temperature | (varies) |
 | `AUTOMEDIA_LLM_MAX_TOKENS` | Max tokens per request | (varies) |
-| `AUTOMEDIA_LLM_TIMEOUT` | LLM request timeout (seconds) | `60` |
+| `AUTOMEDIA_LLM_TIMEOUT` | LLM request timeout (seconds) | `600` (plus a 10s connect bound; unset = these socket defaults, SDK retries off) |
+| `AUTOMEDIA_LLM_TOTAL_BUDGET` | Wall-clock budget for the whole provider-fallback chain (seconds; overrides `llm.<task>.total_budget`; `<= 0` disables the guard, garbage falls back to the default) | `900` (#739) |
 | `AUTOMEDIA_FAKE_LLM` | Set to `1` for deterministic mock LLM responses | (unset) |
 | `AUTOMEDIA_DEFAULT_BRAND` | Default brand for pipelines | `my-brand` |
 | `AUTOMEDIA_FEATURE_TIER` | Open-core tier override: core\|pro\|enterprise; gates above the override tier are excluded at gate-list composition (declarative; unset = all tiers available) | (unset) |
@@ -165,6 +166,21 @@ Key `AUTOMEDIA_*` environment variables:
 | `AUTOMEDIA_ENGINES_VIDEO_HYPERFRAMES_ALLOW_DEGRADE` | Opt-in slideshow fallback when the hyperframes render fails (`1`/`true`/`yes`/`on`); default: fail the video track instead of shipping an unmarked slideshow (#414) | (unset = disabled) |
 
 The `AUTOMEDIA_LLM_*` vars map to `llm.text_generation.*` config keys in `automedia/core/config_loader.py`. See `.env.example` for the complete list.
+
+### Chain-wide wall-clock budget (#739)
+
+A single call may legally run long (a real call measured ~522s), so the
+per-call timeout stays large. The **chain** (attempts x providers x
+degradation passes) is bounded by a wall-clock budget instead:
+
+- Resolution: env `AUTOMEDIA_LLM_TOTAL_BUDGET` > `llm.<task>.total_budget`
+  in `~/.automedia/model_config.yaml` > 900s default.
+- `<= 0` disables the guard; a non-numeric value falls back to the default
+  (a typo cannot silently unbind the chain).
+- When the budget is spent, the next provider is NOT attempted: the call
+  fails fast with an `LLMError` naming the budget, the skipped provider,
+  and the knob to raise. Per-client timeouts are clamped to the remaining
+  budget so one provider can no longer burn 600s x retries of chain time.
 
 ### Thinking-disable pathway (#525)
 

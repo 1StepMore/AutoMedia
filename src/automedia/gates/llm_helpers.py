@@ -156,6 +156,25 @@ _RESULT_MODELS: dict[str, type[_CheckModel]] = {
 # ---------------------------------------------------------------------------
 
 
+def submit_bounded(fn: Callable[[], Any], timeout_s: float) -> Any:  # noqa: ANN401 — bounded-call result is caller-typed
+    """Run *fn* in a worker thread, bounded by *timeout_s* seconds.
+
+    Same mechanism as the #651 G1 rewrite bound: ``future.result(timeout=...)``
+    raises ``concurrent.futures.TimeoutError`` when the call overruns.  The
+    executor is shut down WITHOUT waiting (#733) — a still-running provider
+    call must not re-block the pipeline after its result was already
+    abandoned, which is exactly what the ``with ThreadPoolExecutor`` context
+    manager did via ``shutdown(wait=True)`` and why the documented timeouts
+    here never bounded the wall clock.  The abandoned worker is reaped by the
+    socket-level LLM client timeouts (#733).
+    """
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        return executor.submit(fn).result(timeout=timeout_s)
+    finally:
+        executor.shutdown(wait=False)
+
+
 def llm_check_with_fallback(
     text: str,
     check_type: str,
@@ -226,12 +245,15 @@ def llm_check_with_fallback(
     try:
         prompt = load_prompt(prompt_template_name, content=text, **kwargs)
 
-        # Run LLM call in a thread with timeout
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(
-                lambda: llm_complete_structured_safe(prompt, response_format=result_model)
-            )
-            result = cast("_CheckModel", future.result(timeout=timeout))
+        # Run LLM call in a thread with a wall-clock bound (non-blocking
+        # shutdown — see :func:`submit_bounded`).
+        result = cast(
+            "_CheckModel",
+            submit_bounded(
+                lambda: llm_complete_structured_safe(prompt, response_format=result_model),
+                timeout,
+            ),
+        )
 
         # Build success response
         response: LLMCheckResult = {
@@ -323,16 +345,19 @@ def run_deep_check(
     """
     prompt = f"Review this content for {check_description}:\n\n{text}"
     try:
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(
-                llm_complete_structured_safe,
-                prompt,
-                response_format=DeepCheckResult,
-                system_prompt=(
-                    "You are a content quality reviewer. Identify any issues in the content."
+        result = cast(
+            "DeepCheckResult",
+            submit_bounded(
+                lambda: llm_complete_structured_safe(
+                    prompt,
+                    response_format=DeepCheckResult,
+                    system_prompt=(
+                        "You are a content quality reviewer. Identify any issues in the content."
+                    ),
                 ),
-            )
-            result = future.result(timeout=timeout)
+                timeout,
+            ),
+        )
         return {
             "passed": result.passed,
             "issues": result.issues,

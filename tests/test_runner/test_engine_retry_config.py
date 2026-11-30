@@ -14,6 +14,7 @@ _DEFAULTS = {
     "retry_delay": 1.0,
     "max_quality_retries": 3,
     "max_regenerations": 2,
+    "gate_timeout_s": 0.0,
 }
 
 
@@ -38,6 +39,7 @@ class TestEngineRetrySettings:
             "retry_delay": 0.25,
             "max_quality_retries": 1,
             "max_regenerations": 0,
+            "gate_timeout_s": 0.0,
         }
 
     def test_defaults_when_missing(self) -> None:
@@ -88,6 +90,7 @@ def test_setup_and_run_engine_forwards_configured_retry_budget(tmp_path: Path) -
     assert kwargs["retry_delay"] == 0.0
     assert kwargs["max_quality_retries"] == 1
     assert kwargs["max_regenerations"] == 0
+    assert kwargs["gate_timeout_s"] == 0.0
 
 
 class _TransientGate:
