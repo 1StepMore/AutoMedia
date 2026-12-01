@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.18.2](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.1...automedia-v1.18.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **core:** 素材库默认路径不再写死开发机绝对路径 ([#729](https://github.com/1StepMore/AutoMedia/issues/729)) ([#730](https://github.com/1StepMore/AutoMedia/issues/730)) ([0082d26](https://github.com/1StepMore/AutoMedia/commit/0082d26dc9cc14c709b9131eacfdce6633bd1b15))
+* **deps:** declare tzdata on Windows so pytest collection survives ([#734](https://github.com/1StepMore/AutoMedia/issues/734)) ([11d4333](https://github.com/1StepMore/AutoMedia/commit/11d4333d8f7276f7eabb7c2b0876d3c2caf99c5d)), closes [#732](https://github.com/1StepMore/AutoMedia/issues/732)
+* **llm:** fallback 分支丢掉 timeout，AUTOMEDIA_LLM_TIMEOUT 在兜底链上不生效 ([#733](https://github.com/1StepMore/AutoMedia/issues/733)) ([#738](https://github.com/1StepMore/AutoMedia/issues/738)) ([bc26211](https://github.com/1StepMore/AutoMedia/commit/bc26211851b385a3471bd39d164506c8a53ff5d6))
+* **llm:** provider fallback 链全局墙钟预算 AUTOMEDIA_LLM_TOTAL_BUDGET ([#739](https://github.com/1StepMore/AutoMedia/issues/739)) ([5cc2dd3](https://github.com/1StepMore/AutoMedia/commit/5cc2dd31ae39be0dcf3220130a8ffd598f45f7c5))
+* **llm:** 超时对象取 SDK 自己的 Timeout —— openai 3.61 内部改用 httpx2 ([#744](https://github.com/1StepMore/AutoMedia/issues/744)) ([#745](https://github.com/1StepMore/AutoMedia/issues/745)) ([5592bfc](https://github.com/1StepMore/AutoMedia/commit/5592bfce28bf1a86e314a82b5cf99e2e44a30c32))
+* **mcp:** make factory-state list_projects work and surface ALLOWLIST_DENIED ([#715](https://github.com/1StepMore/AutoMedia/issues/715)) ([386c4ff](https://github.com/1StepMore/AutoMedia/commit/386c4ff534bbcb28d8c41765947e89b3e47e2a43))
+* **pipeline:** bound LLM peer-disconnect stalls ([#733](https://github.com/1StepMore/AutoMedia/issues/733)) ([#735](https://github.com/1StepMore/AutoMedia/issues/735)) ([1f77b40](https://github.com/1StepMore/AutoMedia/commit/1f77b403bd2ef3d03a5de2f54ee440b104462ce8))
+* **portability:** 去掉两处 GNU-only 用法，macOS 上不再必踩 ([#737](https://github.com/1StepMore/AutoMedia/issues/737)) ([75c5668](https://github.com/1StepMore/AutoMedia/commit/75c5668978a9e586cb4d6d0de036c20d3c9d01fb))
+* **validate:** anchor step cwd and default runs-root to the repository root ([#718](https://github.com/1StepMore/AutoMedia/issues/718)) ([#720](https://github.com/1StepMore/AutoMedia/issues/720)) ([5bfb8f0](https://github.com/1StepMore/AutoMedia/commit/5bfb8f0b683a463c468f9c03c754fe7af3673931))
+* **validate:** assert the honest refusals instead of a red expect.success ([#719](https://github.com/1StepMore/AutoMedia/issues/719)) ([#721](https://github.com/1StepMore/AutoMedia/issues/721)) ([0392f66](https://github.com/1StepMore/AutoMedia/commit/0392f66cadb3c3d9c1d6cc2f251b226fa05d5981))
+* **validation:** 沙箱不再用占位 model 覆盖其它层已给出的值，混配时 fail-fast ([#743](https://github.com/1StepMore/AutoMedia/issues/743)) ([6c984cf](https://github.com/1StepMore/AutoMedia/commit/6c984cfdfad1084b9e21137e6eb34e8310df2e1b))
+
+
+### Documentation
+
+* 平台支持声明（Windows/Linux 已验证，macOS 未验证） ([#736](https://github.com/1StepMore/AutoMedia/issues/736)) ([5a38b2f](https://github.com/1StepMore/AutoMedia/commit/5a38b2f0130092fb05f5b9ef08990284ef01a751))
+
 ## [1.18.1](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.0...automedia-v1.18.1) (2026-12-01)
 
 
