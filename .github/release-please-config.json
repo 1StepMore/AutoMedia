@@ -1,5 +1,6 @@
 {
   "signoff": "1StepMore <140780063+1StepMore@users.noreply.github.com>",
+  "bootstrap-sha": "371ad3b5e79674c2808cf0ce07f18f1b0361f886",
   "packages": {
     ".": {
       "release-type": "python",
