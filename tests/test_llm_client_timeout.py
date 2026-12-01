@@ -156,3 +156,19 @@ def test_build_client_configured_timeout_bounds_connect() -> None:
         assert client.max_retries == 0
     finally:
         client.close()
+
+
+def test_build_client_uses_the_sdk_timeout_class() -> None:
+    """The timeout must be the class the installed SDK validates (#744).
+
+    openai 3.61 talks ``httpx2`` internally and rejects an ``httpx.Timeout``
+    outright (``TypeError: Invalid timeout ... got <class 'httpx.Timeout'>``),
+    which turned every client construction — and therefore the whole doctor
+    probe chain — red on CI.  Building it from ``openai.Timeout`` keeps 2.x
+    (``httpx.Timeout``) and 3.x (``httpx2.Timeout``) both working.
+    """
+    client = _build_client(_config(timeout=30))
+    try:
+        assert type(client.timeout) is openai.Timeout
+    finally:
+        client.close()
