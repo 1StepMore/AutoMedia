@@ -673,15 +673,24 @@ def _build_client(
     # SDK default (600s total × 2 transparent retries) multiplied by the
     # tenacity layer and the structured fallback left a peer-disconnect
     # hanging for 45+ minutes with no bound.  We now always set an explicit
-    # httpx.Timeout — total kept at the SDK's 600s so measured long reasoning
+    # timeout object — total kept at the SDK's 600s so measured long reasoning
     # calls (up to ~522s) survive — with a tight connect bound, and disable
     # the SDK's transparent retries (the tenacity layer owns retrying, with a
     # jittered backoff and an attempt cap).
+    #
+    # The class must come from the SDK, not from ``httpx`` directly (#744):
+    # openai 3.61 talks ``httpx2`` internally and rejects an ``httpx.Timeout``
+    # with ``TypeError: Invalid timeout ... got <class 'httpx.Timeout'>``.
+    # ``openai.Timeout`` is the very class the installed SDK validates against
+    # — ``httpx.Timeout`` on 2.x, ``httpx2.Timeout`` on 3.x.
     import httpx
+    import openai as _openai_sdk
+
+    timeout_cls = getattr(_openai_sdk, "Timeout", httpx.Timeout)
 
     timeout = llm_cfg.get("timeout")
     total = float(timeout) if timeout is not None and timeout != "" else _DEFAULT_LLM_TIMEOUT_S
-    client_kwargs["timeout"] = httpx.Timeout(total, connect=min(_DEFAULT_CONNECT_TIMEOUT_S, total))
+    client_kwargs["timeout"] = timeout_cls(total, connect=min(_DEFAULT_CONNECT_TIMEOUT_S, total))
     # The timeout is our own hard bound; disable the SDK's transparent
     # retries (default 2) so a slow host cannot cost timeout x 3.
     client_kwargs["max_retries"] = 0
