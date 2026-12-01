@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from automedia.core.env_overlay import reset_dotenv_overlay_cache
 from automedia.validation.adapters import CLIAdapter
 from automedia.validation.sandbox import (
     CONFIG_ENV,
@@ -247,50 +248,51 @@ class TestIdempotency:
 class TestModelConfigSeeding:
     """Owned config dirs are seeded so ``automedia run`` clears its precheck (#466)."""
 
+    def _isolate_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        _isolate_ambient_llm_env(monkeypatch, tmp_path)
+
     def test_owned_sandbox_seeds_minimal_model_config(
-        self, monkeypatch: pytest.MonkeyPatch
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         import yaml
 
-        monkeypatch.delenv(CONFIG_ENV, raising=False)
-        monkeypatch.delenv(PROJECTS_ENV, raising=False)
+        fixture_root = tmp_path / "project"
+        fixture_root.mkdir(parents=True)
+        monkeypatch.chdir(fixture_root)
+        self._isolate_env(monkeypatch, tmp_path)
         with validation_sandbox() as sandbox:
             seed_path = sandbox.config_dir / "model_config.yaml"
             assert seed_path.is_file()
             data = yaml.safe_load(seed_path.read_text(encoding="utf-8"))
-        # Template matches ``automedia init`` minimal output
-        # (init_cmd._init_minimal): provider/model placeholders, empty api_key.
-        assert data["llm"]["text_generation"]["provider"] == "openai"
-        assert data["llm"]["text_generation"]["model"] == "gpt-4o-mini"
-        assert data["llm"]["text_generation"]["api_key"] == ""
+        # #731: slots that already resolve (e.g. text_generation via
+        # manifests/defaults.yaml) are NOT re-seeded.  Seeded slots keep the
+        # ``automedia init`` minimal skeleton (openai / gpt-4o-mini / "").
+        assert "vision" in data["llm"]
+        slot = data["llm"]["vision"]
+        assert slot["provider"] == "openai"
+        assert slot["model"] == "gpt-4o-mini"
+        assert slot["api_key"] == ""
 
-    def test_seed_covers_all_llm_slots(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """#646: owned-config seed 写出全部四个 LLM task slot。
+    def test_seed_covers_all_llm_slots(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """#646 / #731: 干净沙箱里四个 LLM task slot 解析后都有非空 model。
 
-        只有 ``text_generation`` 时，validation 的 owned config dir 是运行期
-        唯一的文件层配置，``llm.vision`` 解析为空 ⇒ V1 每一场都 ``unjudged``
-        却因「没有 failed」整门读绿。四个 slot 都必须在 seed 里；凭据仍走
-        ``AUTOMEDIA_LLM_*`` 环境层，``api_key`` 只是占位骨架。
+        #646 的不变量在解析层成立（防止 V1 每场 unjudged 却整门读绿）。
+        #731 之后种子文件只覆盖 defaults.yaml 解析不到的 slot，因此本测试
+        断言 ``load_config()`` 的解析结果，而不是种子文件的内容。
         """
-        import yaml
+        from automedia.core.config_loader import load_config
 
-        monkeypatch.delenv(CONFIG_ENV, raising=False)
-        monkeypatch.delenv(PROJECTS_ENV, raising=False)
-        with validation_sandbox() as sandbox:
-            seed_path = sandbox.config_dir / "model_config.yaml"
-            assert seed_path.is_file()
-            data = yaml.safe_load(seed_path.read_text(encoding="utf-8"))
-        slots = data["llm"]
-        assert set(slots) == {
-            "text_generation",
-            "vision",
-            "subtitle_proofread",
-            "translation",
-        }
-        for name, slot in slots.items():
-            assert slot["provider"] == "openai", name
-            assert slot["model"] == "gpt-4o-mini", name
-            assert slot["api_key"] == "", name
+        fixture_root = tmp_path / "project"
+        fixture_root.mkdir(parents=True)
+        monkeypatch.chdir(fixture_root)
+        self._isolate_env(monkeypatch, tmp_path)
+        with validation_sandbox():
+            cfg = load_config()
+        slots = cfg["llm"]
+        for name in ("text_generation", "vision", "subtitle_proofread", "translation"):
+            assert slots[name]["model"], name
 
     def test_caller_config_dir_untouched(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -351,6 +353,113 @@ class TestModelConfigSeeding:
         existing.write_text("llm:\n  text_generation:\n    provider: glm\n", encoding="utf-8")
         assert _seed_model_config(tmp_path) == existing
         assert "provider: glm" in existing.read_text(encoding="utf-8")
+
+
+_AMBIENT_LLM_ENV = (
+    "AUTOMEDIA_LLM_PROVIDER",
+    "AUTOMEDIA_LLM_MODEL",
+    "AUTOMEDIA_LLM_BASE_URL",
+    "AUTOMEDIA_LLM_API_KEY",
+    "AUTOMEDIA_LLM_VISION_PROVIDER",
+    "AUTOMEDIA_LLM_VISION_MODEL",
+    "AUTOMEDIA_LLM_VISION_BASE_URL",
+    "AUTOMEDIA_LLM_VISION_API_KEY",
+    "AUTOMEDIA_LLM_PROOFREAD_PROVIDER",
+    "AUTOMEDIA_LLM_PROOFREAD_MODEL",
+    "AUTOMEDIA_LLM_PROOFREAD_BASE_URL",
+    "AUTOMEDIA_LLM_PROOFREAD_API_KEY",
+    "AUTOMEDIA_LLM_TRANSLATION_PROVIDER",
+    "AUTOMEDIA_LLM_TRANSLATION_MODEL",
+    "AUTOMEDIA_LLM_TRANSLATION_BASE_URL",
+    "AUTOMEDIA_LLM_TRANSLATION_API_KEY",
+)
+
+
+def _isolate_ambient_llm_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # The ambient machine must not leak its own LLM layer into the test.
+    for name in _AMBIENT_LLM_ENV:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv(CONFIG_ENV, raising=False)
+    monkeypatch.delenv(PROJECTS_ENV, raising=False)
+    # #731: the machine-local ~/.automedia/.env overlay is its own config
+    # layer (env_lookup falls back to it when os.environ is unset).  Point it
+    # at an absent file so resolution inside the test is hermetic.  The
+    # overlay parses once per process and is cached, so drop the cache and
+    # restore it after the test (pytest's MonkeyPatch has no ``finalize``;
+    # ``setattr`` records the post-reset value and puts it back at teardown).
+    monkeypatch.setenv("AUTOMEDIA_DOTENV_PATH", str(tmp_path / "absent.env"))
+    reset_dotenv_overlay_cache()
+    monkeypatch.setattr("automedia.core.env_overlay._overlay_cache", None)
+    monkeypatch.setenv("AUTOMEDIA_LLM_API_KEY", "fixture-key")
+
+
+class TestSeedDoesNotOverrideResolvedModels:
+    """#731: the placeholder seed must not clobber other layers' models.
+
+    The seed is still required (``automedia run``'s precheck #466 and the
+    four-slot contract #646), but it may only fill slots no other layer
+    resolved — otherwise its ``gpt-4o-mini`` pairs with the project layer's
+    real ``base_url`` and upstream rejects the request
+    (``400 10404 no category route found upstream``).
+    """
+
+    def _isolate_env(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        _isolate_ambient_llm_env(monkeypatch, tmp_path)
+
+    def test_project_layer_model_and_base_url_survive_the_seed(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import yaml
+
+        from automedia.core.config_loader import load_config
+
+        fixture_root = tmp_path / "project"
+        project_config = fixture_root / ".automedia"
+        project_config.mkdir(parents=True)
+        (project_config / "config.yaml").write_text(
+            yaml.safe_dump(
+                {
+                    "llm": {
+                        "text_generation": {
+                            "provider": "openai",
+                            "model": "fixture-model",
+                            "base_url": "http://fixture.invalid/v1",
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(fixture_root)
+        self._isolate_env(monkeypatch, tmp_path)
+
+        with validation_sandbox(environ={"AUTOMEDIA_LLM_API_KEY": "fixture-key"}) as sandbox:
+            assert (sandbox.config_dir / "model_config.yaml").is_file()
+            cfg = load_config()
+
+        text_generation = cfg["llm"]["text_generation"]
+        assert text_generation["model"] == "fixture-model"
+        assert text_generation["model"] != "gpt-4o-mini"
+        assert text_generation["base_url"] == "http://fixture.invalid/v1"
+
+    def test_clean_sandbox_still_seeds_the_unresolved_slots(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from automedia.core.config_loader import load_config
+
+        monkeypatch.chdir(tmp_path)  # no .automedia/ project layer
+        self._isolate_env(monkeypatch, tmp_path)
+
+        with validation_sandbox(environ={"AUTOMEDIA_LLM_API_KEY": "fixture-key"}) as sandbox:
+            seed_path = sandbox.config_dir / "model_config.yaml"
+            assert seed_path.is_file()
+            cfg = load_config()
+
+        text_generation = cfg["llm"]["text_generation"]
+        assert text_generation["model"]  # precheck shape preserved
+        assert text_generation["provider"]
+        for slot in ("vision", "subtitle_proofread", "translation"):
+            assert cfg["llm"][slot]["model"], slot
 
 
 class TestCliAdapterExpansion:
