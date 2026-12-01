@@ -147,7 +147,7 @@ def _pre_resolved_model_slots(config_dir: Path) -> dict[str, str]:
         from automedia.core.config_loader import load_config
 
         config = load_config()
-    except Exception:  # noqa: BLE001 - sandbox setup must not crash the run
+    except Exception:
         log.warning(
             "Pre-resolving the layered model config failed; seeding every LLM slot",
             exc_info=True,
