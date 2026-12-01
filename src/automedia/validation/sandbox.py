@@ -31,6 +31,7 @@ exported their own allowlist path.
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import tempfile
@@ -38,6 +39,8 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 CONFIG_ENV = "AUTOMEDIA_CONFIG_DIR"
 PROJECTS_ENV = "AUTOMEDIA_PROJECTS_DIR"
@@ -92,7 +95,12 @@ def _normalize_caller_dir(env_name: str, raw: str) -> str:
 #: silently recorded every scene ``unjudged`` while the gate still read as
 #: green.  Callers who export their own ``AUTOMEDIA_CONFIG_DIR`` keep their
 #: directory untouched (explicit wins, same as the config/projects vars).
-_MODEL_CONFIG_SEED: dict[str, object] = {
+#:
+#: The seed only fills slots no other layer resolved (#731): its placeholder
+#: model used to clobber a real project-layer model (e.g. ``spark-x2.6``) while
+#: keeping that layer's ``base_url``, producing a mixed pair that upstream
+#: rejected with ``400 10404 no category route found upstream``.
+_MODEL_CONFIG_SEED: dict[str, dict[str, dict[str, str]]] = {
     "llm": {
         "text_generation": {
             "provider": "openai",
@@ -118,14 +126,78 @@ _MODEL_CONFIG_SEED: dict[str, object] = {
 }
 
 
-def _seed_model_config(config_dir: Path) -> Path:
-    """Write the minimal ``model_config.yaml`` seed if the directory lacks one."""
+_LLM_SEED_SLOTS = ("text_generation", "vision", "subtitle_proofread", "translation")
+
+
+def _pre_resolved_model_slots(config_dir: Path) -> dict[str, str]:
+    """Resolve the layered model config against a still-empty owned dir (#731).
+
+    Runs the real :func:`load_config` layering (built-in defaults → CWD
+    ``.automedia/`` → the sandbox-owned user root → ``AUTOMEDIA_*`` env)
+    *before* the seed exists, so the seed can only fill slots no other layer
+    resolved.  Pointing the user config root at the empty sandbox dir keeps
+    the real user layer (``~/.automedia``) out, exactly like the run itself.
+
+    Sandbox setup must never crash here: a resolution failure falls back to
+    the previous behaviour (seed every slot) with a warning.
+    """
+    previous = os.environ.get(CONFIG_ENV)
+    os.environ[CONFIG_ENV] = str(config_dir)
+    try:
+        from automedia.core.config_loader import load_config
+
+        config = load_config()
+    except Exception:
+        log.warning(
+            "Pre-resolving the layered model config failed; seeding every LLM slot",
+            exc_info=True,
+        )
+        return {}
+    finally:
+        if previous is None:
+            os.environ.pop(CONFIG_ENV, None)
+        else:
+            os.environ[CONFIG_ENV] = previous
+
+    llm = config.get("llm")
+    if not isinstance(llm, Mapping):
+        return {}
+    resolved: dict[str, str] = {}
+    for slot in _LLM_SEED_SLOTS:
+        slot_cfg = llm.get(slot)
+        if not isinstance(slot_cfg, Mapping):
+            continue
+        model = slot_cfg.get("model")
+        if isinstance(model, str) and model.strip():
+            resolved[slot] = model
+    return resolved
+
+
+def _seed_model_config(
+    config_dir: Path,
+    resolved_models: Mapping[str, str] | None = None,
+) -> Path:
+    """Write the minimal ``model_config.yaml`` seed if the directory lacks one.
+
+    *resolved_models* maps each LLM task slot to the model another config layer
+    already resolved; those slots are omitted entirely (no model, no provider)
+    so the placeholder seed never clobbers a real model/base_url pair (#731).
+    The file itself is always written — ``automedia run``'s precheck requires
+    it (#466) — even when every slot was resolved.
+    """
     path = config_dir / "model_config.yaml"
     if path.is_file():
         return path
     import yaml
 
-    path.write_text(yaml.safe_dump(_MODEL_CONFIG_SEED, allow_unicode=True), encoding="utf-8")
+    resolved = resolved_models or {}
+    seeded_slots = {
+        slot: dict(slot_seed)
+        for slot, slot_seed in _MODEL_CONFIG_SEED["llm"].items()
+        if slot not in resolved
+    }
+    payload = {"llm": seeded_slots}
+    path.write_text(yaml.safe_dump(payload, allow_unicode=True), encoding="utf-8")
     return path
 
 
@@ -246,7 +318,11 @@ def validation_sandbox(environ: Mapping[str, str] | None = None) -> Iterator[San
     # requires model_config.yaml to exist (#466) — seed the owned config dir
     # so the 15 journey/produce scenarios stop failing at step 1.  The seed
     # lives inside the sandbox root and is removed with it (no residue).
-    _seed_model_config(owned_config)
+    # Resolve the real layering first (#731): the seed must only fill slots
+    # nothing else configured, or its placeholder model pairs with another
+    # layer's base_url and upstream rejects the request.
+    resolved_models = _pre_resolved_model_slots(owned_config)
+    _seed_model_config(owned_config, resolved_models)
 
     env: dict[str, str] = {}
     if not existing_config:
