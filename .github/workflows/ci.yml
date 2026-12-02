@@ -115,7 +115,11 @@ jobs:
           pip install bandit
           bandit -r src/automedia/ -ll
       - name: Pytest
-        continue-on-error: ${{ matrix.python-version != '3.11' }}
+        # Blocking on every leg of the matrix (issue #746): the previous
+        # `continue-on-error: ${{ matrix.python-version != '3.11' }}` made
+        # 3.12/3.13 failures fully invisible while requires-python advertises
+        # 3.13 — the exact silent-failure class this file's workflow-semantics
+        # gate exists to catch. Do NOT re-add continue-on-error here.
         run: python3 -m pytest --cov=src/automedia --cov-branch --cov-report=xml --cov-report=term-missing --cov-fail-under=70 -q --tb=short
 
       - name: Validation coverage audit (T-01; evidence-backed)

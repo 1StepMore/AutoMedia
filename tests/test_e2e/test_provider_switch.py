@@ -93,6 +93,36 @@ _PROVIDER_MODELS: dict[str, str] = {
     "deepseek": "deepseek-v3",
 }
 
+_UNSET = object()
+
+
+def _assert_client_call(
+    mock_openai: Any,
+    *,
+    api_key: str,
+    base_url: str | None | object = _UNSET,
+) -> dict[str, Any]:
+    """Assert the kwargs ``_build_client`` handed to ``OpenAI()``.
+
+    Matching is *inclusive* on purpose: #738/#740 made the client constructor
+    carry an explicit ``Timeout`` and ``max_retries=0``, so an exact
+    ``assert_called_once_with(api_key=..., base_url=...)`` compared against a
+    stale signature and broke five tests.  The transport bounds are the
+    regression protection from #733/#740 and must stay asserted here.
+    """
+    mock_openai.assert_called_once()
+    kwargs = mock_openai.call_args.kwargs
+    assert kwargs["api_key"] == api_key
+    if base_url is _UNSET:
+        assert "base_url" not in kwargs
+    else:
+        assert kwargs["base_url"] == base_url
+    # #733/#740: an explicit timeout must always be attached and the SDK's
+    # transparent retries must stay disabled (the tenacity layer owns retrying).
+    assert kwargs["timeout"] is not None
+    assert kwargs["max_retries"] == 0
+    return kwargs
+
 
 # ---------------------------------------------------------------------------
 # Tests — load_model_config parses provider correctly
@@ -206,7 +236,8 @@ class TestLLMClientEndpointResolution:
         config = _build_llm_cfg("openai")
         with patch("openai.OpenAI") as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(
+            _assert_client_call(
+                mock_openai,
                 api_key="sk-test",
                 base_url="https://api.openai.com/v1",
             )
@@ -216,7 +247,8 @@ class TestLLMClientEndpointResolution:
         config = _build_llm_cfg("anthropic")
         with patch("openai.OpenAI") as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(
+            _assert_client_call(
+                mock_openai,
                 api_key="sk-test",
                 base_url="https://api.anthropic.com/v1",
             )
@@ -226,7 +258,8 @@ class TestLLMClientEndpointResolution:
         config = _build_llm_cfg("deepseek")
         with patch("openai.OpenAI") as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(
+            _assert_client_call(
+                mock_openai,
                 api_key="sk-test",
                 base_url="https://api.deepseek.com/v1",
             )
@@ -246,7 +279,7 @@ class TestLLMClientEndpointResolution:
         }
         with patch("openai.OpenAI") as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(api_key="sk-test")
+            _assert_client_call(mock_openai, api_key="sk-test")
 
     def test_api_key_resolved_from_env_when_missing(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """When api_key is absent in config, ``resolve_api_key``
@@ -263,7 +296,8 @@ class TestLLMClientEndpointResolution:
         }
         with patch("openai.OpenAI") as mock_openai:
             _build_client(config)
-            mock_openai.assert_called_once_with(
+            _assert_client_call(
+                mock_openai,
                 api_key="sk-from-env",
                 base_url="https://api.openai.com/v1",
             )
