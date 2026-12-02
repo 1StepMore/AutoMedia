@@ -134,6 +134,31 @@ jobs:
           path: test-results.xml
           retention-days: 30
 
+  # ── Release health (manifest ↔ version ↔ tag ↔ release) ────────────────────
+  #
+  # 2026-11-26: the 1.18.0 release PR merged, but RELEASE_PLEASE_TOKEN had
+  # expired, so automedia-v1.18.0 never got a tag or a GitHub release.
+  # release-please rebuilt the CHANGELOG from 1.17.5, re-listed hundreds of
+  # shipped commits, and the release chain stalled for five days (issue #741).
+  # Nothing in CI noticed: the version number moved and no job compared it
+  # against the artifacts it names. This job is BLOCKING — do NOT add
+  # continue-on-error; a missing tag/release must be a red nightly.
+  release-health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Release health (manifest ↔ version ↔ tag ↔ release)
+        # Blocking. Do NOT add continue-on-error: network/`gh` unavailability
+        # is already handled inside the script as `skipped:` with exit 0, so
+        # the only way this step goes red is a genuine release-chain break.
+        env:
+          # Read-only: gh release view needs an API token, nothing else.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/check_release_health.py
+
   # ── Agent-tester validation (plan W5-T3) ──────────────────────────────────
 
   # Runs the WHOLE scenario library through the real engine (same runner
