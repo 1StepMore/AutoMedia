@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.2](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.1...automedia-v1.18.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ci:** 去掉矩阵静音 + 发布健康自检（[#746](https://github.com/1StepMore/AutoMedia/issues/746)/[#751](https://github.com/1StepMore/AutoMedia/issues/751)/[#750](https://github.com/1StepMore/AutoMedia/issues/750) + [#741](https://github.com/1StepMore/AutoMedia/issues/741) 防复发） ([#752](https://github.com/1StepMore/AutoMedia/issues/752)) ([f61c336](https://github.com/1StepMore/AutoMedia/commit/f61c336be111c2dd1651bc108676fce8c5c97edf))
+
 ## [1.18.1](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.0...automedia-v1.18.1) (2026-12-01)
 
 
