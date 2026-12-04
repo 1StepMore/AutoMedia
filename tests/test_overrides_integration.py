@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from automedia.core.config_loader import load_config
+from automedia.core import config_loader
+from automedia.core.config_loader import _DEFAULTS_PATH, _load_yaml_file, load_config
 
 
 @pytest.fixture(autouse=True)
@@ -23,6 +24,12 @@ def _clear_automedia_env_vars(monkeypatch):
     for k in list(os.environ):
         if k.startswith("AUTOMEDIA_"):
             monkeypatch.delenv(k, raising=False)
+    # Deleting the variables is not enough: layer 6a also re-reads the dotenv
+    # file, resolved from a path captured at import time, so the machine's real
+    # ``~/.automedia/.env`` (AMD base_url + key, model Qwen3.8-27B) leaks into
+    # every assertion even with $HOME redirected. These tests are about the
+    # *file* layers (4/5) and their precedence, so pin the env layer to empty.
+    monkeypatch.setattr(config_loader, "_env_to_config", lambda: {})
     yield
 
 
@@ -47,8 +54,18 @@ def _setup_override_dirs(tmp_path: Path):
 
 
 def _patch_home(monkeypatch, home: Path):
-    """Redirect ``os.path.expanduser("~")`` to *home*."""
+    """Redirect ``os.path.expanduser("~")`` to *home* and isolate the CWD.
+
+    Layer 2 is ``$CWD/.automedia``: a real checkout ships one (this repo has
+    ``.automedia/config.yaml`` carrying the dev model choice), so without the
+    chdir these "still comes from defaults" assertions silently read the
+    repo's own override file and fail whenever the dev config diverges.
+    """
     monkeypatch.setattr(os.path, "expanduser", lambda p: str(home) if p == "~" else p)
+    # $HOME itself must move too: several layers (dotenv resolution, keyring,
+    # Path.home() call sites) read the env var directly, not expanduser.
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(home.parent)
 
 
 # ---------------------------------------------------------------------------
@@ -131,9 +148,14 @@ class TestLayer4Rules:
 
         # Overridden value
         assert config["llm"]["text_generation"]["temperature"] == 0.9
-        # Other sub-keys of text_generation should still come from defaults
-        assert config["llm"]["text_generation"]["model"] == "gpt-4o-mini"
-        assert config["llm"]["text_generation"]["max_tokens"] == 2048
+        # Other sub-keys of text_generation should still come from defaults.
+        # Read them from the shipped defaults instead of hardcoding a provider
+        # name: the default model changes with strategy (e.g. the AMD
+        # Qwen3.8-27B switch), and a literal here turns every such change into
+        # a false failure while testing nothing about the merge.
+        _defaults = _load_yaml_file(_DEFAULTS_PATH)["llm"]["text_generation"]
+        assert config["llm"]["text_generation"]["model"] == _defaults["model"]
+        assert config["llm"]["text_generation"]["max_tokens"] == _defaults["max_tokens"]
 
     def test_missing_rules_dir_silently_skipped(self, tmp_path, monkeypatch):
         """No exception when overrides/rules/ does not exist."""

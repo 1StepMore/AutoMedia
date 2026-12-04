@@ -10,6 +10,8 @@ import os
 import platform
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +52,9 @@ logger = structlog.get_logger(__name__)
 # Bounded LLM probe: cap the whole probe so a hanging provider cannot block
 # ``automedia doctor`` for the SDK's default multi-retry × 600 s timeout.
 _LLM_PROBE_TIMEOUT_S = 15.0
+# Hard-deadline slack on top of the SDK timeout: the SDK's per-phase timeout
+# can overshoot (measured ~1.7x), so the probe is cut off at timeout + slack.
+_LLM_PROBE_DEADLINE_SLACK_S = 2.0
 _LLM_PROBE_MAX_ATTEMPTS = 1
 
 # ``hyperframes browser path`` is a local lookup; bound it so a wedged process
@@ -496,20 +501,36 @@ class Doctor:
         if not chain_ok:
             return False, chain_message
 
+        # The SDK's ``timeout`` is per-phase (connect / read / write), so a
+        # blackholing host costs noticeably more than the configured value in
+        # practice — measured 25.0s for ``timeout=15, max_retries=0`` against
+        # http://10.255.255.1:9/v1 (openai 2.x over httpx). ``doctor`` promises
+        # a *bounded* probe, not an SDK-timed one, so the call runs behind a
+        # hard deadline; a wedged socket cannot outlive it.
+        pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llm-probe")
         try:
-            llm_complete(
+            future = pool.submit(
+                llm_complete,
                 prompt="Reply with exactly 'OK'.",
                 max_tokens=10,
                 temperature=0.0,
                 timeout=_LLM_PROBE_TIMEOUT_S,
                 max_attempts=_LLM_PROBE_MAX_ATTEMPTS,
             )
+            try:
+                future.result(timeout=_LLM_PROBE_TIMEOUT_S + _LLM_PROBE_DEADLINE_SLACK_S)
+            except FuturesTimeoutError:
+                return False, f"probe timed out after {_LLM_PROBE_TIMEOUT_S:.0f}s"
             return True, "API reachable"
         except Exception as exc:
             msg = str(exc).strip()
             if len(msg) > 120:
                 msg = msg[:117] + "..."
             return False, msg or "API check failed"
+        finally:
+            # wait=False: the abandoned worker may still be blocked inside the
+            # socket; joining it here would re-introduce the unbounded wait.
+            pool.shutdown(wait=False)
 
     @staticmethod
     def _check_vision_slot(config: dict[str, Any]) -> tuple[bool, str | None]:
