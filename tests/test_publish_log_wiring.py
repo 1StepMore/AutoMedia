@@ -543,3 +543,148 @@ class TestPublishPlatformConstant:
         assert "feishu" not in PUBLISH_PLATFORM_SET
         for name in ("wechat", "zhihu", "linkedin", "xiaohongshu", "medium"):
             assert name in PUBLISH_PLATFORM_SET
+
+
+# =========================================================================
+# Issue #764 — L1 validates the on-disk publish_log, not just its own build
+# =========================================================================
+
+
+def _write_publish_log_file(proj_dir: Path, payload: Any) -> Path:
+    """Write *payload* (raw object, not pre-serialised) as the on-disk log."""
+    path = proj_dir / "06_publish" / "publish_log.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+def _valid_file_entry(platform: str = "zhihu") -> dict[str, Any]:
+    return {
+        "topic": "On-disk topic",
+        "content": "On-disk content",
+        "media_paths": [],
+        "platform": platform,
+        "created_at": "2026-07-07T00:00:00+00:00",
+    }
+
+
+class TestL1ReadsOnDiskLog:
+    """When ``06_publish/publish_log.json`` exists it is the validation input."""
+
+    def _prepare(
+        self, proj_dir: Path, details: dict[str, Any], platform: str = "zhihu"
+    ) -> list[dict[str, Any]]:
+        from automedia.gates.publish_log_wiring import prepare_publish_log
+
+        return prepare_publish_log(
+            artifact_dir=str(proj_dir),
+            topic="AI Topic",
+            declared_platforms=[platform],
+            details=details,
+        )
+
+    def test_valid_file_passes_and_marks_source_file(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00001")
+        _write_publish_log_file(proj_dir, [_valid_file_entry()])
+        details: dict[str, Any] = {}
+
+        self._prepare(proj_dir, details)
+
+        assert details["source"] == "file"
+        assert details["passed"] is True
+        assert details["entry_count"] == 1
+
+    def test_entries_wrapper_form_is_accepted(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00002")
+        _write_publish_log_file(proj_dir, {"entries": [_valid_file_entry("wechat")]})
+        details: dict[str, Any] = {}
+
+        self._prepare(proj_dir, details, platform="wechat")
+
+        assert details["source"] == "file"
+        assert details["passed"] is True
+
+    def test_missing_platform_fails_even_with_legal_constructed_entry(
+        self, tmp_path: Path
+    ) -> None:
+        """The build is fine, so a failure proves the file was the input."""
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00003")
+        bad = _valid_file_entry()
+        bad.pop("platform")
+        _write_publish_log_file(proj_dir, [bad])
+        details: dict[str, Any] = {}
+
+        with pytest.raises(PublishLogGateError) as excinfo:
+            self._prepare(proj_dir, details)
+
+        message = str(excinfo.value)
+        assert "entry[0]" in message
+        assert "platform_valid" in message
+        assert details["source"] == "file"
+        assert details["passed"] is False
+        assert details["failures"][0]["index"] == 0
+        assert any("platform_valid" in err for err in details["failures"][0]["errors"])
+
+    def test_bad_created_at_fails_with_timestamp_field(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00004")
+        bad = _valid_file_entry()
+        bad["created_at"] = "not-a-date"
+        _write_publish_log_file(proj_dir, [bad])
+        details: dict[str, Any] = {}
+
+        with pytest.raises(PublishLogGateError, match="timestamp_valid"):
+            self._prepare(proj_dir, details)
+
+        assert details["failures"][0]["index"] == 0
+
+    def test_second_entry_failure_reports_its_index(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00005")
+        _write_publish_log_file(
+            proj_dir,
+            [_valid_file_entry("zhihu"), {**_valid_file_entry("wechat"), "topic": ""}],
+        )
+        details: dict[str, Any] = {}
+
+        with pytest.raises(PublishLogGateError) as excinfo:
+            self._prepare(proj_dir, details, platform="zhihu")
+
+        assert "entry[1]" in str(excinfo.value)
+        assert details["failures"][0]["index"] == 1
+
+    def test_missing_file_falls_back_to_self_constructed(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00006")
+        details: dict[str, Any] = {}
+
+        self._prepare(proj_dir, details)
+
+        assert details["source"] == "self-constructed"
+        assert details["passed"] is True
+
+    def test_invalid_json_fails_instead_of_passing(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00007")
+        path = proj_dir / "06_publish" / "publish_log.json"
+        path.write_text("{not json", encoding="utf-8")
+        details: dict[str, Any] = {}
+
+        with pytest.raises(PublishLogGateError, match="not valid JSON"):
+            self._prepare(proj_dir, details)
+
+        assert details["source"] == "file"
+        assert details["passed"] is False
+
+    def test_non_list_shape_fails_instead_of_silently_empty(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00008")
+        _write_publish_log_file(proj_dir, {"looks": "wrong"})
+
+        with pytest.raises(PublishLogGateError, match="must be a JSON list"):
+            self._prepare(proj_dir, {})
+
+    def test_non_object_entry_fails(self, tmp_path: Path) -> None:
+        proj_dir = _make_project(tmp_path, project_id="l1764aa00009")
+        _write_publish_log_file(proj_dir, ["not-an-entry"])
+        details: dict[str, Any] = {}
+
+        with pytest.raises(PublishLogGateError, match="not a JSON object"):
+            self._prepare(proj_dir, details)
+
+        assert details["failures"][0]["index"] == 0
