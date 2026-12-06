@@ -258,8 +258,9 @@ class GateEngine:
     max_regenerations:
         Maximum content regeneration attempts when level 1 quality retries
         are exhausted for a gate with ``failure_mode="retry"``.  Each
-        regeneration re-runs the CW (content writer) gate with failure
-        feedback and executes all gates from CW onward.  Default: 2.
+        regeneration re-runs with failure feedback from the CW (content
+        writer) gate — or, for publish-only / H0 failures, from the failing
+        gate itself (#761, see ``_PUBLISH_ONLY_REGEN_PREFIXES``).  Default: 2.
         Set to 0 to disable level 2 regeneration.
     wait_for_hitl:
         When ``True`` (default), a gate returning ``awaiting_hitl`` blocks
@@ -280,6 +281,16 @@ class GateEngine:
         socket-level timeouts (#733) — and its token-usage accounting may be
         lost (same caveat as the bounded LLM helper threads).
     """
+
+    # Level-2 restart policy (#761) — owner-tunable.
+    # A gate whose name starts with one of these prefixes is "publish-only":
+    # its verdict says nothing about the draft, so re-writing the whole
+    # article to fix it burns tokens and wall clock for no quality gain.
+    _PUBLISH_ONLY_REGEN_PREFIXES: tuple[str, ...] = ("P",)
+    # Gates that never justify a content rewrite: re-running them without a
+    # human decision cannot converge, so level 2 resumes at the failing gate
+    # and leaves the content untouched.
+    _NO_REGEN_GATES: frozenset[str] = frozenset({"H0"})
 
     def __init__(
         self,
@@ -971,8 +982,15 @@ class GateEngine:
         return result
 
     # ------------------------------------------------------------------
-    # Level 2: content regeneration (re-run from CW gate)
+    # Level 2: content regeneration (re-run from the failing gate or CW)
     # ------------------------------------------------------------------
+
+    def _index_of_gate(self, gate_name: str) -> int | None:
+        """Return the position of *gate_name* in this engine, or ``None``."""
+        for i, gate in enumerate(self._gates):
+            if gate.gate_name == gate_name:
+                return i
+        return None
 
     def _handle_level2_regeneration(
         self,
@@ -981,22 +999,28 @@ class GateEngine:
         failure_result: dict[str, Any],
         progress: PipelineProgress | None = None,
     ) -> tuple[bool, list[dict[str, Any]]]:
-        """Level 2 recovery — regenerate content by re-running from CW.
+        """Level 2 recovery — regenerate content, or resume at the failing gate.
 
         Increments ``gate_context["_regeneration_count"]`` and, when the
-        count is below ``_max_regenerations``, re-runs all gates from the
-        CW gate forward with ``gate_context["failure_feedback"]`` set so
-        the content writer receives information about what failed.
+        count is below ``_max_regenerations``, re-runs gates with
+        ``gate_context["failure_feedback"]`` set so the content writer
+        receives information about what failed.
+
+        Restart point (#761): a publish-only gate (``P*``) or an
+        ``_NO_REGEN_GATES`` gate that failed re-runs from **its own index**
+        with content and draft left intact — rewriting the article cannot
+        fix a publish-stage defect.  Every other gate keeps the historical
+        behaviour: clear the content and rewrite from CW.
 
         When the regeneration budget is exhausted, sets
-        ``gate_context["_level2_exhausted"] = True`` for Task 20
-        escalation.
+        ``gate_context["_level2_exhausted"] = True`` (and records the
+        escalation) and returns ``(False, [])``.
 
         Returns
         -------
         tuple[bool, list[dict]]
-            ``(all_ok, results_from_cw)`` where *results_from_cw* covers
-            gates from CW through the end of the pipeline.
+            ``(all_ok, results)`` where *results* covers the gates re-run
+            by this pass (from the failing gate or from CW to the end).
         """
         _local_max_regen = gate_context.get("max_regenerations", self._max_regenerations)
         current = gate_context.get("_regeneration_count", 0)
@@ -1043,26 +1067,44 @@ class GateEngine:
             error=feedback["error"],
         )
 
-        # Locate the CW gate in the gate list
-        cw_idx = -1
-        for i, g in enumerate(self._gates):
-            if g.gate_name == "CW":
-                cw_idx = i
-                break
-
-        if cw_idx == -1:
-            log.error(
-                "engine.level2.no_cw_gate",
-                hint="Cannot regenerate without a CW gate in the list",
+        # Decide where this pass restarts (#761).  A publish-only gate (P*)
+        # or an _NO_REGEN_GATES gate failing says nothing about the draft:
+        # restarting at CW would burn a full rewrite to fix something the
+        # content cannot fix.  Every other gate keeps the historical
+        # behaviour — clear the content and rewrite from CW.
+        failed_idx = self._index_of_gate(failed_gate_name)
+        if failed_idx is not None and (
+            failed_gate_name in self._NO_REGEN_GATES
+            or failed_gate_name.startswith(self._PUBLISH_ONLY_REGEN_PREFIXES)
+        ):
+            start_idx = failed_idx
+            log.info(
+                "engine.level2.resume_at_failed_gate",
+                failed_gate=failed_gate_name,
+                start_index=start_idx,
+                gates_remaining=len(self._gates) - start_idx,
             )
-            return False, []
+        else:
+            if failed_idx is None:
+                log.warning(
+                    "engine.level2.failed_gate_not_found",
+                    failed_gate=failed_gate_name,
+                    hint="falling back to a full regeneration from CW",
+                )
+            cw_idx = self._index_of_gate("CW")
+            if cw_idx is None:
+                log.error(
+                    "engine.level2.no_cw_gate",
+                    hint="Cannot regenerate without a CW gate in the list",
+                )
+                return False, []
+            start_idx = cw_idx
+            # Clear content fields so CW regenerates fresh content
+            gate_context["content"] = ""
+            gate_context["draft"] = None
 
-        # Clear content fields so CW regenerates fresh content
-        gate_context["content"] = ""
-        gate_context["draft"] = None
-
-        # Build a sub-engine with gates from CW onward and re-run
-        sub_gates = self._gates[cw_idx:]
+        # Build a sub-engine with the remaining gates and re-run
+        sub_gates = self._gates[start_idx:]
         sub_engine = GateEngine(
             gates=sub_gates,
             hooks=self._hooks,
@@ -1602,14 +1644,23 @@ class GateEngine:
                                     progress=progress,
                                 )
                                 if regen_results:
-                                    # Stitch regen results into full result list
-                                    cw_result_idx = None
-                                    for i_r, r in enumerate(results):
-                                        if r.get("gate") == "CW":
-                                            cw_result_idx = i_r
-                                            break
-                                    if cw_result_idx is not None:
-                                        results = results[:cw_result_idx] + regen_results
+                                    # Stitch regen results into full result list,
+                                    # anchored at the first gate the pass actually
+                                    # re-ran — CW for a content rewrite, or the
+                                    # failing publish-only gate (#761).  Anchoring
+                                    # on CW unconditionally would drop the passing
+                                    # gates upstream of a publish-only restart.
+                                    anchor_gate = regen_results[0].get("gate")
+                                    anchor_idx = next(
+                                        (
+                                            i_r
+                                            for i_r, r in enumerate(results)
+                                            if r.get("gate") == anchor_gate
+                                        ),
+                                        None,
+                                    )
+                                    if anchor_idx is not None:
+                                        results = results[:anchor_idx] + regen_results
                                     else:
                                         results = results + regen_results
                                     all_ok = all(r.get("passed", True) for r in regen_results)

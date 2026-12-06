@@ -917,3 +917,100 @@ class TestLevel2KeepsMediaStage:
         assert order == ["gate:CW", "gate:G2", "media_stage", "gate:V1"]
         # And the V gate actually sees the artifacts instead of skipping.
         assert saw_artifacts[-1] is True
+
+
+# ---------------------------------------------------------------------------
+# Level-2 restart point (#761)
+# ---------------------------------------------------------------------------
+
+
+class _ScriptedGate(BaseGate):
+    """Per-instance gate name with a scripted verdict sequence.
+
+    Records every execution in ``order`` and the ``content`` it saw, so a
+    test can tell which gates a regeneration pass actually re-ran.
+    ``_gate_name`` is unique to avoid colliding with a registered gate.
+    """
+
+    _gate_name = "V11"
+    _failure_mode = "retry"
+
+    def __init__(
+        self,
+        name: str,
+        order: list[str],
+        verdicts: list[bool],
+        *,
+        writes_content: str | None = None,
+    ) -> None:
+        self._scripted_name = name
+        self._order = order
+        self._verdicts = list(verdicts)
+        self._writes_content = writes_content
+        self.content_seen: list[Any] = []
+
+    @property
+    def gate_name(self) -> str:
+        return self._scripted_name
+
+    @gate_name.setter
+    def gate_name(self, _value: str) -> None:
+        raise AttributeError("gate_name is read-only")
+
+    def execute(self, gate_context: GateContext | dict[str, Any]) -> dict[str, Any]:
+        self._order.append(self._scripted_name)
+        self.content_seen.append(gate_context.get("content"))
+        if self._writes_content is not None:
+            gate_context["content"] = self._writes_content
+        passed = self._verdicts.pop(0) if self._verdicts else True
+        result: dict[str, Any] = {"passed": passed, "gate": self._scripted_name}
+        if not passed:
+            result["error"] = "scripted failure"
+        return result
+
+
+class TestLevel2RestartPoint:
+    """#761 — level 2 resumes at the failing gate for publish-only / H0 gates.
+
+    中文说明：发布类门（P*）失败时重写全文并不能让发布通过；只有内容门
+    （CW/G*/L*/D*/V*/pre-gate）失败才值得清空正文从 CW 重跑。
+    """
+
+    def test_p2_failure_resumes_at_p2_without_rewriting(self) -> None:
+        order: list[str] = []
+        cw = _ScriptedGate("CW", order, [True], writes_content="draft-1")
+        p2 = _ScriptedGate("P2", order, [False, True])
+        engine = GateEngine(
+            [cw, p2],
+            max_quality_retries=0,
+            max_regenerations=1,
+        )
+
+        ctx: dict[str, Any] = {"topic": "test"}
+        ok, results = engine.run(ctx)
+
+        assert ok is True
+        # The regeneration pass starts at P2: CW ran exactly once, P2 twice.
+        assert order == ["CW", "P2", "P2"]
+        # Content/draft were left intact across the pass.
+        assert p2.content_seen == ["draft-1", "draft-1"]
+        assert [r["gate"] for r in results] == ["CW", "P2"]
+
+    def test_g3_failure_still_rewrites_from_cw(self) -> None:
+        order: list[str] = []
+        cw = _ScriptedGate("CW", order, [True, True])
+        g0 = _ScriptedGate("G0", order, [True, True])
+        g3 = _ScriptedGate("G3", order, [False, True])
+        engine = GateEngine(
+            [cw, g0, g3],
+            max_quality_retries=0,
+            max_regenerations=1,
+        )
+
+        ok, results = engine.run({"topic": "test"})
+
+        assert ok is True
+        # Content gates keep the historical behaviour: the pass restarts at CW.
+        assert order == ["CW", "G0", "G3", "CW", "G0", "G3"]
+        assert [r["gate"] for r in results] == ["CW", "G0", "G3"]
+
