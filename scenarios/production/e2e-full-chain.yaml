@@ -1,0 +1,158 @@
+# Production capability E1 — full chain (zip spec)
+#
+# Chain: collect -> clean -> group -> process -> produce-article + produce-video
+# L1/L2: each stage produces its artifact and passes structural asserts.
+# L3: keyword/topic consistency is checked (deterministic proxy); a real LLM
+#     quality judge is a separate concern and not faked here.
+#
+# RUNNER CONVENTION:
+#   cwd: repo root
+#   env: AUTOMEDIA_LLM_API_KEY=<real key> for the produce stages.
+#        short-video also needs local TTS/ASR/video engine on the machine
+#        (see produce-video.yaml notes); missing deps => unconfigured/fail honestly.
+#
+# HONESTY NOTES:
+#   - The collect/clean/group/process legs are deterministic and exercise real
+#     code (TopicDeduplicator/TopicScorer/text_cleaning). The produce legs are
+#     real pipeline runs (require LLM + media deps).
+#   - "video 内容与 article 主题一致" is asserted via keyword coverage over the
+#     produced draft (deterministic proxy, not an LLM judge).
+
+name: e2e-full-chain
+description: "E1 full chain: collect->clean->group->process then produce article+video; asserts exit 0 and topic consistency."
+intent: "Prove the zip E1: the full production chain runs end-to-end from source to deliverables with verifiable artifacts."
+category: production
+user_level: L1
+requires_env:
+  - AUTOMEDIA_LLM_API_KEY
+proves_modes:
+  - text_only
+  - short-video
+steps:
+  - name: clean the e2e-full workspace
+    kind: cli
+    check: The full-chain workspace starts empty.
+    standard: tool.contract
+    command: rm -rf /tmp/automedia/prod-e2e-full
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+
+  # --- collect / clean / group / process (deterministic chain) ---
+  - name: G1 collect
+    kind: cli
+    check: Raw items collected into raw/source.json.
+    standard: tool.contract
+    command: python3 scripts/production_collect.py scenarios/fixtures/production/raw_source.json /tmp/automedia/prod-e2e-full/raw/source.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"count":'
+  - name: G2 clean
+    kind: cli
+    check: Raw material cleaned into clean/source.md.
+    standard: tool.contract
+    command: python3 scripts/production_clean.py /tmp/automedia/prod-e2e-full/raw/source.json scenarios/fixtures/production/dirty_source.html /tmp/automedia/prod-e2e-full/clean/source.md
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"out":'
+  - name: G3 group
+    kind: cli
+    check: Cleaned material grouped into groups/topic.json.
+    standard: tool.contract
+    command: python3 scripts/production_group.py /tmp/automedia/prod-e2e-full/raw/source.json /tmp/automedia/prod-e2e-full/groups/topic.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"group_count":'
+  - name: G4 process
+    kind: cli
+    check: Grouped material processed into content/topic.json.
+    standard: tool.contract
+    command: python3 scripts/production_process.py /tmp/automedia/prod-e2e-full/groups/topic.json /tmp/automedia/prod-e2e-full/content/topic.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"keypoints":'
+
+  # --- produce article ---
+  - name: produce article (text_only)
+    kind: cli
+    check: A real text_only run produces a publishable article draft (exit 0).
+    standard: text.article
+    command: env AUTOMEDIA_PROJECTS_DIR=/tmp/automedia/prod-e2e-full/projects automedia run --topic "AI 智能体如何改变内容团队的工作方式" --brand my-brand --mode text_only --skip-review
+    timeout_seconds: 1800
+    expect:
+      exit_code: 0
+      stdout_has:
+        - "Pipeline finished:"
+  - name: locate article
+    kind: cli
+    check: The produced draft is pinned to a stable path.
+    standard: artifact.glob-exists
+    command: python3 scripts/production_artifact.py /tmp/automedia/prod-e2e-full/projects "01_content/drafts/*_draft.md" --link /tmp/automedia/prod-e2e-full/article.md
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+  - name: article structure (L2)
+    kind: file
+    check: "L2: article has H1, >=5 paragraphs, >=800 chars."
+    standard: text.article
+    command: /tmp/automedia/prod-e2e-full/article.md
+    timeout_seconds: 120
+    expect:
+      artifact_exists: /tmp/automedia/prod-e2e-full/article.md
+      text:
+        min_paragraphs: 5
+        min_chars: 800
+        has_heading: true
+
+  # --- produce video ---
+  - name: produce video (short-video)
+    kind: cli
+    check: A real short-video run produces a video artifact (exit 0).
+    standard: media.video
+    command: env AUTOMEDIA_PROJECTS_DIR=/tmp/automedia/prod-e2e-full/projects-video automedia run --topic "AI 智能体如何改变内容团队的工作方式" --brand my-brand --mode short-video --skip-review
+    timeout_seconds: 2700
+    expect:
+      exit_code: 0
+      stdout_has:
+        - "Pipeline finished:"
+  - name: locate video
+    kind: cli
+    check: The produced video is pinned to a stable path.
+    standard: artifact.glob-exists
+    command: python3 scripts/production_artifact.py /tmp/automedia/prod-e2e-full/projects-video "03_video/output.mp4" --link /tmp/automedia/prod-e2e-full/video.mp4
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+  - name: video properties (L2)
+    kind: file
+    check: "L2: mp4 decodes, >=30s, 1080p-level (long edge >=1920, short edge >=1080, orientation-agnostic)."
+    standard: media.video
+    command: /tmp/automedia/prod-e2e-full/video.mp4
+    timeout_seconds: 120
+    expect:
+      artifact_exists: /tmp/automedia/prod-e2e-full/video.mp4
+      media:
+        min_duration_s: 30
+        min_long_edge: 1920
+        min_short_edge: 1080
+        decodable: true
+
+  # --- L3 topic consistency proxy ---
+  - name: L3 topic consistency (keyword coverage)
+    kind: file
+    check: "L3: article covers >=2 of 3 topic keywords (deterministic proxy for topic consistency)."
+    standard: quality.keyword-coverage
+    command: /tmp/automedia/prod-e2e-full/article.md
+    timeout_seconds: 120
+    expect:
+      keyword_coverage:
+        keywords: ["AI", "智能体", "内容团队"]
+        min_ratio: 0.66

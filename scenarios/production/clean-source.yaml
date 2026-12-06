@@ -1,0 +1,69 @@
+# Production capability L1/L2 — G2 clean
+#
+# RUNNER CONVENTION:
+#   cwd:  repo root
+#   env:  no LLM required (deterministic local clean)
+#
+# HONESTY NOTES:
+#   - Cleaning strips HTML tags and collapses consecutive duplicate lines, and
+#     runs the real clean_publishable_copy() from automedia.core.text_cleaning.
+#   - L1: clean/source.md exists and is non-empty. L2: no HTML tag residue, no
+#     consecutive duplicate lines, length > 0.
+
+name: clean-source
+description: "Clean raw+dirty source into clean/source.md with no HTML residue, no consecutive duplicate lines, length > 0."
+intent: "Prove the G2 clean cell: raw material is normalized into a readable markdown artifact that passes structural cleanliness assertions."
+category: production
+user_level: L1
+proves_modes: []
+steps:
+  - name: clean the clean-cell workspace
+    kind: cli
+    check: The clean cell starts empty so this run's artifacts are the ones inspected.
+    standard: tool.contract
+    command: rm -rf /tmp/automedia/prod-clean
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+  - name: prepare raw input (G1 prerequisite)
+    kind: cli
+    check: A raw/source.json exists as input to the clean step (produced by the real collect script).
+    standard: tool.contract
+    command: python3 scripts/production_collect.py scenarios/fixtures/production/raw_source.json /tmp/automedia/prod-clean/raw/source.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"count":'
+  - name: clean the source
+    kind: cli
+    check: The cleaner strips HTML and collapses consecutive duplicate lines into clean/source.md.
+    standard: tool.contract
+    command: python3 scripts/production_clean.py /tmp/automedia/prod-clean/raw/source.json scenarios/fixtures/production/dirty_source.html /tmp/automedia/prod-clean/clean/source.md
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"out":'
+  - name: clean artifact L1 exists and non-empty
+    kind: file
+    check: "L1: clean/source.md exists and is non-empty."
+    standard: text.article
+    command: /tmp/automedia/prod-clean/clean/source.md
+    timeout_seconds: 60
+    expect:
+      artifact_exists: /tmp/automedia/prod-clean/clean/source.md
+      artifact_nonempty: /tmp/automedia/prod-clean/clean/source.md
+    collect_artifacts:
+      - path: /tmp/automedia/prod-clean/clean/source.md
+        required: true
+  - name: clean artifact L2 structure
+    kind: cli
+    check: "L2: 无 HTML 标签残留；无连续重复行；长度 > 0。"
+    standard: text.article
+    command: "python3 -c \"\nimport re, sys\ntext=open('/tmp/automedia/prod-clean/clean/source.md', encoding='utf-8').read()\nassert len(text) > 0, 'empty'\nassert not re.search(r'<[^>]+>', text), 'html tag residue found'\nlines=text.splitlines()\nfor i in range(1,len(lines)):\n    if lines[i] == lines[i-1] and lines[i].strip() != '':\n        raise SystemExit(f'consecutive duplicate line at {i+1}: {lines[i]!r}')\nprint(f'OK len={len(text)} lines={len(lines)}')\n\""
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+      stdout_has:
+        - "OK len="

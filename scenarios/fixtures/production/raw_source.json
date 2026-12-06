@@ -1,0 +1,38 @@
+[
+  {
+    "title": "AI Agent 如何重塑内容团队的工作流",
+    "url": "https://example.com/articles/ai-agent-content-team",
+    "published_at": "2026-10-20T09:00:00Z",
+    "summary": "讨论 AI 智能体在选题、写作、审核中的协作方式。"
+  },
+  {
+    "title": "多模态模型让视频生产门槛再降一档",
+    "url": "https://example.com/articles/multimodal-video-production",
+    "published_at": "2026-10-21T10:30:00Z",
+    "summary": "从脚本到成片的自动化链路正在成熟。"
+  },
+  {
+    "title": "AI Agent 如何重塑内容团队的工作流！",
+    "url": "https://example.com/articles/ai-agent-content-team-dup",
+    "published_at": "2026-10-20T09:05:00Z",
+    "summary": "重复标题，用于验证去重。"
+  },
+  {
+    "title": "内容团队如何用知识库提升产出一致性",
+    "url": "https://example.com/articles/knowledge-base-consistency",
+    "published_at": "2026-10-22T08:00:00Z",
+    "summary": "品牌知识库与风格约束。"
+  },
+  {
+    "title": "短视频字幕与配音的自动化实践",
+    "url": "https://example.com/articles/subtitle-tts-automation",
+    "published_at": "2026-10-23T12:00:00Z",
+    "summary": "TTS 与 ASR 在短视频生产中的角色。"
+  },
+  {
+    "title": "企业内容中台的选题分组策略",
+    "url": "https://example.com/articles/topic-grouping-strategy",
+    "published_at": "2026-10-24T07:15:00Z",
+    "summary": "如何把零散素材聚成可执行选题。"
+  }
+]
