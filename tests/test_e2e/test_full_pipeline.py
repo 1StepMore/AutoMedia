@@ -364,19 +364,18 @@ class TestFullPipeline:
 
         success, results = engine.run(ctx)
 
-        # Pipeline completes successfully — H0 approves the escalation
-        assert success is True
-        # All 18 gates should have run (G1 is rewrite mode, doesn't stop)
-        assert len(results) == len(_AUTO_GATE_NAMES), (
-            f"Expected {len(_AUTO_GATE_NAMES)} results (rewrite continues), got {len(results)}"
-        )
+        # A rewrite-mode failure does not stop the pipeline — every later gate
+        # still runs — but an exhausted regeneration is an explicit failure:
+        # H0's passed=True is a review pause, not an approval (#760/#761).
+        assert success is False
+        assert "level2_exhausted" in [r.get("gate") for r in results]
+        executed = [r.get("gate") for r in results if r.get("gate") != "level2_exhausted"]
+        assert executed == _AUTO_GATE_NAMES
+        by_gate = {r.get("gate"): r for r in results}
         # G1 result should be failing
-        g1_index = _AUTO_GATE_NAMES.index("G1")
-        assert results[g1_index]["passed"] is False
-        assert results[g1_index]["gate"] == "G1"
+        assert by_gate["G1"]["passed"] is False
         # Gates after G1 should still have run
-        g2_index = _AUTO_GATE_NAMES.index("G2")
-        assert results[g2_index]["passed"] is True
+        assert by_gate["G2"]["passed"] is True
 
     def test_pipeline_mode_text_only(
         self,

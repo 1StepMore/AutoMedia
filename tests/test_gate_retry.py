@@ -882,9 +882,12 @@ def test_level2_escalation_flows_to_h0_gate() -> None:
     )
     timer.cancel()
 
-    # After exhausting 2 regenerations, G0 still fails, but the pipeline
-    # continues to H0 which auto-passes via HITL approve → overall success
-    assert ok is True
+    # After exhausting 2 regenerations, G0 still fails.  H0 still receives the
+    # escalation and records the human approval, but exhaustion itself is now an
+    # explicit failure (#761): an approved H0 does not override it — turning H0
+    # into a real escalation channel needs an owner decision.
+    assert ok is False
+    assert any(r.get("gate") == "level2_exhausted" for r in results)
 
     # H0 result should contain escalated_gates with G0 failure info
     h0_result = next(r for r in results if r.get("gate") == "H0")

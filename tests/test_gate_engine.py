@@ -1014,3 +1014,40 @@ class TestLevel2RestartPoint:
         assert order == ["CW", "G0", "G3", "CW", "G0", "G3"]
         assert [r["gate"] for r in results] == ["CW", "G0", "G3"]
 
+
+class TestLevel2Exhaustion:
+    """#761 — an exhausted regeneration produces an explicit failure record.
+
+    The sub-engine stops at its first failure, so H0 can never appear in its
+    results; the old "did H0 approve?" lookup was unreachable.  Exhaustion
+    now records a typed failure instead of relying on that phantom result.
+    """
+
+    def test_exhausted_regeneration_records_typed_failure(self) -> None:
+        order: list[str] = []
+        cw = _ScriptedGate("CW", order, [True] * 5)
+        g0 = _ScriptedGate("G0", order, [False] * 5)
+        engine = GateEngine(
+            [cw, g0],
+            max_quality_retries=0,
+            max_regenerations=1,
+        )
+
+        ctx: dict[str, Any] = {"topic": "test"}
+        ok, results = engine.run(ctx)
+
+        assert ok is False
+        assert ctx.get("_level2_exhausted") is True
+        assert ctx.get("_regeneration_count") == 1
+
+        exhaustion = [r for r in results if r.get("gate") == "level2_exhausted"]
+        assert len(exhaustion) == 1
+        record = exhaustion[0]
+        assert record["status"] == "failed"
+        assert record["passed"] is False
+        assert record["escalation_required"] is True
+        assert record["failed_gate"] == "G0"
+        assert "human review required" in record["reason"]
+        # No dependency on H0 showing up in the sub-run's results.
+        assert all(r.get("gate") != "H0" for r in results)
+

@@ -1014,7 +1014,8 @@ class GateEngine:
 
         When the regeneration budget is exhausted, sets
         ``gate_context["_level2_exhausted"] = True`` (and records the
-        escalation) and returns ``(False, [])``.
+        escalation) and returns ``(False, [])``; the caller turns that into
+        an explicit failure record.
 
         Returns
         -------
@@ -1664,20 +1665,35 @@ class GateEngine:
                                     else:
                                         results = results + regen_results
                                     all_ok = all(r.get("passed", True) for r in regen_results)
-                                    # When level 2 is exhausted, check if H0
-                                    # approved the escalation — if so, the
-                                    # pipeline is successful despite earlier
-                                    # gate failures.
-                                    if gate_context.get("_level2_exhausted"):
-                                        h0_result = next(
-                                            (r for r in regen_results if r.get("gate") == "H0"),
-                                            None,
-                                        )
-                                        if h0_result and h0_result.get("passed"):
-                                            all_ok = True
                                     if early_stop:
                                         return all_ok, results
                                     return results
+                                if gate_context.get("_level2_exhausted"):
+                                    # #761: the regeneration budget is gone and the
+                                    # pass returned nothing to stitch, so there is
+                                    # no result here to inspect for an H0 verdict —
+                                    # the removed lookup could never see a real
+                                    # approval anyway (H0's passed=True is a review
+                                    # pause, #760).  Record an explicit failure so
+                                    # the verdict is never silently lenient; H0
+                                    # still runs later in this chain and pauses for
+                                    # the human review this exhaustion calls for.
+                                    results.append(
+                                        {
+                                            "passed": False,
+                                            "gate": "level2_exhausted",
+                                            "gate_name": "level2_exhausted",
+                                            "status": "failed",
+                                            "failed_gate": gate_name,
+                                            "escalation_required": True,
+                                            "reason": (
+                                                "content regeneration budget exhausted after "
+                                                f"{gate_context.get('_regeneration_count', 0)} "
+                                                f"attempt(s); {gate_name} is still failing — "
+                                                "human review required"
+                                            ),
+                                        }
+                                    )
                             else:
                                 log.info(
                                     "gate.quality_retry.exhausted",
@@ -1833,8 +1849,10 @@ class GateEngine:
             ``(success, results)`` where *success* is ``True`` only when every
             executed gate ended in a passing state.  A retry-mode gate that
             exhausted its retries fails the run even though the engine kept
-            executing later gates; only a level-2 escalation that H0 approved
-            overrides that.  *results* is the list of per-gate result dicts.
+            executing later gates; an exhausted level-2 regeneration adds a
+            ``level2_exhausted`` failure record, which no later gate can
+            override (H0's pass is a review pause, not a quality verdict).
+            *results* is the list of per-gate result dicts.
         """
         # Wire level 2 handler when regeneration is enabled
         _local_max_regen = gate_context.get(  # type: ignore[typeddict-unknown-key]  # max_regenerations not a known key in GateContext TypedDict
