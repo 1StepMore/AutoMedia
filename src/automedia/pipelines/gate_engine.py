@@ -407,6 +407,11 @@ class GateEngine:
         also flips *result* to the stop-failure shape and sets
         ``_hitl_rejected_halt`` so the pipeline halts exactly like a failed
         ``stop`` gate.
+
+        A gate that omits ``on_timeout`` defaults to ``"reject"``: an undecided
+        pause must fail closed, and only an explicit ``approve`` (gate result,
+        ``gate_engine.hitl_on_timeout``, or ``--hitl-on-timeout``) may let an
+        unreviewed run through.
         """
         if progress:
             progress.on_gate_awaiting_hitl(gate_name)
@@ -417,7 +422,7 @@ class GateEngine:
             hitl_ok = progress.wait_for_hitl(
                 project_dir=project_dir,
                 timeout=result.get("timeout_s", HITL_DEFAULT_TIMEOUT_S),
-                on_timeout=str(result.get("on_timeout", "approve")),
+                on_timeout=str(result.get("on_timeout", "reject")),
             )
         else:
             delivered = (
