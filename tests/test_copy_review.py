@@ -114,8 +114,8 @@ class TestG2MockDriven:
         assert len(failed) == 1
         assert failed[0]["name"] == "clarity"
 
-    def test_modified_content_present_on_failure(self) -> None:
-        """When mock check fails and content exists → modified_content is set."""
+    def test_modified_content_none_on_failure(self) -> None:
+        """Deterministic failures report only — they never rewrite (#762)."""
         ctx = _make_context(
             content="Some text here.",
             mock_results=_fail_check("tone"),
@@ -123,8 +123,9 @@ class TestG2MockDriven:
         result = G2CopyReview().execute(ctx)
 
         assert result["passed"] is False
-        assert result["modified_content"] is not None
-        assert isinstance(result["modified_content"], str)
+        assert result["modified_content"] is None
+        failed = [c for c in result["checks"] if not c["passed"]]
+        assert [c["name"] for c in failed] == ["tone"]
 
     def test_all_checks_fail(self) -> None:
         """All 5 checks fail → overall passed=False."""
@@ -559,18 +560,21 @@ class TestG2LlmPath:
         assert "checks" in result
 
     def test_llm_modified_content_present_on_failure(self) -> None:
-        """When LLM says passed=False, modified_content is set."""
+        """When LLM says passed=False, the rewrite still happens (LLM path)."""
         data = G2CheckResult(
             passed=False,
             issues=["brand violation"],
             tone_score=0.2,
             brand_compliance=False,
         )
-        ctx = _make_context(config={"enable_llm": True})
+        original = "We leverage synergy to deliver scalable solutions."
+        ctx = _make_context(content=original, config={"enable_llm": True})
         with mock_llm_response(data):
             result = G2CopyReview().execute(ctx)
         assert result["modified_content"] is not None
         assert isinstance(result["modified_content"], str)
+        assert result["modified_content"] != original
+        assert "synergy" not in result["modified_content"]
 
     def test_llm_modified_content_none_when_all_pass(self) -> None:
         """When LLM says passed=True, modified_content is None."""
@@ -659,6 +663,25 @@ class TestG2EnableLlmFalse:
         failed = [c for c in result["checks"] if not c["passed"]]
         assert len(failed) == 1
         assert failed[0]["name"] == "clarity"
+
+    def test_deterministic_failure_does_not_rewrite(self) -> None:
+        """#762: a real deterministic failure reports only — no rewrite.
+
+        ``modified_content`` must stay ``None`` and the failing checks must be
+        preserved so the engine's retry/Level-2 path owns remediation.
+        """
+        ctx = _make_context(
+            content="We leverage synergy to deliver scalable solutions.",
+            config={"enable_llm": False},
+        )
+        result = G2CopyReview().execute(ctx)
+
+        assert result["passed"] is False
+        assert result["modified_content"] is None
+        failed = [c for c in result["checks"] if not c["passed"]]
+        assert "clarity" in [c["name"] for c in failed]
+        clarity = next(c for c in failed if c["name"] == "clarity")
+        assert "jargon" in clarity["detail"]
 
 
 class TestG2ContentPlaceholderSkip:
