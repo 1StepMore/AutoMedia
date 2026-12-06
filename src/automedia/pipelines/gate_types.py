@@ -384,7 +384,7 @@ class PipelineProgress:
         self,
         project_dir: str = "",
         timeout: float = _HITL_DEFAULT_TIMEOUT_S_FLOAT,
-        on_timeout: str = "approve",
+        on_timeout: str = "reject",
     ) -> bool:
         """Block the calling thread until a HITL decision arrives or *timeout*.
 
@@ -402,9 +402,11 @@ class PipelineProgress:
         timeout:
             Seconds to wait before applying *on_timeout*.
         on_timeout:
-            ``"approve"`` fails open, ``"reject"`` fails closed.  Anything else
-            is treated as ``"reject"`` — an unrecognised policy must never
-            silently ship unreviewed content.
+            Timeout policy.  Defaults to ``"reject"``: an undecided pause
+            fails closed, so unreviewed content cannot ship unless someone
+            explicitly configured ``"approve"``.  Anything else is treated as
+            ``"reject"`` — an unrecognised policy must never silently ship
+            unreviewed content.
 
         Returns
         -------

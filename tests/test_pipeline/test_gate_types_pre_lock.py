@@ -508,12 +508,12 @@ class TestPipelineProgressHITL:
         result = progress.wait_for_hitl(timeout=5.0)
         assert result is False
 
-    def test_hitl_timeout_auto_approves(self) -> None:
-        """wait_for_hitl timeout returns True (auto-approve)."""
+    def test_hitl_timeout_defaults_to_reject(self) -> None:
+        """wait_for_hitl timeout returns False under the default policy."""
         progress = PipelineProgress(project_id="test-timeout")
         progress.on_gate_awaiting_hitl("H0")
         result = progress.wait_for_hitl(timeout=0.01)
-        assert result is True  # Timeout = auto-approve
+        assert result is False  # Timeout = reject unless "approve" is explicit
 
 
 # =====================================================================
