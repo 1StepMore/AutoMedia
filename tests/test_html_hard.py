@@ -219,11 +219,14 @@ class TestG5RealLogic:
         chk = next(c for c in result["checks"] if c["name"] == "tag_count")
         assert chk["passed"] is True
 
-    def test_tag_count_empty_fails(self) -> None:
+    def test_tag_count_empty_is_skipped(self) -> None:
+        """tags=[] means "no tags supplied" — skipped, never a hard failure."""
         ctx = _make_context(tags=[])
         result = G5HtmlHard().execute(ctx)
         chk = next(c for c in result["checks"] if c["name"] == "tag_count")
-        assert chk["passed"] is False
+        assert chk["passed"] is True
+        assert chk["status"] == "skipped"
+        assert "no tags supplied" in chk["detail"]
 
     def test_all_checks_pass_with_good_data(self) -> None:
         """Full happy path — all 3 real checks pass."""
@@ -332,3 +335,56 @@ class TestG5EdgeCases:
         result = G5HtmlHard().execute(ctx)
         chk = next(c for c in result["checks"] if c["name"] == "tag_integrity")
         assert chk["passed"] is True
+
+
+# =========================================================================
+# Issue #763 regressions — the three unreliable checks
+# =========================================================================
+
+
+class TestG5Issue763:
+    """Regression tests for #763: tag_integrity, no_markdown, tag_count."""
+
+    def test_misordered_nesting_fails_with_tag_detail(self) -> None:
+        """Equal open/close counts but wrong order must fail."""
+        ctx = _make_context(content="<div><span>hi</div></span>")
+        result = G5HtmlHard().execute(ctx)
+        chk = next(c for c in result["checks"] if c["name"] == "tag_integrity")
+        assert chk["passed"] is False
+        assert "mismatched" in chk["detail"]
+        assert "</div>" in chk["detail"]
+        assert "wrong order" in chk["detail"]
+
+    def test_rendered_heading_text_passes_no_markdown(self) -> None:
+        """Rendered <h1> text contains no Markdown syntax."""
+        ctx = _make_context(content="<h1>标题</h1><p>正文。</p>")
+        result = G5HtmlHard().execute(ctx)
+        chk = next(c for c in result["checks"] if c["name"] == "no_markdown")
+        assert chk["passed"] is True
+        assert chk.get("status") != "warning"
+
+    def test_real_markdown_residue_in_body_still_fails(self) -> None:
+        """A real '## ' line inside the body must still be caught."""
+        ctx = _make_context(content="<h1>标题</h1><p>## 二级标题</p>")
+        result = G5HtmlHard().execute(ctx)
+        chk = next(c for c in result["checks"] if c["name"] == "no_markdown")
+        assert chk["passed"] is False
+        assert "body text" in chk["detail"]
+
+    def test_hash_inside_heading_is_warning_not_failure(self) -> None:
+        """Literal '#' text inside a heading is a warning, not a hard red."""
+        ctx = _make_context(content="<h1># 标题</h1><p>正文。</p>")
+        result = G5HtmlHard().execute(ctx)
+        chk = next(c for c in result["checks"] if c["name"] == "no_markdown")
+        assert chk["passed"] is True
+        assert chk["status"] == "warning"
+
+    def test_empty_tags_with_sound_structure_passes_gate(self) -> None:
+        """tags=[] → tag_count skipped → the stop-mode gate still passes."""
+        ctx = _make_context(content="<html><body><p>正文。</p></body></html>", tags=[])
+        result = G5HtmlHard().execute(ctx)
+        assert result["passed"] is True
+        chk = next(c for c in result["checks"] if c["name"] == "tag_count")
+        assert chk["passed"] is True
+        assert chk["status"] == "skipped"
+        assert "no tags supplied" in chk["detail"]
