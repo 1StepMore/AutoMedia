@@ -15,8 +15,11 @@
 #   - The collect/clean/group/process legs are deterministic and exercise real
 #     code (TopicDeduplicator/TopicScorer/text_cleaning). The produce legs are
 #     real pipeline runs (require LLM + media deps).
-#   - "video 内容与 article 主题一致" is asserted via keyword coverage over the
-#     produced draft (deterministic proxy, not an LLM judge).
+#   - "video 内容与 article 主题一致" is asserted via keyword coverage over BOTH
+#     the produced draft and the video's narration SRT (deterministic proxy,
+#     not an LLM judge) — the zip allows "LLM judge 或关键词覆盖".
+#   - Chain handoff is real: G4 writes content/topic.md and both produce runs
+#     consume it via --source-path, so a broken inter-step artifact fails E1.
 
 name: e2e-full-chain
 description: "E1 full chain: collect->clean->group->process then produce article+video; asserts exit 0 and topic consistency."
@@ -85,7 +88,7 @@ steps:
     kind: cli
     check: A real text_only run produces a publishable article draft (exit 0).
     standard: text.article
-    command: env AUTOMEDIA_PROJECTS_DIR=/tmp/automedia/prod-e2e-full/projects automedia run --topic "AI 智能体如何改变内容团队的工作方式" --brand my-brand --mode text_only --skip-review
+    command: env AUTOMEDIA_PROJECTS_DIR=/tmp/automedia/prod-e2e-full/projects automedia run --topic "AI 智能体如何改变内容团队的工作方式" --source-path /tmp/automedia/prod-e2e-full/content/topic.md --brand my-brand --mode text_only --skip-review
     timeout_seconds: 1800
     expect:
       exit_code: 0
@@ -117,7 +120,7 @@ steps:
     kind: cli
     check: A real short-video run produces a video artifact (exit 0).
     standard: media.video
-    command: env AUTOMEDIA_PROJECTS_DIR=/tmp/automedia/prod-e2e-full/projects-video automedia run --topic "AI 智能体如何改变内容团队的工作方式" --brand my-brand --mode short-video --skip-review
+    command: env AUTOMEDIA_PROJECTS_DIR=/tmp/automedia/prod-e2e-full/projects-video automedia run --topic "AI 智能体如何改变内容团队的工作方式" --source-path /tmp/automedia/prod-e2e-full/content/topic.md --brand my-brand --mode short-video --skip-review
     timeout_seconds: 2700
     expect:
       exit_code: 0
@@ -145,7 +148,27 @@ steps:
         min_short_edge: 1080
         decodable: true
 
+  - name: locate the video narration
+    kind: cli
+    check: The narration track the video was built from is pinned so the video's topic can be checked.
+    standard: artifact.glob-exists
+    command: python3 scripts/production_artifact.py /tmp/automedia/prod-e2e-full/projects-video "04_audio/narration.srt" --link /tmp/automedia/prod-e2e-full/video.srt
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+
   # --- L3 topic consistency proxy ---
+  - name: L3 video content consistency (keyword coverage)
+    kind: file
+    check: "L3: the video narration covers >=2 of 3 topic keywords, i.e. the video stays on the article's topic."
+    standard: quality.keyword-coverage
+    command: /tmp/automedia/prod-e2e-full/video.srt
+    timeout_seconds: 120
+    expect:
+      artifact_exists: /tmp/automedia/prod-e2e-full/video.srt
+      keyword_coverage:
+        keywords: ["AI", "智能体", "内容团队"]
+        min_ratio: 0.66
   - name: L3 topic consistency (keyword coverage)
     kind: file
     check: "L3: article covers >=2 of 3 topic keywords (deterministic proxy for topic consistency)."

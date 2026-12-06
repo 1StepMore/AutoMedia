@@ -61,7 +61,7 @@ steps:
     kind: cli
     check: "L2: 无 HTML 标签残留；无连续重复行；长度 > 0。"
     standard: text.article
-    command: "python3 -c \"\nimport re, sys\ntext=open('/tmp/automedia/prod-clean/clean/source.md', encoding='utf-8').read()\nassert len(text) > 0, 'empty'\nassert not re.search(r'<[^>]+>', text), 'html tag residue found'\nlines=text.splitlines()\nfor i in range(1,len(lines)):\n    if lines[i] == lines[i-1] and lines[i].strip() != '':\n        raise SystemExit(f'consecutive duplicate line at {i+1}: {lines[i]!r}')\nprint(f'OK len={len(text)} lines={len(lines)}')\n\""
+    command: "python3 -c \"\nimport re, sys\ntext=open('/tmp/automedia/prod-clean/clean/source.md', encoding='utf-8').read()\nassert len(text) > 0, 'empty'\nassert not re.search(r'<[^>]+>', text), 'html tag residue found'\nlines=text.splitlines()\nfor i in range(1,len(lines)):\n    if lines[i] == lines[i-1]:\n        raise SystemExit(f'consecutive duplicate line at {i+1}: {lines[i]!r}')\nprint(f'OK len={len(text)} lines={len(lines)}')\n\""
     timeout_seconds: 60
     expect:
       exit_code: 0

@@ -25,7 +25,7 @@
 #     silently picks the newest draft, which may be a later rewrite.
 
 name: produce-subtitle
-description: "short-video produces a ≥10-cue monotonic SRT whose last cue ends within the produced narration."
+description: "short-video produces a >10-cue monotonic SRT whose last cue ends within the produced narration."
 intent: "Prove the subtitle cell of the production capability matrix: the shipped ASR path emits a real timed subtitle track that stays inside the audio it transcribes."
 category: production
 user_level: L1
@@ -82,14 +82,14 @@ steps:
       exit_code: 0
   - name: subtitle timing
     kind: file
-    check: The SRT has at least ten cues, every cue starts at or after the previous cue's end, and the last cue ends within the narration duration.
+    check: The SRT has more than ten cues, every cue starts at or after the previous cue's end, and the last cue ends within the narration duration.
     standard: subtitle.srt
     command: /tmp/automedia/prod-subtitle/narration.srt
     timeout_seconds: 120
     expect:
       artifact_exists: /tmp/automedia/prod-subtitle/narration.srt
       subtitle:
-        min_cues: 10
+        min_cues: 11
         monotonic: true
         within: /tmp/automedia/prod-subtitle/narration.mp3
   - name: subtitle text matches the narrated script

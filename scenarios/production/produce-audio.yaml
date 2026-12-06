@@ -61,6 +61,6 @@ steps:
     expect:
       artifact_exists: /tmp/automedia/prod-audio/narration.mp3
       media:
-        min_duration_s: 20
+        min_duration_s: 60
         min_bitrate_kbps: 128
         decodable: true
