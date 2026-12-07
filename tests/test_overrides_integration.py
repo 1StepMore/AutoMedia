@@ -47,8 +47,16 @@ def _setup_override_dirs(tmp_path: Path):
 
 
 def _patch_home(monkeypatch, home: Path):
-    """Redirect ``os.path.expanduser("~")`` to *home*."""
+    """Redirect ``os.path.expanduser("~")`` to *home*, and leave the CWD.
+
+    ``load_config()`` reads Layer 2 from ``$CWD/.automedia/``; a developer who
+    has run the pipeline in the repo root carries a gitignored
+    ``.automedia/config.yaml`` there, and the "defaults" assertions then read
+    that machine's config instead of the shipped defaults (issue #780). Moving
+    the CWD next to the fake home keeps the layer empty by construction.
+    """
     monkeypatch.setattr(os.path, "expanduser", lambda p: str(home) if p == "~" else p)
+    monkeypatch.chdir(home.parent)
 
 
 # ---------------------------------------------------------------------------
