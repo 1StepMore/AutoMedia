@@ -42,6 +42,13 @@ jobs:
         # --check regenerates in memory and fails on any byte difference, so a
         # stale committed inventory can never merge.
         run: python3 scripts/doc_inventory.py --check
+
+      # Rule-card gate: every claim in docs/rules/*.md must resolve - an H1-H5
+      # class, a code location, and a test that exists. exit 1 = the card rotted.
+      # Rules that genuinely have no test must say "无测试覆盖" so the gap is
+      # counted in the summary instead of disappearing.
+      - name: Rule card claims resolve (docs/rules -> code + tests)
+        run: python3 scripts/check_decision_layer.py
       - name: RFC aging check (issue #286)
         # A Proposed RFC whose recorded metrics no longer match the source
         # (or that has sat un-triaged past the age budget) fails the job, so
