@@ -32,7 +32,7 @@
   "by_level": {
     "distribution": {
       "L0": 116,
-      "L1": 31,
+      "L1": 36,
       "L2": 12,
       "L3": 3,
       "L4": 2,
@@ -97,7 +97,7 @@
       },
       "production": {
         "L0": 0,
-        "L1": 7,
+        "L1": 12,
         "L2": 0,
         "L3": 0,
         "L4": 0,
@@ -152,7 +152,7 @@
         "L5": 0
       }
     },
-    "total": 165
+    "total": 170
   },
   "covered": {
     "cli": [],
@@ -553,7 +553,7 @@
   "phantom_mcp": [],
   "phantom_modes": [],
   "phantom_note": "Phantom = used minus declared, computed purely (no KNOWN_FUTURE_SURFACE allowlist — phantom must stay visible or real drift is silently absorbed). Expected-phantom today: the committed meta scenarios reference the W4 validation surface before it ships (MCP: (none); CLI: (none)). When W4-T1/W4-T2 register those surfaces, the same audit flips them to covered and phantom → ∅.",
-  "scenario_count": 165,
+  "scenario_count": 170,
   "summary": {
     "cli_boundary_only": 0,
     "cli_covered": 21,
@@ -589,7 +589,7 @@
   "surface_by_level": {
     "distribution": {
       "L0": 77,
-      "L1": 31,
+      "L1": 36,
       "L2": 12,
       "L3": 3,
       "L4": 2,
@@ -646,7 +646,7 @@
       },
       "production": {
         "L0": 0,
-        "L1": 7,
+        "L1": 12,
         "L2": 0,
         "L3": 0,
         "L4": 0,
@@ -701,9 +701,9 @@
         "L5": 0
       }
     },
-    "total": 126
+    "total": 131
   },
-  "surface_scenario_count": 126,
+  "surface_scenario_count": 131,
   "surface_scenarios": [
     "account-list-cli-behavior",
     "add-brand-isolated",
@@ -718,7 +718,9 @@
     "auto-journey",
     "cancel-pipeline-boundary",
     "cancel-pipeline-positive",
+    "clean-source",
     "cli-surface-behavior",
+    "collect-raw",
     "configure-llm-isolated",
     "connect-account-masterkey",
     "cron-run-execution",
@@ -731,6 +733,7 @@
     "distribute-dgates-journey",
     "doctor-cli-contract",
     "doctor-cli-surface",
+    "e2e-full-chain",
     "e2e-topic-to-article",
     "effects-cli-contract",
     "engine-health-list",
@@ -751,6 +754,7 @@
     "get-pipeline-status-synthetic",
     "get-project-assets-synthetic",
     "get-redlines-contract",
+    "group-topics",
     "health-check-baseline",
     "help-mcp-manifest",
     "hitl-approve-resume",
@@ -784,6 +788,7 @@
     "pipeline-checkpoint-resume",
     "pipeline-export-dag-surface",
     "pipeline-state-surface",
+    "process-content",
     "produce-article",
     "produce-audio",
     "produce-carousel",
