@@ -16,12 +16,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from structlog import get_logger
+
 from automedia.core.layout import DRAFTS, IMAGES, PUBLISH, SUBTITLE, VIDEO
 from automedia.gates.publish_log_schema import (
     PUBLISH_PLATFORM_SET,
     PUBLISH_PLATFORMS,
     L1PublishLogSchema,
 )
+
+log = get_logger(__name__)
 
 PUBLISH_LOG_RELPATH = (PUBLISH, "publish_log.json")
 
@@ -83,13 +87,28 @@ def prepare_publish_log(
     artifact_dir: str,
     topic: str,
     declared_platforms: Iterable[str] | None,
+    details: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Resolve targets, build + validate entries, write ``06_publish/publish_log.json``.
+
+    Validation source (issue #764): when ``06_publish/publish_log.json`` already
+    exists it is read back and treated as **external input** — every entry in
+    the on-disk log is validated, so L1 checks something the gate did not itself
+    construct.  When the file is absent, the freshly built entries are validated
+    as before (a construction-time self-check).
 
     Raises :class:`PublishLogGateError` when the target-set intersection is
     empty (nothing publishable) or when any entry fails L1 while the gate's
     declared ``failure_mode`` is ``"stop"``.  Returns the written entries so
     callers can record the exact target set they gated on.
+
+    Parameters
+    ----------
+    details:
+        Optional out-dict.  When supplied it is populated with ``source``
+        (``"file"`` or ``"self-constructed"``), ``passed``, ``entry_count``,
+        and a ``failures`` list naming each offending entry index and field
+        error.  Callers that only care about the entries can omit it.
     """
     targets = resolve_target_platforms(declared_platforms)
     if not targets:
@@ -100,15 +119,116 @@ def prepare_publish_log(
     entries = build_publish_log_entries(artifact_dir, topic, targets)
 
     gate = L1PublishLogSchema()
-    for entry in entries:
-        result = gate.execute({"publish_log": entry})
-        if not bool(result.get("passed", False)) and gate.failure_mode == "stop":
-            raise PublishLogGateError(
-                f"L1 publish_log validation failed for platform {entry.get('platform')!r}"
+    out: dict[str, Any] = details if details is not None else {}
+
+    log_path = Path(artifact_dir).joinpath(*PUBLISH_LOG_RELPATH)
+    if log_path.exists():
+        try:
+            external = _read_publish_log_file(log_path)
+        except PublishLogGateError as exc:
+            out.update(
+                source="file",
+                passed=False,
+                entry_count=0,
+                failures=[{"index": None, "errors": [str(exc)]}],
+                error=str(exc),
             )
+            raise
+        _validate_entries(external, gate, out, source="file")
+    else:
+        log.info(
+            "publish_log.file_missing.self_check",
+            artifact_dir=str(artifact_dir),
+            note="未找到落盘日志，本次为构造期自检（#764）",
+        )
+        _validate_entries(entries, gate, out, source="self-constructed")
 
     _write_publish_log(artifact_dir, entries)
     return entries
+
+
+def _read_publish_log_file(log_path: Path) -> list[Any]:
+    """Read the on-disk publish log as a list of raw entries.
+
+    Accepts a top-level JSON list or ``{"entries": [...]}``.  Anything else —
+    invalid JSON, a bare object without ``entries``, or ``entries`` that is not
+    a list — raises :class:`PublishLogGateError`.  A malformed log is never
+    silently treated as empty.
+    """
+    try:
+        raw = log_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise PublishLogGateError(f"cannot read publish_log.json: {exc}") from exc
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise PublishLogGateError(f"publish_log.json is not valid JSON: {exc}") from exc
+
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict) and isinstance(data.get("entries"), list):
+        return data["entries"]
+    raise PublishLogGateError(
+        "publish_log.json must be a JSON list or an object with an 'entries' list"
+    )
+
+
+def _validate_entries(
+    raw_entries: Sequence[Any],
+    gate: L1PublishLogSchema,
+    details: dict[str, Any],
+    *,
+    source: str,
+) -> None:
+    """Validate each *raw_entries* item, recording failures into *details*.
+
+    Raises :class:`PublishLogGateError` (stop mode) naming the entry index and
+    the failing field checks.
+    """
+    failures: list[dict[str, Any]] = []
+    for index, entry in enumerate(raw_entries):
+        if not isinstance(entry, dict):
+            failures.append(
+                {"index": index, "errors": ["entry is not a JSON object"]},
+            )
+            continue
+        result = gate.execute({"publish_log": entry})
+        if result.get("passed", False):
+            continue
+        errors = [
+            f"{check.get('name', '?')}: {check.get('detail', '')}"
+            for check in result.get("checks", [])
+            if not check.get("passed", False)
+        ]
+        failures.append(
+            {
+                "index": index,
+                "platform": entry.get("platform"),
+                "errors": errors,
+            }
+        )
+
+    details["source"] = source
+    details["entry_count"] = len(raw_entries)
+    details["failures"] = failures
+    details["passed"] = not failures
+
+    if failures and gate.failure_mode == "stop":
+        raise PublishLogGateError(_format_failure_message(source, failures))
+
+
+def _format_failure_message(source: str, failures: Sequence[dict[str, Any]]) -> str:
+    """Render a stop-mode failure naming each bad entry and its field errors."""
+    parts: list[str] = []
+    for failure in failures:
+        index = failure.get("index")
+        platform = failure.get("platform")
+        label = f"entry[{index}]"
+        if platform is not None:
+            label += f" platform={platform!r}"
+        parts.append(f"{label}: {'; '.join(failure.get('errors', []))}")
+    return f"L1 publish_log validation failed (source={source}): " + " | ".join(parts)
 
 
 def _read_primary_draft(root: Path) -> str:

@@ -561,7 +561,11 @@ def _split_long_cjk_sentences(text: str) -> str:
 
 
 def _rewrite_content(content: str) -> str:
-    """Apply targeted rewrites to improve copy quality."""
+    """Apply targeted rewrites to improve copy quality.
+
+    Only the LLM path uses this; the deterministic path reports without
+    rewriting (#762).
+    """
     text = content
 
     # 1. Remove jargon
@@ -753,7 +757,12 @@ class G2CopyReview(BaseGate):
         brand_profile: dict[str, Any] | None,
         mock_results: dict[str, dict[str, Any]] | None,
     ) -> dict[str, Any]:
-        """Run the 5-round keyword-matching review (deterministic path)."""
+        """Run the 5-round keyword-matching review (deterministic path).
+
+        Report-only: a failing deterministic check never rewrites the content
+        and always leaves ``modified_content`` as ``None`` (#762).  Remediation
+        is the engine's job (Level 2 / retry), not this gate's.
+        """
         check_fns: list[tuple[str, Any]] = [
             ("clarity", lambda: _check_clarity(content)),
             ("tone", lambda: _check_tone(content, brand_profile)),
@@ -776,17 +785,11 @@ class G2CopyReview(BaseGate):
             else:
                 checks.append(fn())
 
-        # If any check failed, produce a rewritten version
-        all_passed = all(c["passed"] for c in checks)
-        modified_content: str | None = None
-        if not all_passed and content:
-            modified_content = _rewrite_content(content)
-
         return build_gate_result(
             checks,
             gate="G2",
             expected_map=_EXPECTED_MAP,
-            modified_content=modified_content,
+            modified_content=None,
         )
 
     @staticmethod

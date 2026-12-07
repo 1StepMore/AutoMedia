@@ -2,13 +2,20 @@
 
 Checks:
     1. tag_integrity    — basic HTML tags are properly opened/closed
-    2. no_markdown      — HTML contains no Markdown artifacts
-    3. tag_count        — tags list ≥ 5
+    2. no_markdown      — HTML text nodes contain no Markdown artifacts
+    3. tag_count        — tags list ≥ 5 (skipped when no tags were supplied)
+
+Issue #763: the three checks used to be unreliable — tag_integrity only compared
+per-tag open/close counts (so misordered nesting such as
+``<div><span>hi</div></span>`` passed), no_markdown scanned the raw HTML
+(so ``<h1>标题</h1>`` could trip the ``^#{1,6}\\s`` rule), and an empty ``tags``
+list (the default from ``publish_gate_wiring``) hard-failed the stop-mode gate.
 """
 
 from __future__ import annotations
 
 import re
+from html.parser import HTMLParser
 from typing import Any
 
 from structlog import get_logger
@@ -102,9 +109,108 @@ _VOID_TAGS: set[str] = {
     "wbr",
 }
 
-# Regex to extract tag names (opening and closing)
-_OPEN_TAG_RE = re.compile(r"<(\w+)[^>]*>", re.DOTALL)
-_CLOSE_TAG_RE = re.compile(r"</(\w+)>", re.DOTALL)
+_PAIRED_TAG_SET: set[str] = set(_PAIRED_TAGS)
+_HEADING_TAGS: set[str] = {"h1", "h2", "h3", "h4", "h5", "h6"}
+_RAW_TEXT_TAGS: set[str] = {"script", "style"}
+
+
+# ---------------------------------------------------------------------------
+# HTML parsers
+# ---------------------------------------------------------------------------
+
+
+class _TagStructureParser(HTMLParser):
+    """Validate nesting of the paired tags with an explicit stack.
+
+    Only tags in :data:`_PAIRED_TAGS` are tracked; void elements never enter
+    the stack, and explicitly self-closed tags (``<div/>``) are ignored.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._stack: list[tuple[str, int, int]] = []
+        self.mismatched: list[str] = []
+        self.unclosed: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _VOID_TAGS or tag not in _PAIRED_TAG_SET:
+            return
+        line, column = self.getpos()
+        self._stack.append((tag, line, column))
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # ``<tag/>`` is already closed — it never enters the stack.
+        return
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _VOID_TAGS or tag not in _PAIRED_TAG_SET:
+            return
+        line, column = self.getpos()
+        if not self._stack:
+            self.mismatched.append(f"</{tag}> at line {line} col {column} has no matching open tag")
+            return
+        open_tag, open_line, open_column = self._stack[-1]
+        if open_tag != tag:
+            self.mismatched.append(
+                f"</{tag}> at line {line} col {column} closes <{open_tag}> "
+                f"opened at line {open_line} col {open_column} (wrong order)"
+            )
+            # Leave the stack untouched: the unclosed start tags are reported
+            # separately at end of input.
+            return
+        self._stack.pop()
+
+    def finish(self) -> None:
+        """Record whatever is still on the stack as unclosed."""
+        for tag, line, column in self._stack:
+            self.unclosed.append(f"<{tag}> opened at line {line} col {column} is never closed")
+        self._stack.clear()
+
+
+class _TextNodeCollector(HTMLParser):
+    """Collect text-node data, separating heading text from body text.
+
+    Attributes, comments and ``<script>``/``<style>`` bodies are not text
+    nodes for Markdown-residue purposes, so they never reach the patterns.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.body_segments: list[str] = []
+        self.heading_segments: list[str] = []
+        self._heading_depth = 0
+        self._raw_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HEADING_TAGS:
+            self._heading_depth += 1
+        elif tag in _RAW_TEXT_TAGS:
+            self._raw_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _HEADING_TAGS:
+            self._heading_depth = max(0, self._heading_depth - 1)
+        elif tag in _RAW_TEXT_TAGS:
+            self._raw_depth = max(0, self._raw_depth - 1)
+
+    def handle_data(self, data: str) -> None:
+        if self._raw_depth or not data.strip():
+            return
+        if self._heading_depth:
+            self.heading_segments.append(data)
+        else:
+            self.body_segments.append(data)
+
+
+def _find_markdown_artifacts(segments: list[str]) -> list[str]:
+    """Return human-readable hits for Markdown patterns in *segments*."""
+    artifacts: list[str] = []
+    for segment in segments:
+        for pattern in _MARKDOWN_PATTERNS:
+            if pattern.search(segment):
+                artifacts.append(f"{pattern.pattern!r} in {segment.strip()[:40]!r}")
+                break
+    return artifacts
 
 
 # ---------------------------------------------------------------------------
@@ -113,72 +219,90 @@ _CLOSE_TAG_RE = re.compile(r"</(\w+)>", re.DOTALL)
 
 
 def _check_tag_integrity(content: str) -> CheckResult:
-    """Check 1: Basic HTML tag structure is well-formed.
+    """Check 1: HTML tags are correctly nested (stack matching, not counts).
 
-    For every paired tag that appears, count open vs close tags.
-    Reports mismatches for tags where counts differ.
+    A closing tag must match the current stack top; a mismatch is recorded
+    with the offending tag and its position, and anything still open when the
+    input ends is reported as unclosed.  ``<div><span>hi</div></span>`` is
+    therefore a failure even though the per-tag counts are equal.
     """
     name = "tag_integrity"
     if not content.strip():
         return {"name": name, "passed": True, "detail": "empty content"}
 
-    open_tags = _OPEN_TAG_RE.findall(content)
-    close_tags = _CLOSE_TAG_RE.findall(content)
+    parser = _TagStructureParser()
+    parser.feed(content)
+    parser.close()
+    parser.finish()
 
-    # Count occurrences of each tag
-    open_counts: dict[str, int] = {}
-    for t in open_tags:
-        t_lower = t.lower()
-        if t_lower not in _VOID_TAGS:
-            open_counts[t_lower] = open_counts.get(t_lower, 0) + 1
+    problems: list[str] = []
+    if parser.mismatched:
+        problems.append(f"mismatched: {'; '.join(parser.mismatched[:3])}")
+    if parser.unclosed:
+        problems.append(f"unclosed: {'; '.join(parser.unclosed[:3])}")
 
-    close_counts: dict[str, int] = {}
-    for t in close_tags:
-        t_lower = t.lower()
-        close_counts[t_lower] = close_counts.get(t_lower, 0) + 1
-
-    mismatches: list[str] = []
-    all_tag_names = set(open_counts) | set(close_counts)
-    for tag in sorted(all_tag_names):
-        open_n = open_counts.get(tag, 0)
-        close_n = close_counts.get(tag, 0)
-        if open_n != close_n:
-            mismatches.append(f"<{tag}>: {open_n} open vs {close_n} close")
-
-    if mismatches:
+    if problems:
         return {
             "name": name,
             "passed": False,
-            "detail": f"tag mismatch(es): {'; '.join(mismatches[:5])}",
+            "detail": f"tag integrity failure — {' | '.join(problems)}",
         }
-    return {"name": name, "passed": True, "detail": "all paired tags match"}
+    return {"name": name, "passed": True, "detail": "all paired tags are properly nested"}
 
 
 def _check_no_markdown(content: str) -> CheckResult:
-    """Check 2: HTML content contains no Markdown artifacts."""
+    """Check 2: HTML text nodes contain no Markdown artifacts.
+
+    Only text nodes are scanned, never tag text or attributes.  Rendered
+    headings such as ``<h1>标题</h1>`` therefore pass naturally, while a real
+    Markdown residue in body text (``## 二级标题``, ``**粗体**``) still fails.
+    A ``#``-looking fragment inside heading text is reported as a warning, not
+    a hard failure, because it may be literal copy rather than residue.
+    """
     name = "no_markdown"
     if not content.strip():
         return {"name": name, "passed": True, "detail": "empty content"}
 
-    found_artifacts: list[str] = []
-    for pattern in _MARKDOWN_PATTERNS:
-        matches = pattern.findall(content)
-        if matches:
-            found_artifacts.append(f"matches for {pattern.pattern}")
-            break
+    collector = _TextNodeCollector()
+    collector.feed(content)
+    collector.close()
 
-    if found_artifacts:
+    body_hits = _find_markdown_artifacts(collector.body_segments)
+    if body_hits:
         return {
             "name": name,
             "passed": False,
-            "detail": f"Markdown artifact(s) detected: {'; '.join(found_artifacts[:3])}",
+            "detail": f"Markdown artifact(s) in body text: {'; '.join(body_hits[:3])}",
+        }
+
+    heading_hits = _find_markdown_artifacts(collector.heading_segments)
+    if heading_hits:
+        return {
+            "name": name,
+            "passed": True,
+            "status": "warning",
+            "detail": f"possible Markdown residue in heading text: {'; '.join(heading_hits[:3])}",
         }
     return {"name": name, "passed": True, "detail": "no Markdown artifacts detected"}
 
 
 def _check_tag_count(tags: list[str]) -> CheckResult:
-    """Check 3: tags count ≥ 5."""
+    """Check 3: tags count ≥ 5, or skipped when no tags were supplied.
+
+    ``publish_gate_wiring`` defaults ``tags`` to ``[]`` when the project
+    carries none.  That is "no input", not "a failing tag list", so the check
+    is skipped (``passed=True`` + ``status="skipped"``) instead of failing the
+    stop-mode gate.  A non-empty list below five tags still fails.
+    """
     name = "tag_count"
+    if not tags:
+        log.info("G5 tag_count skipped: no tags supplied")
+        return {
+            "name": name,
+            "passed": True,
+            "status": "skipped",
+            "detail": "skipped (no tags supplied)",
+        }
     count = len(tags)
     if count >= 5:
         return {"name": name, "passed": True, "detail": f"{count} tags ≥ 5"}

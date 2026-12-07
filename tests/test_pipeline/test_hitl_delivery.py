@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -49,15 +50,16 @@ class _AwaitingGate:
     gate_name = "STUB"
     failure_mode = "stop"
 
-    def __init__(self, on_timeout: str | None = None) -> None:
+    def __init__(self, on_timeout: str | None = None, timeout_s: float = 10.0) -> None:
         self._on_timeout = on_timeout
+        self._timeout_s = timeout_s
 
     def execute(self, gate_context: Any) -> dict[str, Any]:
         result: dict[str, Any] = {
             "passed": True,
             "gate": self.gate_name,
             "status": "awaiting_hitl",
-            "timeout_s": 10.0,
+            "timeout_s": self._timeout_s,
         }
         if self._on_timeout is not None:
             result["on_timeout"] = self._on_timeout
@@ -197,6 +199,61 @@ def test_wait_for_hitl_timeout_approves_when_configured() -> None:
     assert progress.wait_for_hitl(timeout=0.3, on_timeout="approve") is True
 
 
+# -- precedence: CLI override > gate config > default reject -----------------
+
+
+def _resolved_context(
+    tmp_path: Path,
+    config: dict[str, Any],
+    *,
+    cli_on_timeout: str | None = None,
+) -> dict[str, Any]:
+    from automedia.pipelines.runner import _build_pipeline_context
+
+    return _build_pipeline_context(
+        "topic",
+        "brand",
+        "text_only",
+        SimpleNamespace(project_id="precedence", project_dir=str(tmp_path)),
+        config,
+        "default",
+        None,
+        False,
+        False,
+        None,
+        "",
+        "",
+        "corr",
+        ["pre-gate", "CW", "G0", "G1", "G2", "G3", "G6", "H0"],
+        hitl_on_timeout=cli_on_timeout,
+    )
+
+
+def test_cli_hitl_on_timeout_overrides_the_gate_config(tmp_path: Path) -> None:
+    """``--hitl-on-timeout`` outranks ``gate_engine.hitl_on_timeout``."""
+    context = _resolved_context(
+        tmp_path,
+        {"gate_engine": {"hitl_on_timeout": "reject"}},
+        cli_on_timeout="approve",
+    )
+    assert context["hitl_config"]["on_timeout"] == "approve"
+    assert H0HumanReviewGate().execute(context)["on_timeout"] == "approve"
+
+
+def test_gate_config_hitl_on_timeout_reaches_the_pause_contract(tmp_path: Path) -> None:
+    """Without a CLI override the configured policy wins over the default."""
+    context = _resolved_context(tmp_path, {"gate_engine": {"hitl_on_timeout": "approve"}})
+    assert context["hitl_config"]["on_timeout"] == "approve"
+    assert H0HumanReviewGate().execute(context)["on_timeout"] == "approve"
+
+
+def test_unconfigured_hitl_on_timeout_falls_back_to_reject(tmp_path: Path) -> None:
+    """With neither source configured, the gate contract defaults to reject."""
+    context = _resolved_context(tmp_path, {})
+    assert "on_timeout" not in context["hitl_config"]
+    assert H0HumanReviewGate().execute(context)["on_timeout"] == "reject"
+
+
 # -- the engine actually wires the project dir through -----------------------
 
 
@@ -250,6 +307,31 @@ def test_engine_applies_on_timeout_from_the_gate_result(tmp_path: Path) -> None:
 
     assert ok is False
     assert results[0]["_hitl_approved"] is False
+
+
+def test_engine_defaults_to_reject_when_the_gate_omits_on_timeout(tmp_path: Path) -> None:
+    """An undecided pause must fail closed when the gate states no policy."""
+    engine = GateEngine(gates=[_AwaitingGate(timeout_s=0.05)])
+    progress = PipelineProgress(project_id="p10b")
+    context: dict[str, Any] = {"project_dir": str(tmp_path), "topic": "t", "brand": "b"}
+
+    ok, results = engine.run(context, progress=progress)
+
+    assert ok is False
+    assert results[0]["_hitl_approved"] is False
+    assert "rejected by human review" in results[0]["error"]
+
+
+def test_engine_explicit_approve_still_fails_open(tmp_path: Path) -> None:
+    """An explicit ``approve`` policy keeps the legacy fail-open behaviour."""
+    engine = GateEngine(gates=[_AwaitingGate(on_timeout="approve", timeout_s=0.05)])
+    progress = PipelineProgress(project_id="p10c")
+    context: dict[str, Any] = {"project_dir": str(tmp_path), "topic": "t", "brand": "b"}
+
+    ok, results = engine.run(context, progress=progress)
+
+    assert ok is True
+    assert results[0]["_hitl_approved"] is True
 
 
 # -- stale decision hygiene -------------------------------------------------
