@@ -1,0 +1,61 @@
+# Production capability L1/L2 — G1 collect (raw source capture)
+#
+# RUNNER CONVENTION:
+#   cwd:  repo root (so scripts/production_collect.py resolves)
+#   env:  no LLM required (deterministic local collection + dedup)
+#
+# HONESTY NOTES:
+#   - Collects from a local fixture via the real TopicDeduplicator code path
+#     (dedup/normalize). This proves the collection+normalization contract, not
+#     external network crawling. External-source crawling is an env-gated path
+#     (Tavily/AIHOT) and is not claimed here.
+#   - L1: raw/<source>.json exists and is non-empty. L2: item count > 0 and
+#     every item carries url + 发布时间 + 标题.
+
+name: collect-raw
+description: "Collect raw topic items into raw/source.json with required fields (url/发布时间/标题) and >0 items."
+intent: "Prove the G1 collect cell: source items can be ingested, deduped by real code, and written as a verifiable raw artifact."
+category: production
+user_level: L1
+proves_modes: []
+steps:
+  - name: clean the collect cell
+    kind: cli
+    check: The collect cell starts empty so this run's artifact is the one inspected.
+    standard: tool.contract
+    command: rm -rf /tmp/automedia/prod-collect
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+  - name: collect raw items
+    kind: cli
+    check: The collector reads the fixture, dedupes via TopicDeduplicator, and writes raw/source.json.
+    standard: tool.contract
+    command: python3 scripts/production_collect.py scenarios/fixtures/production/raw_source.json /tmp/automedia/prod-collect/raw/source.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"count":'
+  - name: raw artifact L1 exists and non-empty
+    kind: file
+    check: "L1: raw/source.json exists and is non-empty."
+    standard: tool.contract
+    command: /tmp/automedia/prod-collect/raw/source.json
+    timeout_seconds: 60
+    expect:
+      artifact_exists: /tmp/automedia/prod-collect/raw/source.json
+      artifact_nonempty: /tmp/automedia/prod-collect/raw/source.json
+    collect_artifacts:
+      - path: /tmp/automedia/prod-collect/raw/source.json
+        required: true
+  - name: raw artifact L2 schema
+    kind: cli
+    check: "L2: 条目数 > 0；每条含 url + 发布时间 + 标题。"
+    standard: tool.contract
+    command: "python3 -c \"\nimport json, sys\nitems=json.load(open('/tmp/automedia/prod-collect/raw/source.json', encoding='utf-8'))\nassert isinstance(items, list) and len(items) > 0, f'count={len(items) if isinstance(items,list) else type(items)}'\nreq={'url','发布时间','标题'}\nfor i,it in enumerate(items):\n    assert isinstance(it, dict), f'item {i} not dict'\n    miss=req - set(it.keys())\n    assert not miss, f'item {i} missing {miss}'\n    for k in req:\n        assert str(it[k]).strip(), f'item {i} empty {k}'\nprint(f'OK count={len(items)}')\n\""
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+      stdout_has:
+        - "OK count="

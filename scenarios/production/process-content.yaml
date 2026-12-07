@@ -1,0 +1,81 @@
+# Production capability L1/L2 — G4 process
+#
+# RUNNER CONVENTION:
+#   cwd:  repo root
+#   env:  no LLM required (deterministic structuring; real text-cleaning code used)
+#
+# HONESTY NOTES:
+#   - Processing turns grouped material into a structured content artifact using
+#     deterministic templating + real clean_publishable_copy(). This proves the
+#     structural processing contract (L1/L2). Content-quality (L3) is sampled at
+#     E1 and in the real-LLM production cells; this cell does not claim L3.
+#   - L1: content/topic.json exists and is non-empty. L2: contains
+#     title/summary/keypoints(>=3)/body.
+
+name: process-content
+description: "Process grouped topics into content/topic.json containing title/summary/keypoints(>=3)/body."
+intent: "Prove the G4 process cell: grouped material can be transformed into a structured content artifact with required fields."
+category: production
+user_level: L1
+proves_modes: []
+steps:
+  - name: clean the process cell
+    kind: cli
+    check: The process cell starts empty so this run's artifacts are the ones inspected.
+    standard: tool.contract
+    command: rm -rf /tmp/automedia/prod-process
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+  - name: prepare raw input (G1 prerequisite)
+    kind: cli
+    check: Raw items exist as upstream input.
+    standard: tool.contract
+    command: python3 scripts/production_collect.py scenarios/fixtures/production/raw_source.json /tmp/automedia/prod-process/raw/source.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"count":'
+  - name: prepare grouped input (G3 prerequisite)
+    kind: cli
+    check: Grouped topics exist as upstream input.
+    standard: tool.contract
+    command: python3 scripts/production_group.py /tmp/automedia/prod-process/raw/source.json /tmp/automedia/prod-process/groups/topic.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"group_count":'
+  - name: process into structured content
+    kind: cli
+    check: The processor emits content/topic.json with the required structure.
+    standard: tool.contract
+    command: python3 scripts/production_process.py /tmp/automedia/prod-process/groups/topic.json /tmp/automedia/prod-process/content/topic.json
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
+      stdout_has:
+        - '"keypoints":'
+  - name: content artifact L1 exists and non-empty
+    kind: file
+    check: "L1: content/topic.json exists and is non-empty."
+    standard: tool.contract
+    command: /tmp/automedia/prod-process/content/topic.json
+    timeout_seconds: 60
+    expect:
+      artifact_exists: /tmp/automedia/prod-process/content/topic.json
+      artifact_nonempty: /tmp/automedia/prod-process/content/topic.json
+    collect_artifacts:
+      - path: /tmp/automedia/prod-process/content/topic.json
+        required: true
+  - name: content artifact L2 structure
+    kind: cli
+    check: "L2: 含 title / summary / keypoints(>=3) / body。"
+    standard: tool.contract
+    command: "python3 -c \"\nimport json\nobj=json.load(open('/tmp/automedia/prod-process/content/topic.json', encoding='utf-8'))\nfor k in ('title','summary','keypoints','body'):\n    assert k in obj, f'missing {k}'\n    assert str(obj[k]).strip() if not isinstance(obj[k], list) else obj[k], f'empty {k}'\nassert isinstance(obj['keypoints'], list) and len(obj['keypoints']) >= 3, f'keypoints={obj.get(\\\"keypoints\\\")}'\nassert len(str(obj['body']).strip()) > 0, 'empty body'\nprint(f\\\"OK title={obj['title'][:20]} keypoints={len(obj['keypoints'])} body_len={len(obj['body'])}\\\")\n\""
+    timeout_seconds: 60
+    expect:
+      exit_code: 0
+      stdout_has:
+        - "OK title="

@@ -1,6 +1,20 @@
 {
   "_comment": "AUTO-GENERATED: numeric assertion thresholds per scenario. Regenerate: python scripts/snapshot_scenario_thresholds.py. A changed value requires a row in scenarios/THRESHOLD_WAIVERS.md (director adjudication record, plan A7).",
   "scenarios": {
+    "e2e-full-chain": {
+      "steps": {
+        "07:article structure (L2)": {
+          "expect.text.min_chars": 800,
+          "expect.text.min_paragraphs": 5
+        },
+        "10:video properties (L2)": {
+          "expect.media.min_duration_s": 30.0
+        },
+        "11:L3 topic consistency (keyword coverage)": {
+          "expect.keyword_coverage.min_ratio": 0.66
+        }
+      }
+    },
     "e2e-topic-to-article": {
       "steps": {
         "03:article structure": {
