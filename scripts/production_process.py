@@ -102,16 +102,7 @@ def main(argv: list[str]) -> int:
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    # Handoff artifact for the produce stages: the processed body as markdown so
-    # `automedia run --source-path` can consume this cell's output directly.
-    md_path = out_path.with_name("topic.md")
-    md_path.write_text(body, encoding="utf-8")
-    print(
-        json.dumps(
-            {"out": str(out_path), "md": str(md_path), "keypoints": len(keypoints)},
-            ensure_ascii=False,
-        )
-    )
+    print(json.dumps({"out": str(out_path), "keypoints": len(keypoints)}, ensure_ascii=False))
     return 0
 
 

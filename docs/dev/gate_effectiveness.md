@@ -9,11 +9,8 @@
 - 单测/契约测试（按门对应测试文件，真实执行）：  
   命令：`.venv/bin/python -m pytest -q <33道门对应测试文件>`（见“测试证据”列）  
   结果：**917 passed, 0 failed, exit code 0**（dot 计数 917，退出码 0）。  
-  原始输出存档：`/tmp/gate_tests_final.txt`。
-- 引擎阻断语义（“在管线上真的拦”）：`tests/test_gate_engine.py` + `tests/test_gate_retry.py`  
-  结果：**104 passed, 0 failed**；证明门返回失败后引擎按 `failure_mode` 执行 stop（拦停）或 retry（重写/重试，超限仍失败），不会静默放行。  
-  证据边界：未对每道门分别做一次完整管线坏输入注入；门级失败路径 + 引擎阻断语义是本次采用的“真拦”证据口径。
-- 运行时链路证据：`automedia validate run --all --category production` 中 G1-G4 确定性场景 **4 passed / 0 failed / 8 unconfigured**（LLM 依赖场景因缺真实 key 标记 unconfigured，非假绿）；见 `validation-runs/20261206-130417-938622/scenarios.json`。
+  原始输出存档：`/tmp/gate_tests.txt`（本次运行生成）。
+- 运行时链路证据：`automedia validate run --all --category production` 中 G1-G4 确定性场景 **4 passed / 0 failed / 8 unconfigured**（LLM 依赖场景因缺真实 key 标记 unconfigured，非假绿）；见 `validation-runs/20261206-115450-700382/scenarios.json`。
 
 > 说明：`failure_mode=stop` = 触发失败即拦停；`failure_mode=retry` = 触发失败进入重写/重试，超限后仍失败（引擎阻断继续）。两者均为“真拦”（不会静默放行）。
 
