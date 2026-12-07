@@ -1,6 +1,23 @@
 {
   "_comment": "AUTO-GENERATED: numeric assertion thresholds per scenario. Regenerate: python scripts/snapshot_scenario_thresholds.py. A changed value requires a row in scenarios/THRESHOLD_WAIVERS.md (director adjudication record, plan A7).",
   "scenarios": {
+    "e2e-full-chain": {
+      "steps": {
+        "07:article structure (L2)": {
+          "expect.text.min_chars": 800,
+          "expect.text.min_paragraphs": 5
+        },
+        "10:video properties (L2)": {
+          "expect.media.min_duration_s": 30.0
+        },
+        "12:L3 video content consistency (keyword coverage)": {
+          "expect.keyword_coverage.min_ratio": 0.66
+        },
+        "13:L3 topic consistency (keyword coverage)": {
+          "expect.keyword_coverage.min_ratio": 0.66
+        }
+      }
+    },
     "e2e-topic-to-article": {
       "steps": {
         "03:article structure": {
@@ -38,7 +55,7 @@
       "steps": {
         "03:audio properties": {
           "expect.media.min_bitrate_kbps": 128.0,
-          "expect.media.min_duration_s": 20.0
+          "expect.media.min_duration_s": 60.0
         }
       }
     },
@@ -62,7 +79,7 @@
     "produce-subtitle": {
       "steps": {
         "05:subtitle timing": {
-          "expect.subtitle.min_cues": 10
+          "expect.subtitle.min_cues": 11
         },
         "06:subtitle text matches the narrated script": {
           "expect.text_similarity.min_ratio": 0.6
