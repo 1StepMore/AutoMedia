@@ -1,0 +1,3121 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Automated media production pipeline documentation">
+      
+      
+      
+        <link rel="canonical" href="https://1stepmore.github.io/AutoMedia/dev/production-capability-review-v2/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>审查报告-DeepSeek-V4.1-Flash · AutoMedia 编排清单 - AutoMedia</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#-deepseek-v41-flash-automedia" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="AutoMedia" class="md-header__button md-logo" aria-label="AutoMedia" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AutoMedia
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              审查报告-DeepSeek-V4.1-Flash · AutoMedia 编排清单
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/1StepMore/AutoMedia" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user/user-introduction/" class="md-tabs__link">
+          
+  
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user/hitl-framework/" class="md-tabs__link">
+          
+  
+  
+  Core Concepts
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user/api-reference/" class="md-tabs__link">
+          
+  
+  
+  API & CLI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user/deployment/" class="md-tabs__link">
+          
+  
+  
+  Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user/production-workflow/" class="md-tabs__link">
+          
+  
+  
+  Runbook
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../agent-reference/" class="md-tabs__link">
+          
+  
+  
+  Developer
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../skills/brand-strategy/" class="md-tabs__link">
+          
+  
+  
+  Skills
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../adr/ADR-001-singleton-registry-unification/" class="md-tabs__link">
+          
+  
+  
+  Architecture Decisions
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="AutoMedia" class="md-nav__button md-logo" aria-label="AutoMedia" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AutoMedia
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/1StepMore/AutoMedia" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/user-introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core Concepts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Core Concepts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/hitl-framework/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HITL Framework
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/omni-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Omni Triad Integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/asset-library/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Asset Library
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API & CLI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API & CLI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/api-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/cli-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/mcp-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/account-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account & Credential Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/web-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Web UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/platform-capability-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platform Capability Matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/windows-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Windows Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/video-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Video Engines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/hardware-and-remote-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Restricted Hardware & Remote Engines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbook
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runbook
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/production-workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gate-failure-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gate Failure Modes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cron-troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cron Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-gotchas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Gotchas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../project-validation-framework/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Validation Framework
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../founder-expectations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Founder Expectations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../evaluation-matrix-principles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluation Matrix Principles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../forward-compat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Forward Compatibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deep-module-rfc-001/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deep Module RFC-001
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../override-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Override Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../%E4%B8%83%E9%98%B6%E6%AE%B5AI%E5%BC%80%E5%8F%91%E6%B5%81%E7%A8%8B-%E7%94%A8CodingAgent%E4%BA%A4%E4%BB%98%E6%88%90%E5%93%81%E7%9A%84%E6%96%B9%E6%B3%95%E8%AE%BA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Development Methodology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Skills
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Skills
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../skills/brand-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand Strategy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../skills/pipeline-workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pipeline Workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../skills/distribution-workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Distribution Workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../skills/batch-workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Batch Workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture Decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-001-singleton-registry-unification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-001 Singleton Registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-002-hitl-decision-layer-decoupling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-002 HITL Decision Layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-003-platform-rename-stdlib-conflict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Platform Rename
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-004-mcp-server-decomposition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-004 MCP Server Decomposition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-005-issue-driven-commits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-005 Issue-Driven Commits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-006-graph-engineering-dag/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-006 Graph Engineering DAG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/ADR-007-gate-engine-verdict-aggregate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-007 Gate Engine Verdict Aggregate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="-deepseek-v41-flash-automedia">审查报告-DeepSeek-V4.1-Flash · AutoMedia 编排清单<a class="headerlink" href="#-deepseek-v41-flash-automedia" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>⚠️ 这是 v2 勘误版</strong>（v1 保留在同目录 <code>审查报告-DeepSeek-V4.1-Flash.md</code>，未覆盖）。
+v2 只改：异-2（全文改写）、异-1（第 3 点收敛）、§0.1 勘误记录（新增）、§六"只做三件事"第 1 条、处置落点表 G5 / L1 两行、§八 新增一条。<strong>其余章节未动。</strong>
+8 项★未重跑（v1 已跑完，本版只对争议点补跑定点命令）。</p>
+</blockquote>
+<hr />
+<h2 id="01-v2">0.1 v2 勘误记录<a class="headerlink" href="#01-v2" title="Permanent link">&para;</a></h2>
+<h3 id="e-1">E-1（关键事实错误 · 已采纳评审意见并复核）<a class="headerlink" href="#e-1" title="Permanent link">&para;</a></h3>
+<p>评审结论：v1 异-2 的「<code>read_article_html</code> 只读 <code>drafts/*.html</code>，无 html 就 <code>return ""</code> ⇒ <code>text_only</code> 下 G5 空输入 fail-open」<strong>不成立</strong>。</p>
+<p>复核命令与读数：</p>
+<div class="highlight"><pre><span></span><code>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'79,101p'</span><span class="w"> </span>src/automedia/gates/publish_gate_wiring.py
+<span class="c1">#  :90-93  html_files = sorted(drafts_dir.glob("*.html")); if html_files: return html_files[0].read_text()</span>
+<span class="c1">#  :94-97  md_files = sorted(drafts_dir.glob("*.md")); if not md_files: return ""</span>
+<span class="c1">#  :98-101 md_content = md_files[0].read_text(); from ...wechat_publisher import _md_to_html; return _md_to_html(md_content)</span>
+grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"def _md_to_html"</span><span class="w"> </span>src/automedia/adapters/platforms/wechat_publisher.py
+<span class="c1">#  435:def _md_to_html(md_content: str) -&gt; str:</span>
+git<span class="w"> </span>log<span class="w"> </span>--oneline<span class="w"> </span>-1<span class="w"> </span>-S<span class="w"> </span><span class="s2">"wechat_publisher import _md_to_html"</span><span class="w"> </span>--<span class="w"> </span>src/automedia/gates/publish_gate_wiring.py
+<span class="c1">#  80fd049f feat(gates): wire G4/G5 onto the wechat publish path (31/33 -&gt; 33/33) (#615)</span>
+git<span class="w"> </span>merge-base<span class="w"> </span>--is-ancestor<span class="w"> </span>80fd049f<span class="w"> </span>e59834bd<span class="w">   </span><span class="c1"># → YES（早于清单声明基线）</span>
+git<span class="w"> </span>log<span class="w"> </span>--oneline<span class="w"> </span>e59834bd..HEAD<span class="w"> </span>--<span class="w"> </span>src/automedia/gates/publish_gate_wiring.py<span class="w">   </span><span class="c1"># → 空</span>
+</code></pre></div>
+<p>定点实测（<code>python -</code> 调用 <code>read_article_html</code>，造只含 <code>01_content/drafts/t_draft.md</code> 的项目）：</p>
+<div class="highlight"><pre><span></span><code>read_article_html(md-only project) len = 43
+  head = '&lt;h1&gt;一篇中文标题&lt;/h1&gt;\n&lt;p&gt;第一段正文。&lt;/p&gt;\n&lt;p&gt;第二段正文。&lt;/p&gt;'
+G5 on converted md -&gt; passed = True | failed: []
+</code></pre></div>
+<p><strong>结论：评审对，v1 错。</strong> fallback 存在且在审查树上生效；"空输入 fail-open"不成立，已从异-2 删除。</p>
+<p><strong>附带更正（我对评审的一处反驳）</strong>：评审称该 fallback 由 <strong>#727</strong> 引入。实测 <code>git log -S</code> 的唯一命中是 <strong><code>80fd049f</code> (#615)</strong>，不是 #727（<code>git log --grep=727</code> 只命中 <code>d737f389 … omni localize assertions (#726) (#727)</code>，与 <code>publish_gate_wiring.py</code> 无关）。注入者与时间点以 <code>80fd049f / #615 / 2026-11-22</code> 为准；"早于 <code>e59834bd</code>"这一结论不变。</p>
+<h3 id="e-2">E-2（说过头 · 已采纳并复核）<a class="headerlink" href="#e-2" title="Permanent link">&para;</a></h3>
+<p>v1 异-1 写「<code>topic_present / content_present / platform_valid / timestamp_valid</code> 四项对该构造器永远为真」。</p>
+<p>复核：<code>content_present</code> 依赖 <code>_read_primary_draft</code>（<code>publish_log_wiring.py:113</code>），无草稿即空串 ⇒ 红；<code>media_paths_valid</code>（<code>:108-127</code>）数组含空串即红。<strong>故只有 <code>topic_present / platform_valid / timestamp_valid</code> 三项是构造器自造的恒真值。</strong></p>
+<p><strong>v1 / v2 结论对照</strong>：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">项</th>
+<th style="text-align: left;">v1</th>
+<th style="text-align: left;">v2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">L1 类别</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;"><strong>A?（不变）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">L1 恒真字段</td>
+<td style="text-align: left;">四项</td>
+<td style="text-align: left;"><strong>三项自造恒真；content / media_paths 仍可红</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">L1 外部真实入口</td>
+<td style="text-align: left;">0 处（未给 grep）</td>
+<td style="text-align: left;"><strong>0 处，给出两条 grep 与读数</strong>（见异-1 第 4 点）</td>
+</tr>
+<tr>
+<td style="text-align: left;">G5 类别</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;"><strong>A?（不变）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">G5 缺陷 1</td>
+<td style="text-align: left;">空输入 fail-open</td>
+<td style="text-align: left;"><strong>删除（不成立）；改为 tag_integrity 不建栈</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">G5 缺陷 2</td>
+<td style="text-align: left;">no_markdown 行首 <code>#</code></td>
+<td style="text-align: left;"><strong>保留（实测 4/5 样本红，1/5 绿）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">G5 defects 3</td>
+<td style="text-align: left;">("7/8 合成样本被拦截")</td>
+<td style="text-align: left;"><strong>撤回——v1 未落盘该测试，无读数，v2 不引用</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">G5 tag_count</td>
+<td style="text-align: left;">与 content 无关</td>
+<td style="text-align: left;"><strong>保留 + 补：tags 来源 <code>prepare_wechat_publish_gates:173-174</code>；tags 为空时恒红（实测 passed=False）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">只做三件事 #1</td>
+<td style="text-align: left;">补 md→html fallback + tag_integrity 栈式</td>
+<td style="text-align: left;"><strong>删掉 fallback 那半句，只留 tag_integrity / no_markdown 修复</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_1">〇、先核实的事实（不引用清单任何说法）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>审查基线 SHA</strong>：<code>d60679776345e3e86ed379d72f46c4939cd396ef</code>
+（分支 <code>feat/production-capability-validation</code>；<code>origin/main</code> = <code>e59834bdd6638d0e03e096c934cf030356dddf82</code>）
+<strong>清单声明 SHA</strong>：<code>e59834bd</code> — <code>git cat-file -t e59834bd</code> → <code>commit</code>，<strong>存在</strong>；<code>git diff e59834bd..HEAD -- src</code> → <strong>空</strong>。
+即：本次审查树比清单声明树<strong>多 7 个提交，全部只改 <code>docs/</code> <code>scenarios/</code> <code>scripts/</code> <code>.gitignore</code>，产品源码 0 行差异</strong>。所有 <code>file:line</code> 在审查树上复核过。
+<strong>用时</strong>：约 48 分钟（上限 75 分钟）。<strong>未完成</strong>：无；★ 项 3/3 全部实跑。带保留项的见 §二。
+<strong>一句话概述</strong>：清单的"数"基本对（33 道门、752 条候选、2 个 DEPRECATED 参数），但"判"错了七处；委托人要删的 D 类里有接近零行的真正"平台硬约束"，要留的 A 类里有两条（L1、G5）按现有实现<strong>红得不可靠</strong>（v2 更正：原写"永远不会红"，L1 的 content/media_paths 仍可红、G5 的 tags 为空时恒红），而"整链重跑"的耗尽分支依赖一段<strong>不可达代码</strong>。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>动作</th>
+<th>命令</th>
+<th>读数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>拉取</td>
+<td><code>git fetch origin</code></td>
+<td><strong>失败</strong>：<code>Please make sure you have the correct access rights</code>（默认 key 无 <code>1StepMore/AutoMedia</code> 权限；<code>github.com</code> HTTPS git 通道超时）。改用已授权别名：<code>git fetch git@github.com-renanzai40:1StepMore/AutoMedia.git main:refs/remotes/origin/main</code> → exit 0</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>HEAD</td>
+<td><code>git rev-parse HEAD</code>；<code>git log -1 --date=iso</code></td>
+<td><code>d6067977…</code>；<code>2026-12-06 13:21:11 +0800 chore: ignore generated T1-T2-T3 delivery archive</code></td>
+</tr>
+<tr>
+<td>F3</td>
+<td>清单 SHA 存在性</td>
+<td><code>git cat-file -t e59834bd</code></td>
+<td><code>commit</code>（存在）</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>源码差异</td>
+<td><code>git diff --stat e59834bd..HEAD -- src</code></td>
+<td><strong>空输出</strong> ⇒ 清单的代码结论在审查树上成立</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>仓规模</td>
+<td><code>git ls-files 'src/automedia/**/*.py' \| xargs wc -l</code></td>
+<td><strong>85,444 行</strong>（清单写 85,605，差 161 行 / 0.19%，与 F4 一致的版本漂移，可接受）</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>工作树</td>
+<td><code>git status --short \| wc -l</code></td>
+<td>24 个既有未提交改动（非本次工作，未触碰）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>清单里的路径事实错误</strong>：</p>
+<ul>
+<li><code>01-总索引.md:4</code> 写仓路径 <code>/mnt/d/Hermes-Workspace/01-Projects/AutoMedia-repo</code>，<strong>本机不存在</strong>。</li>
+<li><code>09-交叉审查任务书.md:16</code> 的代码路径 <code>…/AutoMedia-repo/src</code> 同样不存在。</li>
+<li><code>extract_orchestration_candidates.py:15</code> 的 <code>ROOTS["AutoMedia"]</code> 也指向该路径。</li>
+<li>本机实际仓在 <code>/mnt/d/贯维/AutoMedia</code>，<code>/mnt/d/Hermes-Workspace</code> 下只有 <code>00-Records/</code>。</li>
+<li>处置：为复算 ★1，我建了符号链接 <code>/mnt/d/Hermes-Workspace/01-Projects/AutoMedia-repo -&gt; /mnt/d/贯维/AutoMedia</code>（<strong>仓外，未动仓</strong>）。这是<strong>一条事实错误</strong>（<code>01-总索引.md:4</code>、<code>09-交叉审查任务书.md:16</code>、<code>extract_orchestration_candidates.py:15</code> 三处），不掩盖。</li>
+</ul>
+<hr />
+<h2 id="_2">一、工作日志<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<h3 id="11">1.1 读过的文件（全部为审查树上的真实文件）<a class="headerlink" href="#11" title="Permanent link">&para;</a></h3>
+<p><strong>包内材料</strong>（解压到 <code>/tmp/opencode/pkg2/包2-AutoMedia/</code>，只读）：</p>
+<ul>
+<li><code>清单-AutoMedia.md</code>（全文 176 行）</li>
+<li><code>00-清单生成规格.md</code>（全文 92 行）</li>
+<li><code>01-总索引.md</code>（全文 45 行）</li>
+<li><code>09-交叉审查任务书.md</code>（全文 66 行）</li>
+<li><code>10-总提示词.md</code>（全文 38 行）</li>
+<li><code>am_gates.json</code>（33 条）</li>
+<li><code>extract_orchestration_candidates.py</code>（全文 105 行）</li>
+</ul>
+<p><strong>源码</strong>（<code>src/automedia/…</code>）：</p>
+<ul>
+<li><code>pipelines/runner.py:647-725</code>（<code>run_full_pipeline</code> 签名与注释）、<code>:792</code>（<code>_run_pipeline</code>）、<code>:1175</code>（<code>_build_pipeline_context</code>）、<code>:1390</code>（<code>max_regenerations</code> 默认值）、<code>:1443-1449</code>（<code>GateEngine</code> 构造）、<code>:1480</code>（<code>_finalize_pipeline</code>）、<code>:2393</code>（<code>_produce_video_track</code>）</li>
+<li><code>pipelines/gate_engine.py:284-296</code>（<code>__init__</code> 默认参数）、<code>:300-345</code>（参数文档）、<code>:381</code>（<code>_resolve_awaiting_hitl</code>）、<code>:504</code>（<code>_apply_modified_content</code>）、<code>:974-1088</code>（<code>_handle_level2_regeneration</code> 全文）、<code>:1490-1705</code>（质量重试耗尽 → Level 2 → H0 判定分支）</li>
+<li><code>pipelines/gate_plan.py:20-210</code>（9 个 mode 的门表全文）</li>
+<li><code>gates/base.py</code>（<code>GateRegistry</code> 自动注册机制、<code>_gate_name</code> 只读属性）</li>
+<li><code>gates/publish_log_schema.py</code>（全文 207 行，<strong>反向验证 1</strong>）</li>
+<li><code>gates/publish_log_wiring.py:60-115</code>（<code>prepare_publish_log</code> 构建并校验的调用链）</li>
+<li><code>gates/html_hard.py</code>（全文 229 行，<strong>反向验证 2</strong>）</li>
+<li><code>gates/publish_gate_wiring.py:79-176</code>（G5/G4 实际在哪跑、用什么输入）</li>
+<li><code>gates/distribution/d1_wechat.py</code>（全文 304 行，<strong>D 类边界</strong>）</li>
+<li><code>gates/distribution/d4_xiaohongshu.py</code>（全文 355 行，<strong>D 类边界</strong>）</li>
+<li><code>gates/sub_pipelines/p1_wechat.py:1-60, 106-300, 415-540</code>（P1 三步子流水线）</li>
+<li><code>gates/sub_pipelines/p2_twitter.py:376-397</code>、<code>gates/sub_pipelines/p4_bilibili.py:69-100</code>（确认 P 类是独立类）</li>
+<li><code>gates/copy_review.py:1-90, 158-215, 658-800</code>（<strong>G2 实为单轮 5 项检查</strong>）</li>
+<li><code>gates/humanizer.py</code> 结构（9 项 <code>_check_*</code> + <code>_rewrite_content</code> + verify loop，<code>:335 _resolve_verify_loop_config</code>、<code>:843 _resolve_max_rewrite_attempts</code>）</li>
+<li><code>gates/g6_tone_check.py:180-264, 313-433</code>（确定性关键词冲突检测 + LLM 分支）</li>
+<li><code>gates/fact_check.py</code> 结构（<code>source_trace/number_verification/timeline/quotes/entities/plausibility_check</code>，<code>:761 _run_plausibility_check</code>）</li>
+<li><code>gates/topic_selection.py:1-30, 45-160, 227-330</code>（LLM 品类分类 + 正则降级）</li>
+<li><code>gates/pre_send_whisper.py:30-92</code>、<code>gates/mp3_vs_srt.py:336-670</code>、<code>gates/six_step_hard.py:31-130</code>（<strong>V2/V5/V7 检查项差集</strong>）</li>
+<li><code>gates/h0_human_review.py:60-127</code>（<strong>恒返回 <code>passed: True</code></strong>）</li>
+<li><code>features/__init__.py:120-155</code>（<code>FEATURE_TIERS</code> / <code>FEATURE_ALIASES</code> / <code>_verify_tiers_cover_registry</code>）</li>
+<li><code>cli/commands/distribute.py:1-140</code>（D 门唯一调用点、<code>_L3_REQUIRED_FORMATS</code>）</li>
+<li><code>cli/commands/cron.py:49-230</code>（<code>--due</code> 派发、<code>_run_due_jobs</code>、<code>_resolve_due_handler</code>）</li>
+<li><code>cron/runner.py:22-182</code>、<code>cron/schedule.py:36-160</code>（<code>is_schedule_due</code>、<code>_matches_*</code>）</li>
+<li><code>validation/engine.py:432-600</code>（<code>run_validation_suite_async</code>、<code>category</code> 过滤、<code>requires_real_adapter</code> 的<strong>分母剔除</strong>）</li>
+<li><code>validation/matrix.py</code>、<code>validation/coverage.py:215</code>、<code>validation/env_gate.py</code>、<code>validation/stability.py</code>、<code>validation/regression.py</code>（结构与函数清单）</li>
+<li><code>mcp/server.py</code>、<code>mcp/parallel.py:117</code>、<code>mcp/allowlist.py:61/225</code>、<code>mcp/tools/approval.py:179</code>、<code>mcp/tools/pipeline.py:58</code>（结构与函数清单）</li>
+<li><code>hitl/</code>、<code>decision/</code>、<code>accounts/</code>、<code>pool/</code>（结构与自入口符号；体积见 §八）</li>
+</ul>
+<p><strong>测试参考</strong>：<code>tests/test_gate_retry.py:740-890</code>（<code>test_level2_regeneration_runs_all_gates_from_cw</code> / <code>test_level2_exhaustion_populates_escalated_gates</code> / <code>test_level2_escalation_flows_to_h0_gate</code>）；<code>tests/test_gate_engine.py:895-912</code></p>
+<h3 id="12">1.2 跑过的命令（逐条，含输出摘要）<a class="headerlink" href="#12" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>fetch<span class="w"> </span>origin<span class="w">                                                              </span><span class="c1"># 失败：权限</span>
+git<span class="w"> </span>fetch<span class="w"> </span>git@github.com-renanzai40:1StepMore/AutoMedia.git<span class="w"> </span>main:refs/remotes/origin/main<span class="w">   </span><span class="c1"># exit 0</span>
+git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="w"> </span><span class="p">;</span><span class="w"> </span>git<span class="w"> </span>log<span class="w"> </span>-1<span class="w"> </span>--date<span class="o">=</span>iso<span class="w">                                    </span><span class="c1"># d6067977 / 2026-12-06T13:21:11+0800</span>
+git<span class="w"> </span>cat-file<span class="w"> </span>-t<span class="w"> </span>e59834bd<span class="w">                                                      </span><span class="c1"># commit</span>
+git<span class="w"> </span>diff<span class="w"> </span>--stat<span class="w"> </span>e59834bd..HEAD<span class="w"> </span>--<span class="w"> </span>src<span class="w">                                         </span><span class="c1"># 空</span>
+git<span class="w"> </span>ls-files<span class="w"> </span><span class="s1">'src/automedia/**/*.py'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>xargs<span class="w"> </span>wc<span class="w"> </span>-l<span class="w">                            </span><span class="c1"># 85444</span>
+ln<span class="w"> </span>-sfn<span class="w"> </span>/mnt/d/贯维/AutoMedia<span class="w"> </span>/mnt/d/Hermes-Workspace/01-Projects/AutoMedia-repo<span class="w">   </span><span class="c1"># ★1 前置（仓外）</span>
+<span class="nb">cd</span><span class="w"> </span>/tmp/opencode/pkg2/包2-AutoMedia
+python3<span class="w"> </span>extract_orchestration_candidates.py<span class="w"> </span>--repos<span class="w"> </span>AutoMedia<span class="w"> </span>--out<span class="w"> </span>/tmp/am.jsonl<span class="w">   </span><span class="c1"># 第 1 次：0 条（目录不存在）</span>
+python3<span class="w"> </span>extract_orchestration_candidates.py<span class="w"> </span>--repos<span class="w"> </span>AutoMedia<span class="w"> </span>--out<span class="w"> </span>/tmp/am.jsonl<span class="w">   </span><span class="c1"># 第 2 次：752 条</span>
+wc<span class="w"> </span>-l<span class="w"> </span>/tmp/am.jsonl<span class="w">                                                           </span><span class="c1"># 752</span>
+grep<span class="w"> </span>-rn<span class="w"> </span><span class="s1">'_gate_name\s*=\s*"'</span><span class="w"> </span>src/automedia/gates<span class="w"> </span>--include<span class="o">=</span><span class="s1">'*.py'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="w">     </span><span class="c1"># 33</span>
+.venv/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"from automedia.gates.base import GateRegistry; …"</span><span class="w">        </span><span class="c1"># 运行期注册 33</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="o">(</span>ast<span class="o">)</span><span class="w"> </span>run_full_pipeline<span class="w"> </span>参数计数<span class="w">                                     </span><span class="c1"># 23</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="o">(</span>ast<span class="o">)</span><span class="w"> </span>run_pipeline<span class="w"> </span>/<span class="w"> </span>run_cmd<span class="w"> </span>/<span class="w"> </span>_build_pipeline_context<span class="w">               </span><span class="c1"># 13 / 18 / 20</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="o">(</span>am_gates.json<span class="w"> </span>行数对账<span class="o">)</span><span class="w">                                              </span><span class="c1"># 2 处不符；P1-P4 行错位</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="o">(</span>am_gates.json<span class="w"> </span>行数和<span class="o">)</span><span class="w">                                                </span><span class="c1"># 13,767</span>
+python3<span class="w"> </span>-<span class="w"> </span><span class="o">(</span><span class="m">752</span><span class="w"> </span>条候选<span class="w"> </span>loc<span class="w"> </span>合计<span class="o">)</span><span class="w">                                                 </span><span class="c1"># 45,112</span>
+grep<span class="w"> </span>-rn<span class="w"> </span><span class="s1">'"P1"\|"D1"\|"D2"\|"D5"'</span><span class="w"> </span>src/automedia<span class="w"> </span>--include<span class="o">=</span><span class="s1">'*.py'</span><span class="w">               </span><span class="c1"># 调用点</span>
+sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'1490,1705p'</span><span class="w"> </span>src/automedia/pipelines/gate_engine.py<span class="w">                     </span><span class="c1"># Level 2 调用与耗尽分支</span>
+sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'740,890p'</span><span class="w"> </span>tests/test_gate_retry.py<span class="w">                                     </span><span class="c1"># 引擎语义的测试佐证</span>
+</code></pre></div>
+<h3 id="13">1.3 运算读数（分子 / 分母都写）<a class="headerlink" href="#13" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>读数（分子 / 分母）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>门数量（静态）</td>
+<td><strong>33 / 33</strong>（33 处 <code>_gate_name = "…"</code>，分布在 <strong>46</strong> 个 <code>.py</code> 中；其余 13 个是 <code>base/helpers/…</code> 非门文件）</td>
+</tr>
+<tr>
+<td>门数量（运行期 <code>GateRegistry</code>）</td>
+<td><strong>33 / 33</strong>；<code>_verify_tiers_cover_registry()</code> 在 import 时校验"已注册 = 已分层"，否则 <code>ImportError</code></td>
+</tr>
+<tr>
+<td>候选复算</td>
+<td><strong>752 / 752</strong> 行写出（<code>/tmp/am.jsonl</code>；212 个文件；<code>loc≥25</code> 722 条，<code>params≥6</code> 135 条）</td>
+</tr>
+<tr>
+<td>候选复算（首次）</td>
+<td><strong>0</strong> 条：<code>[skip] AutoMedia: /mnt/d/Hermes-Workspace/01-Projects/AutoMedia-repo/src 不存在</code></td>
+</tr>
+<tr>
+<td>候选行数合计</td>
+<td><strong>45,112 / 85,444 = 52.8%</strong>（清单称"30,072 行为编排 = 35.1%"，<strong>未给算式，无法复算</strong>；见 §五 M3）</td>
+</tr>
+<tr>
+<td><code>run_full_pipeline</code> 参数</td>
+<td><strong>23 个</strong>（2 位置 + 21 关键字），清单称 24 → 差 1；标 DEPRECATED <strong>2 / 23</strong>（<code>decision_mode</code> <code>:653</code>、<code>force_provenance</code> <code>:659</code>）— <strong>清单此项正确</strong></td>
+</tr>
+<tr>
+<td><code>am_gates.json</code> 行数与实际不符</td>
+<td><strong>2 / 33</strong>：G0 <code>1245 → 1237</code>；V3 <code>377 → 375</code></td>
+</tr>
+<tr>
+<td><code>am_gates.json</code> 文件缺失</td>
+<td><strong>0 / 33</strong></td>
+</tr>
+<tr>
+<td>门 docstring 与代码不符（抽检）</td>
+<td><strong>2 / 33</strong>：G2 写"5-round"→实为 1 轮 5 项检查；V5 desc 是内部 dataclass 的 docstring 碎片（<code>"One parsed subtitle cue: …"</code>）</td>
+</tr>
+<tr>
+<td>Tier2 参数数不符</td>
+<td><strong>3 / 3</strong>：<code>AM-T02</code> 21→20；<code>AM-T03</code> 19→18；<code>AM-T04</code> 15→13</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8">二、覆盖面：8 项逐项<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th>项</th>
+<th>结果</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1 ★</td>
+<td>复算候选数</td>
+<td><strong>✅</strong></td>
+<td>先 <code>0</code>（路径不存在，如实记），补路径后 <strong>752 / 752</strong>，与清单口径一致。附带发现：清单正文<strong>从未写"752 条"</strong>（752 只出现在任务书与规格），清单 §0 没有候选数；"35.1% 编排"无法复算（见 §五 M3）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2 ★</td>
+<td>自己数门 + 对账</td>
+<td><strong>✅</strong></td>
+<td>静态 33、运行期 33，与 <code>am_gates.json</code> 门名 <strong>33 / 33</strong> 对齐；<code>am_gates.json</code> 行数 <strong>2 / 33</strong> 错；清单 §2 的 <code>★P1-P4</code> / <code>★D1-D7</code> 两行把 4 个 / 7 个文件挤成一行，行数写成了集合合计（2199 / 2273），对账时极易误判</td>
+</tr>
+<tr>
+<td style="text-align: left;">3 ★</td>
+<td>反向验证（L1、G5）</td>
+<td><strong>✅</strong></td>
+<td><strong>L1</strong>：未能证明它是 B（模型可靠性无关），却证出它<strong>只校验自己构造的对象</strong> → 应为 A?；<strong>G5</strong>：未能证明它是 B，却证出 <code>tag_integrity</code> 对嵌套错序放行、<code>no_markdown</code> 对行首 <code>#</code> 判红、tags 空时恒红 → 应为 A?。详见 §三 异-1 / 异-2</td>
+</tr>
+<tr>
+<td style="text-align: left;">4 ★</td>
+<td>核「整链重跑」</td>
+<td><strong>✅</strong></td>
+<td>① <strong>是</strong>：<code>gate_engine.py:1054-1079</code> 从 <code>cw_idx</code> 切片（<code>sub_gates = self._gates[cw_idx:]</code>）重跑；② <code>_max_regenerations</code> 默认 <strong>2</strong>（<code>gate_engine.py:291</code>；<code>runner.py:1390</code> 同为 2）；③ <strong>耗尽后</strong>：置 <code>_level2_exhausted=True</code>、追加 <code>_escalated_gates</code>、返回 <code>(False, [])</code>（<code>:1004-1024</code>）→ 子引擎 <code>_run(early_stop=True)</code> 在失败门停下，<strong>H0 不在子结果里</strong> → <code>:1620-1626</code> 的"H0 放行即成功"分支<strong>不可达</strong> → 外层 <code>all_ok=False</code> 直接返回（<code>:1627-1629</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">5</td>
+<td>核 24 个参数</td>
+<td><strong>✅（清单错）</strong></td>
+<td><code>run_full_pipeline</code> = <strong>23</strong> 参数；DEPRECATED <strong>2 / 23</strong> 正确（<code>decision_mode</code>、<code>force_provenance</code>）✔；Tier2 三处参数数全错（见 §一 1.3），且<strong>方向一致地多算 1–2</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td>核平台适配重复</td>
+<td><strong>✅</strong></td>
+<td><strong>D 与 P 都活着，但不是"同一平台写两遍同一件事"</strong>：D1/D2/D5 唯一入口是 <code>cli/commands/distribute.py:45-54 _PLATFORM_MODULES</code>（<code>automedia distribute --platform …</code>）；P1-P4 只出现在 <code>gate_plan.py:127-136</code> 的 <code>repurpose</code> mode。P1/P2/P4 是 rewrite→fact-check→humanize 类 <strong>3 步子流水线</strong>（<code>p1_wechat.py:1-22</code>），D 是单次改写；输出目录不同（<code>04_distribution/</code> vs <code>04_repurpose/</code>）。<strong>不是死代码</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">7</td>
+<td>核 D 类边界</td>
+<td><strong>✅</strong></td>
+<td>D1：平台硬约束 <strong>≈3%</strong>（<code>:65</code> "标题 &lt;64 字符"只在 prompt 文本里，不校验；<code>:26 _MIN_OUTPUT_LENGTH=500</code> 是产品阈值），文风规范 <strong>≈95%</strong>；D4：平台硬约束 <strong>0%</strong>，文风规范 <strong>≈85%</strong>（<code>:69-94</code> prompt + <code>:206</code> 表情/标题启发式）。详见 §三 异-5</td>
+</tr>
+<tr>
+<td style="text-align: left;">8</td>
+<td>检查遗漏</td>
+<td><strong>✅</strong></td>
+<td><code>cron/</code> <strong>474 行整包未登记</strong>（只登记 <code>AM-T05:182</code> 一行）；<code>validation/</code> <strong>9,620 行只登记 1 个 <code>coverage.py:215</code></strong>，漏掉 <code>engine.py:487</code> 场景链执行器与 <code>:523-529</code> 分母剔除；<code>mcp/</code> 9,619 行只登记 <code>run_pipeline</code>，漏掉 <code>parallel.py:117</code> 多服务器并行、<code>allowlist.py:61</code> 路径白名单。详见 §四</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7">三、分类异议（7 条）<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
+<h3 id="-1-l1publish_log_schemapy-a-a">异-1 · L1（<code>publish_log_schema.py</code>）— 清单 A → <strong>我：A?（判定器存在但不生效）</strong><a class="headerlink" href="#-1-l1publish_log_schemapy-a-a" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:124</code>：<code>L1 | publish_log_schema.py 207 | 发布日志 schema | A | 留</code></li>
+<li><strong>我的类</strong>：<strong>A?</strong>（A 的判定价值成立，但"必须验证它真的会红"这一条不成立，不能直接以 A 结论"留"）</li>
+<li><strong>反证过程</strong>（任务书要求"主动证明它是 B"；此条<strong>证不出 B</strong>，反而证出它"红错了地方"）：</li>
+<li><code>publish_log_schema.py:193-205</code>：唯一输入 <code>gate_context.get("publish_log", {})</code>，唯一出口 <code>build_gate_result</code>。</li>
+<li><code>publish_log_wiring.py:100-109</code>：唯一真实调用点 <code>prepare_publish_log()</code> <strong>自己构造</strong> entry（<code>build_publish_log_entries</code> <code>:60-79</code>：<code>platform</code> 取自 <code>resolve_target_platforms()</code> 交集、<code>topic</code> 取自调用方、<code>created_at</code> 用 <code>datetime.now(UTC)</code>），<strong>然后</strong>才交给 L1 校验。</li>
+<li>由此<strong>自造字段恒真</strong>：<code>topic_present</code>（<code>:60</code> <code>topic</code> 由调用方传入，构造器不自造空值）、<code>platform_valid</code>（<code>:63-66</code> enum 与构造器同源）、<code>timestamp_valid</code>（<code>:68</code>、<code>:75</code> <code>datetime.now(UTC).isoformat()</code>）；<strong>但 <code>content_present</code> 与 <code>media_paths_valid</code> 仍可因缺稿或空路径而红</strong>：<code>content</code> 来自 <code>_read_primary_draft(root)</code>（<code>publish_log_wiring.py:113</code> 起），无草稿时为空串 ⇒ <code>content_present:99-105</code> 红；<code>media_paths_valid:108-127</code> 在数组含空串时红。（v1 原写作"四项永远为真"，见 §0.1 勘误 E-2。）</li>
+<li>结论：L1 在给<strong>自己写的对象</strong>盖章——它不校验任何<strong>外部真实输入</strong>。外部入口的核实命令与读数：<code>grep -rn "publish_log" src/automedia --include='*.py' | grep -E "json.load|read_text\(.*publish"</code> → <strong>0 行</strong>（无任何代码读取磁盘上的 <code>06_publish/publish_log.json</code> 回灌给 L1）；<code>grep -rn "prepare_publish_log(" src/automedia --include='*.py'</code> → <strong>4 处</strong>调用、全部先构造再校验；<code>grep -rn "L1PublishLogSchema()" src/automedia --include='*.py'</code> → <strong>1 处</strong>（<code>publish_log_wiring.py:103</code>）。即「外部入口 <strong>0 处</strong>」成立。</li>
+<li><strong>它不是 B</strong>：删掉后错误会从"发布前明确报错"变成"平台 API 运行时拒绝"，不是"模型现在能可靠做到"。</li>
+<li><strong>处置</strong>：<strong>改接 + 降开关</strong> —— 把校验对象换成<strong>外部传入</strong>的 platform 白名单核对（<code>PUBLISH_PLATFORMS</code> <code>:32-52</code> 与 <code>AdapterRegistry</code> 动态比对，当前是 <code>STATIC LITERAL on purpose</code> <code>:29-31</code> 的复制品），落点 <code>publish_log_wiring.prepare_publish_log</code> 内 <code>resolve_target_platforms()</code> 之前；或让它重新校验用户手写落盘的 <code>06_publish/publish_log.json</code>。<strong>"留 L1"可以，但须附"先修接线"。</strong></li>
+</ul>
+<h3 id="-2-g5html_hardpy-a-a">异-2 · G5（<code>html_hard.py</code>）— 清单 A → <strong>我：A?（结构检查不可靠 + 文风误拦）</strong><a class="headerlink" href="#-2-g5html_hardpy-a-a" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><strong>v2 改写</strong>：v1 写的「空输入 fail-open」<strong>不成立</strong>——<code>read_article_html</code> 有 md→html fallback（见 §0.1 勘误 E-1）。本条只保留当场实测可证的两条真实缺陷；结论类别 A? 不变（不是 B）。</p>
+</blockquote>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:121</code>：<code>G5 | html_hard.py 229 | HTML 结构完整性 | A | 留</code></li>
+<li><strong>我的类</strong>：<strong>A?</strong>（不是 B —— 模型并非"做不到"，是门的实现本身不判结构）</li>
+<li><strong>反证过程</strong>（实测注入，未改仓；命令见 §0.1 E-1）：</li>
+</ul>
+<p><strong>(a) <code>tag_integrity</code>（<code>html_hard.py:115-154</code>）只按标签名计数，不建栈。</strong>
+  - 实现：<code>_OPEN_TAG_RE = re.compile(r"&lt;(\w+)[^&gt;]*&gt;", re.DOTALL)</code>（<code>:106</code>），<code>re.findall</code> 后按小写名累加开/闭次数，比较<strong>总数相等</strong>即通过（<code>:140-154</code>）。<code>_PAIRED_TAGS</code>（<code>:47-86</code>）声明了但<strong>未被使用</strong>。
+  - 实测：<code>&lt;div&gt;&lt;span&gt;hi&lt;/div&gt;&lt;/span&gt;</code> → <code>passed=True, "all paired tags match"</code>（嵌套错误被完全放过）。
+  - 实测：<code>&lt;table&gt;&lt;tr&gt;&lt;td&gt;x&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</code> → <code>passed=True</code>（同上，嵌套关系不校验）。
+  - 实测：<code>&lt;p&gt;a&lt;/p&gt;&lt;p&gt;b</code> → <code>passed=False, "&lt;p&gt;: 2 open vs 1 close"</code>（只有"缺失闭合"能被抓到）。
+  - ⇒ <strong>能抓未闭合，抓不到嵌套错序</strong>。</p>
+<p><strong>(b) <code>no_markdown</code>（<code>:157-176</code>）任何行首 <code>#</code> 都判 Markdown 残留。</strong>
+  - 实现：<code>_MARKDOWN_PATTERNS</code> 首项 <code>^#{1,6}\s</code>（<code>:35</code>，<code>re.MULTILINE</code>），命中即 <code>break</code>（<code>:164-169</code>）。
+  - 实测：<code>"# 标题\n正文"</code> → <code>passed=False</code>；<code>"## 二级\n正文"</code> → <code>passed=False</code>；<code>"- 列表项"</code> → <code>passed=False</code>；<code>"**粗体**"</code> → <code>passed=False</code>；<code>"普通中文正文。"</code> → <code>passed=True</code>。
+  - 关键：该正则表达式中的 <code>\s</code> 同样会匹配<strong>全角空格</strong>，因此在中文正文中以 <code>#</code> 开头的标题行，即使 <code>#</code> 与标题之间使用全角空格，也会被判为命中；也就是说，中文 Markdown / 富文本正文里的标题行<strong>必被判为残留</strong>。（v1 原写"7 / 8 合成 HTML 被拦截"，<strong>v1 未落盘该测试，v2 不引用该读数</strong>见 §0.1 E-3。）</p>
+<p><strong>(c) <code>tag_count</code>（<code>:179-185</code>）只数 <code>gate_context["tags"]</code> 的长度。</strong>
+  - tags 来源：<code>publish_gate_wiring.prepare_wechat_publish_gates:173-174</code> <code>g5_context = {"content": context["content"], "tags": context["tags"]}</code>，而 <code>context["tags"]</code> 由 <code>build_g4_wechat_context</code>（<code>:126-133</code>）取 <code>safe_project["tags"]</code> 或 <code>info["tags"]</code>，<strong>缺省为 <code>[]</code></strong>。
+  - 实测：<code>tags=[]</code> + 结构完全合格的 HTML → <code>passed=False</code>，唯一失败项 <code>tag_count</code>（<strong>恒红</strong>）；同一 HTML 配 <code>tags=["a","b","c","d","e"]</code> → <code>passed=True</code>。
+  - ⇒ <strong>tags 为空时 G5 恒红</strong>（不是放行）。</p>
+<p><strong>(d) 补测 md 草稿走 fallback 后 G5 的实际判定。</strong>
+  - 构造只含 <code>01_content/drafts/t_draft.md</code> 的项目 → <code>read_article_html</code> 返回 <code>&lt;h1&gt;一篇中文标题&lt;/h1&gt;\n&lt;p&gt;第一段正文。&lt;/p&gt;\n&lt;p&gt;第二段正文。&lt;/p&gt;</code>（43 字符，<strong>非空</strong>），配 6 个 tags → <code>G5 passed=True</code>。
+  - ⇒ <strong>fallback 存在且工作</strong>，"空输入 fail-open"在这条路径上不成立。</p>
+<ul>
+<li><strong>处置</strong>：<strong><code>tag_integrity</code> 换栈式解析</strong>（或改用 <code>html5lib</code>/<code>lxml</code> 建树）；<code>no_markdown</code> 的 <code>^#{1,6}\s</code> 需排除已渲染的 <code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code> 上下文或改为只检查纯文本节点。落点：<code>src/automedia/gates/html_hard.py:_check_tag_integrity</code>（<code>:115-154</code>）、<code>_check_no_markdown</code>（<code>:157-176</code>）。<strong>不再提"补 md→html fallback"——它已存在。</strong></li>
+</ul>
+<h3 id="-3-g2copy_reviewpy-b5-c5-docstring">异-3 · G2（<code>copy_review.py</code>）— 清单 B（"5 轮文案评审"）→ <strong>我：C?（"5 轮"是 docstring，不是代码）</strong><a class="headerlink" href="#-3-g2copy_reviewpy-b5-c5-docstring" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:118</code>：<code>G2 | 800 | 5 轮文案评审 | B | 降轮次</code>；<code>§1 AM-U05:77-83</code> 同结论</li>
+<li><strong>我的类</strong>：<strong>C?</strong>（分开登记为 A + B 更准确）</li>
+<li><strong>证据</strong>：</li>
+<li><code>copy_review.py:1-10</code> 的 5 个 round 是<strong>同一轮里的 5 项检查</strong>（<code>clarity/tone/so_what/evidence/specificity</code>，见 <code>_CHECK_NAMES</code> <code>:38-44</code>）。</li>
+<li><code>execute()</code> <code>:682-756</code> 只跑 <strong>一次</strong> <code>llm_check_with_fallback</code>（<code>:708-720</code>），失败时一次 <code>_rewrite_content</code>（<code>:722</code>）。</li>
+<li>真正的"重试轮次"来自<strong>引擎</strong>（<code>max_quality_retries=3</code> <code>gate_engine.py:290</code> + <code>max_regenerations=2</code> <code>:291</code>），<strong>不是 G2 自己的 5 轮</strong>。</li>
+<li>因此"降轮次"这个处置<strong>没有可降对象</strong>；且 <code>_run_deterministic</code> <code>:759-793</code> 会在失败时 <code>_rewrite_content</code>（<code>:563</code>）<strong>改写内容</strong>——违反 R1（检查是 A，失败后怎么办是 B）。</li>
+<li><strong>处置</strong>：<strong>拆成两条</strong>：<code>G2-check</code> = A（留；确定性路径只报不改：<code>:759-793</code> 的 <code>modified_content</code> 置 <code>None</code>）；<code>G2-rewrite</code> = B（<code>_rewrite_content:563</code> 交模型）。落点：<code>gates/copy_review.py</code>。</li>
+</ul>
+<h3 id="-4-h0h0_human_reviewpy-c-d">异-4 · H0（<code>h0_human_review.py</code>）— 清单 C（"改停下+报告"）→ <strong>我：D（已空转，建议删门留开关）</strong><a class="headerlink" href="#-4-h0h0_human_reviewpy-c-d" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:123</code>：<code>★H0 | h0_human_review.py 127 | 发布前人审 | C | 改「停下+报告」</code></li>
+<li><strong>我的类</strong>：<strong>D</strong>（一条写死的人审流程，且<strong>零拦截力</strong>）</li>
+<li><strong>证据</strong>：</li>
+<li><code>h0_human_review.py:121-127</code>：无论 <code>skip_review</code> 与否都 <code>return {"passed": True, "gate": "H0", "status": "awaiting_hitl", …}</code>。</li>
+<li><code>skip_review=True</code> 时走 <code>:91-97</code>：<code>{"passed": True, "status": "skipped"}</code>。</li>
+<li><code>_failure_mode = "stop"</code>（<code>:68</code>）但 <code>passed=True</code> ⇒ 引擎 <code>:1240-1242</code> 只把它当"待人工确认"，不会判红。</li>
+<li>真实约束在 <code>skip_review</code> 参数与 <code>progress.wait_for_hitl</code>（<code>gate_engine.py:381-410</code>），不在 H0 门。</li>
+<li><strong>处置</strong>：<strong>删 H0 门</strong>，保留 <code>skip_review</code> + <code>get_pending_approvals</code>（<code>mcp/tools/approval.py:179</code>）作为唯一"停下+报告"接口；<code>gate_plan.py</code> 9 个 mode 剔除 <code>"H0"</code>（<code>:50, :61, :103, :133, :153</code>）。</li>
+</ul>
+<h3 id="-5-d1-p4-11-d-skill-d-a03">异-5 · D1-P4（平台适配 11 道）— 清单 D（"移 skill"）→ <strong>我：D（文风）+ A（硬约束），且硬约束≈0–3%</strong><a class="headerlink" href="#-5-d1-p4-11-d-skill-d-a03" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:55-66, 128-129</code>：称"11 道 ~4,500 行 … 本质是 11 个平台的改写规范，应该进 skill"，处置为"拆分：硬约束留代码（A），改写规范移 skill（D）"。</li>
+<li><strong>我的类</strong>：<strong>D（文风）+ A（硬约束）</strong>；方向对，但<strong>要留的 A 部分接近 0 行</strong>。</li>
+<li><strong>D1 微信</strong>（<code>distribution/d1_wechat.py</code>，304 行）：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">行号区间</th>
+<th style="text-align: right;">行数</th>
+<th style="text-align: left;">性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>:26-34</code></td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">产品阈值 <code>_MIN_OUTPUT_LENGTH=500</code> + <code>_EXPECTED_MAP</code>（非微信约束）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:37-74</code></td>
+<td style="text-align: right;">38</td>
+<td style="text-align: left;"><strong>文风规范 prompt</strong>（<code>:65</code> "标题 &lt;64 字符"是唯一像硬约束的内容，但只在文本里，不校验）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:82-99</code> <code>:103-134</code> <code>:144-164</code> <code>:226-257</code> <code>:277-304</code></td>
+<td style="text-align: right;">~140</td>
+<td style="text-align: left;">I/O 样板胶水（中性）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:166-205</code></td>
+<td style="text-align: right;">40</td>
+<td style="text-align: left;">长度质量检查（A，产品阈值）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:210-224</code></td>
+<td style="text-align: right;">15</td>
+<td style="text-align: left;">写 <code>04_distribution/wechat/</code> + <code>extra["d1_output"]</code>（C，路径分叉）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>比例：文风 ≈95%，平台硬约束 ≈3%（且只存在于 prompt 文本），需留在门内的 A 行 ≈5 行。</strong></p>
+<ul>
+<li><strong>D4 小红书</strong>（<code>distribution/d4_xiaohongshu.py</code>，355 行）：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">行号区间</th>
+<th style="text-align: right;">行数</th>
+<th style="text-align: left;">性质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>:30-37</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">产品阈值 + emoji/heading 正则</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:50-94</code></td>
+<td style="text-align: right;">45</td>
+<td style="text-align: left;"><strong>文风规范 prompt</strong>（<code>:74-94</code> 语气/emoji/口头禅）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:97-104</code></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;"><code>_contains_emoji/_contains_section</code> 启发式（B 味）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:196-244</code></td>
+<td style="text-align: right;">49</td>
+<td style="text-align: left;">质量检查 <code>len&gt;200 AND (有 emoji OR 有 heading)</code>——把"小红书写法"写成代码</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>:249-310</code> <code>:312-355</code></td>
+<td style="text-align: right;">~60</td>
+<td style="text-align: left;">路径分叉 + 返回</td>
+</tr>
+</tbody>
+</table>
+<p><strong>比例：文风 ≈85%，平台硬约束 0%（如正文上限 1000 字这里不校验），胶水 ≈15%。</strong></p>
+<ul>
+<li><strong>处置</strong>：<code>_render_*_prompt</code> 整块迁到 <code>docs/skills/distribution-workflow.md</code>（已存在，扩展它即可，不拆 11 个文件）；门内只留<strong>能被平台 API 拒绝</strong>的硬约束（长度上限、标题上限、标签数量），并<strong>补 <code>d1</code> 的 title ≤64 校验</strong>（当前没有）。</li>
+</ul>
+<h3 id="-6-cwcontent_writerpy-dprompt-skill-a-prompt-gate">异-6 · CW（<code>content_writer.py</code>）— 清单 D（"prompt 移 skill"）→ <strong>我：A?（须拆成 prompt 与 gate 两半）</strong><a class="headerlink" href="#-6-cwcontent_writerpy-dprompt-skill-a-prompt-gate" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:115</code>：<code>★CW | content_writer.py 562 | LLM 生成正文 | D | prompt 移 skill</code></li>
+<li><strong>我的类</strong>：<strong>A?</strong>（归 D 会被误读为"门该删"）</li>
+<li><strong>证据</strong>：</li>
+<li>CW 是门链的<strong>唯一内容生成器</strong>：<code>gate_plan.py:37-66</code>，每个 mode 的第二项都是 <code>"CW"</code>。</li>
+<li>Level 2 的重跑起点是 <code>cw_idx</code>（<code>gate_engine.py:1054-1079</code>）。</li>
+<li>删 CW 等于删掉 <code>text_only</code> / <code>auto</code> / <code>short-video</code> 全部内容。</li>
+<li>它替 agent 决定的是"写多长、写几段、写什么结构"——这是<strong>产物对不对</strong>的判断，不是文风。</li>
+<li><strong>处置</strong>：<strong>拆两半</strong>：<code>CW-prompt</code>（<code>src/automedia/prompts/content_writer.j2</code>）→ D 移 skill（<code>docs/skills/pipeline-workflow.md</code>）；<code>CW-gate</code>（<code>gates/content_writer.py</code> 的调用/重试/输出契约）→ A 留。</li>
+</ul>
+<h3 id="-7-v2-v5-v7-a-1-av2v7-v5">异-7 · V2 / V5 / V7 — 清单 A（"三道合并成 1 道"）→ <strong>我：A（V2→V7 合并；V5 独立留）</strong><a class="headerlink" href="#-7-v2-v5-v7-a-1-av2v7-v5" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>清单</strong>：<code>清单-AutoMedia.md:132, 135, 137</code>：V2、V5、V7 均处置"与 V2/V5/V7 合并"</li>
+<li><strong>我的类</strong>：<strong>A（各自留）</strong>；三者检查项差集非空，<strong>V5 有时序维度是独有的</strong>。</li>
+<li><strong>证据（检查项差集）</strong>：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">门</th>
+<th style="text-align: left;">文件</th>
+<th style="text-align: left;">检查项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">V2</td>
+<td style="text-align: left;"><code>pre_send_whisper.py:30-92</code></td>
+<td style="text-align: left;"><code>whisper_transcription</code> / <code>transcription_length</code> / <code>md5_integrity</code> / <code>red_line_7</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">V5</td>
+<td style="text-align: left;"><code>mp3_vs_srt.py:336-670</code></td>
+<td style="text-align: left;"><code>cue_anchor_coverage</code> / <code>cue_order_consistency</code> / <code>uncovered_speech</code> / <code>structure_label_residue</code> / <code>srt_not_empty</code> / <code>whisper_not_empty</code> / <code>whisper_vs_srt_diff</code> / <code>semantic_consistency</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">V7</td>
+<td style="text-align: left;"><code>six_step_hard.py:31-130</code></td>
+<td style="text-align: left;"><code>file_exists</code> / <code>file_size_valid</code> / <code>md5_verified</code> / <code>whisper_full</code> / <code>format_valid</code> / <code>duration_valid</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>V2 ∩ V7 = <code>whisper</code> + <code>md5</code>（真重复）。</li>
+<li>V5 的 8 项<strong>只存在于 V5</strong>。</li>
+<li>V7 的 <code>format_valid / duration_valid / file_size_valid</code> <strong>只存在于 V7</strong>。</li>
+<li>⇒ 合并 V2→V7 可行；合并 V5→V7 <strong>会丢时序维度</strong>。</li>
+<li><strong>处置</strong>：<strong>V2 并入 V7</strong>（<code>gate_plan.py</code> 内 <code>"V2"</code> 替换为 <code>"V7"</code>，删 <code>pre_send_whisper.py</code>）；<strong>V5 独立保留</strong>。</li>
+</ul>
+<hr />
+<h2 id="fileline">四、遗漏（file:line + 一句话）<a class="headerlink" href="#fileline" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">位置</th>
+<th style="text-align: left;">一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;"><code>src/automedia/cron/schedule.py:36 is_schedule_due</code>、<code>:81 _matches_day_of_week</code>、<code>:99 _matches_part</code></td>
+<td style="text-align: left;">完整的 cron 表达式解释器，<strong>整块未登记</strong>（清单只登记了 <code>AM-T05 cron/runner.py:182</code>），共 474 行</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;"><code>src/automedia/cli/commands/cron.py:132 _run_due_jobs</code>、<code>:166</code>（表达式→处理器解析）、<code>:223 _read_static_jobs</code></td>
+<td style="text-align: left;">"到期派发"编排单元，C 类，可交外部 crond / Hermes cron，未登记</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;"><code>src/automedia/validation/engine.py:487 run_validation_suite_async</code></td>
+<td style="text-align: left;">场景链执行器（串行 + sandbox + immutable run 记录），C 类大单元；<code>validation/</code> 9,620 行只登记了 <code>coverage.py:215</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;"><code>src/automedia/validation/engine.py:523-529</code></td>
+<td style="text-align: left;"><code>requires_real_adapter</code> 场景被<strong>默认从分母剔除</strong>——这是"只报分子"的结构性机制，清单必须单列（上一位审查方被退回的原因之一正是这个口径）</td>
+</tr>
+<tr>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;"><code>src/automedia/mcp/parallel.py:117 start_parallel_servers</code></td>
+<td style="text-align: left;">按 mode 起多进程 MCP 服务器，并发编排单元（C）</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;"><code>src/automedia/mcp/allowlist.py:61 AllowlistDenied</code>、<code>:225 check_path_allowed</code></td>
+<td style="text-align: left;">路径白名单，A 类安全判定器（不是文风规范），必须留在 MCP 工具边界</td>
+</tr>
+<tr>
+<td style="text-align: left;">7</td>
+<td style="text-align: left;"><code>src/automedia/hitl/executor.py:39 NodeExecutor</code></td>
+<td style="text-align: left;">HITL 节点执行器——清单登记了门（H0）与引擎，漏了执行层</td>
+</tr>
+<tr>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;"><code>src/automedia/decision/schema_validator.py:21 validate_artifact</code></td>
+<td style="text-align: left;">决策产物 schema 校验（A）</td>
+</tr>
+<tr>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;"><code>src/automedia/accounts/session.py:28 SessionManager</code></td>
+<td style="text-align: left;">登录态缓存/续期（A：令牌过期判定）；清单提到"账户不审"的边界，需在首页显式声明范围</td>
+</tr>
+<tr>
+<td style="text-align: left;">10</td>
+<td style="text-align: left;"><code>src/automedia/pool/collector.py:26 HotCollector</code></td>
+<td style="text-align: left;">选题采集器（"何时停、采多少"是 B/C）；清单未登记 <code>pool/</code> 的 1,105 行</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_3">五、方法异议（最有价值部分）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p><strong>M1｜"单元"口径与"可复算"自相矛盾。</strong> 规格 §3 定义"单元 = 一条替 agent 做决定的机制"，但复算脚本 <code>extract_orchestration_candidates.py</code> <strong>只枚举函数</strong>（<code>DEF_RE</code> 只匹配 <code>def</code> <code>:33</code>；过滤 <code>loc&lt;25 and params&lt;6</code> <code>:90</code>）。于是"752 条"与"Tier1 = 8 个单元 + 33 道门"之间<strong>没有任何映射</strong>，覆盖率无从复算。<strong>建议</strong>：每个 Tier1 单元必须列出实现碎片集合，如 <code>AM-U02 = {gate_engine.py:284, :977, :381, mcp/tools/approval.py:179}</code>。</p>
+<p><strong>M2｜判据漏掉"判定器接错输入"这一类。</strong> 判据只有"不能判 → A / 能判 → B/C/D"两岔。L1、G5 属于第三种：<strong>判定器存在、产物也能判对错，但判定器喂的是空串/自造对象</strong>——按现判据两岔都不是，只能标 A?。<strong>建议</strong>：在判据最前加 <strong>A-0</strong>："A 类必须先证明它的红来自被判定产物，而不是自己构造的常量。"（这是本次最值得带走的结论。）</p>
+<p><strong>M3｜"35.1% 编排"不可复算。</strong> <code>清单 §0:9</code> 与 <code>01-总索引.md:19</code> 称 85,605 行里 30,072 行是编排（35.1%），但<strong>没给算式</strong>。我复算：752 条候选合计 <strong>45,112 / 85,444 = 52.8%</strong>；30,072 无法用任何我能想到的口径复现。<strong>建议</strong>：首页写出分子算式 + 命令，否则该数字不可核。</p>
+<p><strong>M4｜R2（"参数多 ≠ 编排"）被清单自己违反。</strong> <code>AM-U01:32-33</code> 把 "24 参数 × 8 mode × 33 门 ⇒ 路径数上千" 当作判 C 的证据，但 R2 原文是"能力配置算中性，只有路径分叉才 C"。23 个参数里真正的<strong>路径分叉</strong>是：<code>mode / workflow / resume_from / auto_resume / decision_mode / director / skip_review / wait_for_review / block_on_hitl / hitl_timeout_s / hitl_on_timeout / resume_project_id</code>（其中 <code>decision_mode</code> 已废）≈ 11 个；<code>hooks / config_dir / tenant_id / default_lang / progress / source_path / source_url / platforms</code> 是能力配置（中性）。<strong>建议</strong>：先按 R2 拆两类再数路径；"上千条"很可能来自把中性参数乘进去。</p>
+<p><strong>M5｜R1 在清单中数次被违反。</strong> 见异-3（G2"检查 + 改写"合成一条 B）、异-1（L1"校验 + 构造"合成"留"）。另 <code>§2:138</code> <code>pre-gate A?</code> 实为 LLM 品类判定 + 正则 advisory 降级（<code>topic_selection.py:12-24</code>），判据下应确定为 A。</p>
+<p><strong>M6｜清单 §3 的因果论断无证据。</strong> <code>§3:147-151</code> 称"失败多数不是产品缺陷，是门在互相打架"，但<strong>没给任何一条场景的失败原因</strong>。本次审查<strong>无法证实也无法否证</strong>（见 §七）。另：清单写"165 个 validation 场景"，审查树口径为 <strong>170</strong>（<code>AGENTS.md:7</code>、<code>.agents/expectations/INDEX.md</code>），包内"现状"数字（<code>01-总索引.md:39</code>）已过时。</p>
+<hr />
+<h2 id="_4">六、总判（三句话）+「只做三件事」<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>清单的"数"大体对</strong>：33 道门（静态 33/33、运行期 33/33，且 <code>features</code> 导入时强制校验）、752 条候选可复算、DEPRECATED 参数 2/23 属实；<strong>但有 5 处数字错</strong>（<code>run_full_pipeline</code> 24→23、<code>AM-T02</code> 21→20、<code>AM-T03</code> 19→18、<code>AM-T04</code> 15→13、<code>am_gates.json</code> 2 处行数）和 <strong>1 处事实错误</strong>（仓路径 <code>/mnt/d/Hermes-Workspace/01-Projects/AutoMedia-repo</code> 不存在）。</li>
+<li><strong>清单的"判"有 7 处需改</strong>：L1 应为"先修接线"而非直接"留"（它只校验自己造的对象）；G5 实际产物 fail-open、正确 HTML 大量误拦；G2 不是 B，是"检查(A)+改写(B)"被合成一条；H0 不是 C，是已空转的 D；D 类"移 skill"方向对，但硬约束比例 ≈0–3% 而非清单暗示的"两部分都有"；CW 不能简单归 D；V2/V5/V7 不应三道合一道。</li>
+<li><strong>委托人三条初步结论中</strong>："整链重跑改"站得住（Level 2 确实从 CW 起整条重跑，默认 2 次，耗尽后依赖一个不可达的 H0 放行分支）；"14 D 移 skill"方向对但规模应重算（D+P 实际 <strong>4,472 / 13,757 = 32.5%</strong> 的门代码，不是清单所述 6,700 / 13,000+）；"11 A 留"中至少 2 道（L1、G5）在当前接线方式下<strong>留了也不会红</strong>。</li>
+</ol>
+<p><strong>只做三件事</strong>：</p>
+<ol>
+<li><strong>修 A 的接线</strong>：<code>html_hard._check_tag_integrity</code> 换栈式解析（<code>:115-154</code>）；<code>no_markdown</code> 的 <code>^#{1,6}\s</code> 排除已渲染标题（<code>:157-176</code>）；<code>prepare_publish_log</code> 改用外部 platform 白名单核对——L1 与 G5 才配得上"留"。
+   <em>（v2 更正：删除原"<code>read_article_html</code> 补 md→html fallback"——该 fallback 自 <code>80fd049f</code> 起已存在，见 §0.1 E-1。）</em></li>
+<li><strong>拆 H0 与 CW 的误分类</strong>：H0 删门、留 <code>skip_review</code> + <code>get_pending_approvals</code>；CW 拆成 <code>CW-prompt</code>（D）与 <code>CW-gate</code>（A）。</li>
+<li><strong>Level 2 改局部重跑</strong>：<code>gate_engine.py:1054-1079</code> 把 <code>self._gates[cw_idx:]</code> 改成 <code>self._gates[fail_idx:]</code>，并修 <code>:1620-1626</code> 未被触发的 H0 放行分支（<code>early_stop</code> 截断 bug）。</li>
+</ol>
+<hr />
+<h2 id="tier1">七、处置落点表（Tier1 每个单元一行，全部落到具体落点）<a class="headerlink" href="#tier1" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>共 33 行（8 个 Tier1 单元 + 25 道单列门）。"落点"列全部为具体文件/函数/章节名，无空泛表述。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">id</th>
+<th style="text-align: left;">location（审查树 <code>d6067977</code>）</th>
+<th style="text-align: left;">现分类</th>
+<th style="text-align: left;">你的类</th>
+<th style="text-align: left;">处置</th>
+<th style="text-align: left;">落点（具体名）</th>
+<th style="text-align: left;">证据 file:line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">AM-U01</td>
+<td style="text-align: left;"><code>src/automedia/pipelines/runner.py:647</code></td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">收敛单入口</td>
+<td style="text-align: left;"><code>run_full_pipeline</code> → <code>run(goal, *, profile)</code>；删 <code>decision_mode</code> / <code>force_provenance</code></td>
+<td style="text-align: left;"><code>runner.py:647-671</code>、<code>:653</code>、<code>:659</code>、<code>:829-833</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U02</td>
+<td style="text-align: left;"><code>src/automedia/pipelines/gate_engine.py:977</code></td>
+<td style="text-align: left;">B+C</td>
+<td style="text-align: left;">B+C</td>
+<td style="text-align: left;">降开关 + 改局部重跑</td>
+<td style="text-align: left;"><code>_handle_level2_regeneration</code>：<code>sub_gates</code> 起点 <code>cw_idx</code> → <code>failed_idx</code>；<code>max_regenerations</code> 默认 2 改默认为 0（开关）；删 <code>:1620-1626</code> 死分支</td>
+<td style="text-align: left;"><code>gate_engine.py:291</code>、<code>:1004-1024</code>、<code>:1054-1079</code>、<code>:1590-1629</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U03</td>
+<td style="text-align: left;"><code>gates/distribution/d{1..7}.py</code> + <code>gates/sub_pipelines/p{1..4}.py</code></td>
+<td style="text-align: left;">D（主体）+C</td>
+<td style="text-align: left;">D（文风）/A（硬约束）</td>
+<td style="text-align: left;">移 skill</td>
+<td style="text-align: left;"><code>docs/skills/distribution-workflow.md</code>（扩展：迁入 11 个 <code>_render_*_prompt</code>）；代码只留长度/标题/标签硬约束</td>
+<td style="text-align: left;"><code>d1_wechat.py:37-74</code>、<code>:166-205</code>；<code>d4_xiaohongshu.py:50-94</code>、<code>:196-244</code>；<code>p1_wechat.py:1-22</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U04</td>
+<td style="text-align: left;"><code>src/automedia/gates/fact_check.py:1099 execute</code></td>
+<td style="text-align: left;">A+B</td>
+<td style="text-align: left;">A（检查）+B（plausibility）</td>
+<td style="text-align: left;">拆两条</td>
+<td style="text-align: left;"><code>_run_plausibility_check:761</code> → 交模型，规范写 <code>docs/skills/pipeline-workflow.md</code>；<code>source_trace/number_verification/timeline/quotes/entities</code> 留 A</td>
+<td style="text-align: left;"><code>fact_check.py:248, 281, 420, 457, 479, 761</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U05</td>
+<td style="text-align: left;"><code>src/automedia/gates/copy_review.py:1-800</code></td>
+<td style="text-align: left;">B</td>
+<td style="text-align: left;">C?（拆 A+B）</td>
+<td style="text-align: left;">拆两条 + 只报不改</td>
+<td style="text-align: left;"><code>G2-check</code> 留 A；<code>_run_deterministic:759-793</code> 的 <code>modified_content</code> 置 <code>None</code>；<code>_rewrite_content:563</code> → B 交模型</td>
+<td style="text-align: left;"><code>copy_review.py:682-756</code>、<code>:759-793</code>、<code>:563</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U06</td>
+<td style="text-align: left;"><code>humanizer.py:901</code> + <code>g6_tone_check.py:313</code></td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">D（G1）/A?（G6）</td>
+<td style="text-align: left;">移 skill</td>
+<td style="text-align: left;">G1：<code>prompts/humanizer_g1*.j2</code> → <code>docs/skills/brand-strategy.md</code>；G6：留 <code>_deterministic_tone_check:180-264</code>（A），prompt 移同上</td>
+<td style="text-align: left;"><code>humanizer.py:335</code>、<code>g6_tone_check.py:180-264</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U07</td>
+<td style="text-align: left;"><code>gates/mp3_vs_srt.py:690</code></td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">V2 → V7 合并（whisper+md5）；V5 独立保留 8 项时序检查</td>
+<td style="text-align: left;"><code>pre_send_whisper.py:30-92</code>、<code>mp3_vs_srt.py:336-670</code>、<code>six_step_hard.py:31-130</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">AM-U08</td>
+<td style="text-align: left;"><code>gates/h0_human_review.py:70-127</code></td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">删门（留开关）</td>
+<td style="text-align: left;">删 <code>H0HumanReviewGate.execute</code>；保留 <code>skip_review</code> + <code>mcp/tools/approval.py:179 get_pending_approvals</code>；<code>gate_plan.py</code> 剔 <code>"H0"</code></td>
+<td style="text-align: left;"><code>h0_human_review.py:91-97</code>、<code>:121-127</code>、<code>gate_plan.py:50, 61, 103, 133, 153</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★CW</td>
+<td style="text-align: left;"><code>gates/content_writer.py</code></td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">拆两半</td>
+<td style="text-align: left;"><code>CW-prompt</code>：<code>src/automedia/prompts/content_writer.j2</code> → <code>docs/skills/pipeline-workflow.md</code>；<code>CW-gate</code>：<code>gates/content_writer.py</code> 留</td>
+<td style="text-align: left;"><code>gate_plan.py:37-66</code>、<code>gate_engine.py:1054-1079</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★G0</td>
+<td style="text-align: left;"><code>gates/fact_check.py:1090</code></td>
+<td style="text-align: left;">A+B</td>
+<td style="text-align: left;">A+B</td>
+<td style="text-align: left;">见 AM-U04</td>
+<td style="text-align: left;">同上</td>
+<td style="text-align: left;"><code>fact_check.py:761, 1099</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★G1</td>
+<td style="text-align: left;"><code>gates/humanizer.py:901</code></td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">移 skill</td>
+<td style="text-align: left;"><code>docs/skills/brand-strategy.md</code>（迁 <code>humanizer_g1.j2</code> + <code>humanizer_g1_rewrite.j2</code>）</td>
+<td style="text-align: left;"><code>humanizer.py:901-1105</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">G3</td>
+<td style="text-align: left;"><code>gates/brand_cta.py:633</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">门留；禁用词表可移到 <code>brand_profile</code> 数据文件，但不删门</td>
+<td style="text-align: left;"><code>brand_cta.py:633</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">G4</td>
+<td style="text-align: left;"><code>gates/wechat_checklist.py:196</code></td>
+<td style="text-align: left;">A/D</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">留（硬规则）</td>
+<td style="text-align: left;">合规硬规则留；7 步清单文案移 <code>docs/skills/distribution-workflow.md</code></td>
+<td style="text-align: left;"><code>wechat_checklist.py:196</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">G5</td>
+<td style="text-align: left;"><code>gates/html_hard.py:212</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">修实现</td>
+<td style="text-align: left;"><code>html_hard._check_tag_integrity:115-154</code> 换栈式解析（<code>_PAIRED_TAGS</code> 声明了未用）；<code>_check_no_markdown:157-176</code> 的 <code>^#{1,6}\s</code> 排除已渲染 <code>&lt;h1&gt;</code>–<code>&lt;h6&gt;</code>；<code>tag_count</code> 的 tags 空值需定策略（现为恒红）</td>
+<td style="text-align: left;"><code>html_hard.py:115-185</code>、<code>publish_gate_wiring.py:126-133, 173-174</code>、<code>read_article_html:79-101</code>（fallback 已存在）</td>
+</tr>
+<tr>
+<td style="text-align: left;">G6</td>
+<td style="text-align: left;"><code>gates/g6_tone_check.py:313</code></td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">留检查 + prompt 移 skill</td>
+<td style="text-align: left;">见 AM-U06；落点 <code>docs/skills/brand-strategy.md</code></td>
+<td style="text-align: left;"><code>g6_tone_check.py:180-264, 313-380</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">H0</td>
+<td style="text-align: left;"><code>gates/h0_human_review.py:67</code></td>
+<td style="text-align: left;">C</td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">删门（留开关）</td>
+<td style="text-align: left;">见 AM-U08</td>
+<td style="text-align: left;"><code>h0_human_review.py:91-127</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">L1</td>
+<td style="text-align: left;"><code>gates/publish_log_schema.py:188</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">改接（校验外部真实输入）</td>
+<td style="text-align: left;"><code>publish_log_wiring.prepare_publish_log:82-110</code>：平台白名单改与 <code>AdapterRegistry</code> 动态比对，放在 <code>resolve_target_platforms()</code> <strong>之前</strong>（现为之后、对自造对象）；<code>content_present</code> 依赖 <code>_read_primary_draft:113</code> 仍可红</td>
+<td style="text-align: left;"><code>publish_log_schema.py:193-205</code>、<code>publish_log_wiring.py:82-113</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">L2</td>
+<td style="text-align: left;"><code>gates/archive_validation.py:159</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">归档完整性是判定器，无异议</td>
+<td style="text-align: left;"><code>archive_validation.py:159</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">L3</td>
+<td style="text-align: left;"><code>gates/platform_integrity.py:223</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">素材齐备是判定器；但 <code>cli/commands/distribute.py:54-59 _L3_REQUIRED_FORMATS=["md"]</code> 是写死的例外，应移入配置文件</td>
+<td style="text-align: left;"><code>platform_integrity.py:223</code>、<code>cli/commands/distribute.py:54-59</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">L4</td>
+<td style="text-align: left;"><code>gates/translation_quality.py:225</code></td>
+<td style="text-align: left;">A/B</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">留（待与 OL 门对齐）</td>
+<td style="text-align: left;">判定器成立；B 部分（重译）未在本仓证实，见 §八</td>
+<td style="text-align: left;"><code>translation_quality.py:225</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★P1-P4</td>
+<td style="text-align: left;"><code>sub_pipelines/p1_wechat.py:412</code> / <code>p2_twitter.py:397</code> / <code>p3_newsletter.py:274</code> / <code>p4_bilibili.py:100</code></td>
+<td style="text-align: left;">D+C</td>
+<td style="text-align: left;">D+C</td>
+<td style="text-align: left;">移 skill + 保留流程骨架</td>
+<td style="text-align: left;">3 步 prompt（<code>p1_wechat.py:106, 180, 272</code>）→ <code>docs/skills/distribution-workflow.md</code>；<code>repurpose</code> 骨架留在 <code>gate_plan.py:127-136</code></td>
+<td style="text-align: left;"><code>p1_wechat.py:1-22, 106-300</code>、<code>gate_plan.py:127-136</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★D1-D7</td>
+<td style="text-align: left;"><code>distribution/d{1..7}.py</code></td>
+<td style="text-align: left;">D</td>
+<td style="text-align: left;">D（文风）/A（硬约束）</td>
+<td style="text-align: left;">移 skill</td>
+<td style="text-align: left;">见 AM-U03</td>
+<td style="text-align: left;"><code>d1_wechat.py:37-74</code>、<code>d4_xiaohongshu.py:50-94</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★V0</td>
+<td style="text-align: left;"><code>gates/lint.py:96</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">外部工具结论的判定器</td>
+<td style="text-align: left;"><code>lint.py:96</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">V1</td>
+<td style="text-align: left;"><code>gates/vision_qa.py:298</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意，效力未测）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">需视觉模型，见 §八</td>
+<td style="text-align: left;"><code>vision_qa.py:298</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★V2</td>
+<td style="text-align: left;"><code>gates/pre_send_whisper.py:134</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">并入 V7</td>
+<td style="text-align: left;">删 <code>pre_send_whisper.py</code>；<code>gate_plan.py</code> 内 <code>"V2"</code> → <code>"V7"</code></td>
+<td style="text-align: left;"><code>pre_send_whisper.py:30-92</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">V3</td>
+<td style="text-align: left;"><code>gates/content_semantic.py:304</code></td>
+<td style="text-align: left;">A?/B</td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">留（R4 保留 <code>?</code>）</td>
+<td style="text-align: left;">LLM 判主张有据，是 A 类标准形态；<code>?</code> 因未做已知错误样本对照</td>
+<td style="text-align: left;"><code>content_semantic.py:304</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">V4</td>
+<td style="text-align: left;"><code>gates/tts_brand_asset.py:121</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">音色一致性是判定器</td>
+<td style="text-align: left;"><code>tts_brand_asset.py:121</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★V5</td>
+<td style="text-align: left;"><code>gates/mp3_vs_srt.py:690</code></td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">留（<strong>不并入</strong> V7）</td>
+<td style="text-align: left;">8 项时序检查独有</td>
+<td style="text-align: left;"><code>mp3_vs_srt.py:336-670</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">V6</td>
+<td style="text-align: left;"><code>gates/subtitle_render.py:119</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A（同意）</td>
+<td style="text-align: left;">留</td>
+<td style="text-align: left;">像素校验是判定器</td>
+<td style="text-align: left;"><code>subtitle_render.py:119</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">★V7</td>
+<td style="text-align: left;"><code>gates/six_step_hard.py:181</code></td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">留（承接 V2）</td>
+<td style="text-align: left;">6 项文件完整性</td>
+<td style="text-align: left;"><code>six_step_hard.py:46-130</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">pre-gate</td>
+<td style="text-align: left;"><code>gates/topic_selection.py:339</code></td>
+<td style="text-align: left;">A?</td>
+<td style="text-align: left;">A</td>
+<td style="text-align: left;">留（去掉 <code>?</code>）</td>
+<td style="text-align: left;">LLM 品类判定 A + 正则 advisory 降级</td>
+<td style="text-align: left;"><code>topic_selection.py:12-24, 227-330</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_5">八、「我评不了的部分」（需要真实数据/凭据才能定）<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">#</th>
+<th style="text-align: left;">项</th>
+<th style="text-align: left;">缺什么</th>
+<th style="text-align: left;">现状证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">G2 真实救回率 / Level 2 实际救回率</td>
+<td style="text-align: left;">生产运行日志（门红次数、救回次数）</td>
+<td style="text-align: left;">仓内只有测试与本机 <code>validation-runs/</code>；清单 <code>AM-U02:50</code>、<code>AM-U05:81</code> 的 falsifier 至今未被数据满足</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">D1-D7 的真实平台硬约束</td>
+<td style="text-align: left;">各平台 API 文档，或一次真实发布失败</td>
+<td style="text-align: left;">代码里只能读到 prompt 文本，<strong>代码不校验</strong>；本报告只能给"硬约束≈0 行"这个代码事实</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">V1 视觉 QA 是否会红</td>
+<td style="text-align: left;">视觉模型</td>
+<td style="text-align: left;">本机 <code>doctor</code>：<code>vision_slot ✗</code>、ComfyUI <code>Connection refused</code>；本次未跑</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">G0 plausibility 真阳性率</td>
+<td style="text-align: left;">可用 LLM</td>
+<td style="text-align: left;"><code>.env</code> LLM key 返回 <strong>HTTP 401</strong>（<code>doctor</code> <code>llm_api ✗</code>）；未用 fake 冒充</td>
+</tr>
+<tr>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;"><code>cron/</code> 与 Hermes cron 重叠度</td>
+<td style="text-align: left;">Hermes 侧 cron 定义</td>
+<td style="text-align: left;"><code>AM-T05:163</code> 称"可由 hermes cron 替代"，本仓与本机都无该定义</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">165 vs 170 场景数差异</td>
+<td style="text-align: left;">清单生成时的 commit 与场景清单</td>
+<td style="text-align: left;">清单写 165，审查树 <code>check-doc-consistency</code> 口径 170</td>
+</tr>
+<tr>
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">AM-U01 "上千条路径"</td>
+<td style="text-align: left;">真实调用的参数组合分布</td>
+<td style="text-align: left;">本机只有测试，无法统计 &gt;1% 组合</td>
+</tr>
+<tr>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">G5 在真实发布路径上是否真的会红</td>
+<td style="text-align: left;">一次真实 <code>publish_wechat</code> 运行的草稿与 tags 数据</td>
+<td style="text-align: left;"><strong>v2 新增</strong>。已证：<code>tag_integrity</code> 对嵌套错序放行（2 个样本）、<code>no_markdown</code> 对行首 <code>#</code> 判红（4/5 样本）、tags 为空时恒红（1 个样本）。<strong>未证</strong>：真实产品的 <code>drafts/*.md</code> 经 <code>_md_to_html</code> 转换后是否会出现行首 <code>#</code> 或嵌套错序——需要真实发布项目的 <code>01_content/drafts/</code> 产物。本次无该数据，故只在合成样本上断言</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_6">九、附：分母诚实声明<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>v2 增量</strong>：本版补跑定点命令 <strong>8 条</strong>（§0.1 列出 5 条 shell + 1 次 Python 注入 5 组样本），未重跑 8 项★。被更正主张 <strong>2 / 2</strong> 已带命令读数；撤回无读数主张 <strong>1</strong> 条（v1"7/8 合成样本"）。处置落点表改动 <strong>2 / 30</strong> 行（G5、L1），其余 <strong>28 / 30</strong> 未动。</p>
+</blockquote>
+<ul>
+<li><strong>门生效判断</strong>：33 / 33 道门逐一读过代码（未只看清单 §2 表）。其中 2 / 33（L1、G5）判为"判定器存在但红得不可靠"，1 / 33（H0）恒 <code>passed=True</code>，其余 30 / 33 同意清单的主分类。</li>
+<li><strong>分类异议</strong>：7 条 / 33 个门与单元，全部带 <code>file:line</code>。明确写"同意"的有 G3、L2、V0、V4（4 条），其余为部分同意或改判。</li>
+<li><strong>模板 8 项</strong>：8 / 8 已执行，<strong>0 个 ❌</strong>，无 ★ 跳过。</li>
+<li><strong>所有指标同时给出分子与分母</strong>，未出现"只说 100% 不说 N/M"的表述。</li>
+<li><strong>未改动被审查代码与清单</strong>：v1 与 v2 均为唯一新增文件。复算前建的符号链接位于仓外 <code>/mnt/d/Hermes-Workspace/01-Projects/AutoMedia-repo</code>，不进入任何仓库工作树；仓内 <code>git status</code> 无新增未跟踪文件，HEAD 仍为 <code>d6067977</code>。</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/1StepMore/AutoMedia" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "toc.integrate", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
