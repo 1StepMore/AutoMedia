@@ -344,6 +344,14 @@ def _hermetic_user_home(
     # Path.home() must follow the expanduser seam (not a hard-coded value):
     # tests patch either one, and both have to agree on the fake home.
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path(os.path.expanduser("~"))))
+    # The ``.env`` overlay is parsed once and cached process-wide, so whichever
+    # test first touches it decides the LLM model every later test sees. A dev
+    # machine has ~/.automedia/.env with real provider keys and a local model,
+    # which is why assertions about the shipped defaults read that machine's
+    # config instead of the code (issue #780). Reset it inside the fake home.
+    from automedia.core.env_overlay import reset_dotenv_overlay_cache
+
+    reset_dotenv_overlay_cache()
     saved_tools_dir = os.environ.get("AUTOMEDIA_TOOLS_DIR")
     os.environ["AUTOMEDIA_TOOLS_DIR"] = str(tmp_path / "tools")
     try:
