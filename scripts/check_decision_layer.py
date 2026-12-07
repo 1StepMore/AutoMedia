@@ -123,7 +123,8 @@ def resolve(rel: str, context: Path | None) -> tuple[Path | None, str]:
     if len(matches) == 1:
         return matches[0], ""
     if len(matches) > 1:
-        return None, f"ambiguous ({len(matches)} files named {rel}): {', '.join(str(m.relative_to(REPO_ROOT)) for m in matches[:3])}"
+        shown = ", ".join(str(m.relative_to(REPO_ROOT)) for m in matches[:3])
+        return None, f"ambiguous ({len(matches)} files named {rel}): {shown}"
     return None, ""
 
 
