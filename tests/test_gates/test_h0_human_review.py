@@ -173,12 +173,12 @@ class TestPipelineProgressHITL:
         timer.cancel()
         assert result is True
 
-    def test_wait_for_hitl_timeout_auto_passes(self) -> None:
-        """Timeout in wait_for_hitl should auto-approve."""
+    def test_wait_for_hitl_timeout_defaults_to_reject(self) -> None:
+        """An unconfigured timeout must fail closed, not auto-approve."""
         progress = PipelineProgress(project_id="test-proj")
-        # Use a tiny timeout — should expire and auto-pass
+        # Use a tiny timeout — the default policy applies
         result = progress.wait_for_hitl(project_dir="", timeout=0.01)
-        assert result is True
+        assert result is False
 
     def test_hitl_waiters_registration(self) -> None:
         """_hitl_waiters should allow register/signal/unregister."""

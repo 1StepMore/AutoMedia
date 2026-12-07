@@ -56,6 +56,13 @@ def test_wait_for_hitl_default_is_the_canonical_budget_as_float() -> None:
     assert isinstance(default, float)
 
 
+def test_wait_for_hitl_default_timeout_policy_is_reject() -> None:
+    """The default policy fails closed, matching the H0 gate and config."""
+    default = inspect.signature(PipelineProgress.wait_for_hitl).parameters["on_timeout"].default
+    assert default == "reject"
+    assert h0_human_review._DEFAULT_HITL_ON_TIMEOUT == "reject"
+
+
 def test_gate_engine_fallback_forwards_the_canonical_budget() -> None:
     """When a gate omits ``timeout_s`` the engine must use the owner's value."""
 
@@ -73,7 +80,7 @@ def test_gate_engine_fallback_forwards_the_canonical_budget() -> None:
             self,
             project_dir: str = "",
             timeout: float = 0.0,
-            on_timeout: str = "approve",
+            on_timeout: str = "reject",
         ) -> bool:
             recorded["timeout"] = timeout
             return True
