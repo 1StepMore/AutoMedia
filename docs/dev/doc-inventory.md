@@ -52,6 +52,9 @@
 | docs/dev/plans/NIGHTLY.md | 33440 | file |
 | docs/dev/plans/infrastructure-remediation-plan-20261030.md | 15934 | file |
 | docs/dev/production-capability-matrix.md | 3782 | file |
+| docs/dev/production-capability-report.md | 13210 | file |
+| docs/dev/production-capability-review-v1.md | 39453 | file |
+| docs/dev/production-capability-review-v2.md | 47241 | file |
 | docs/dev/project-analysis-20261029.md | 29923 | file |
 | docs/dev/project-evaluation-2026-09-06.md | 3219 | file |
 | docs/dev/project-health-assessment-20260917.md | 17689 | file |
