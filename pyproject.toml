@@ -94,6 +94,14 @@ dev = [
     "hypothesis>=6.156.5",
     "interrogate>=1.7",
     "pytest-timeout>=2.3",
+    # Declared only for the test suite, not for runtime: tests import
+    # playwright (test_adapters/test_xiaohongshu_browser.py) and psycopg2
+    # (test_asset_library/test_migrate.py) with in-test guards when absent,
+    # so the declaration makes real deps visible without moving them into
+    # `dependencies` (#785). psycopg2-binary ships prebuilt wheels; the plain
+    # psycopg2 source package needs pg_config/libpq and fails on clean envs.
+    "playwright>=1.40",
+    "psycopg2-binary>=2.9",
 ]
 
 [project.entry-points.console_scripts]
