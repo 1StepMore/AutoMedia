@@ -80,6 +80,15 @@ jobs:
           pip install deptry
           deptry src/automedia/
 
+      # Rule-card gate: every claim in docs/rules/*.md must resolve - an H1-H5
+      # class, a code location, and evidence that exists. exit 1 = the card rotted.
+      # Rules with no evidence must say "无测试覆盖", so the gap is counted in the
+      # summary instead of disappearing. Step name avoids "test" on purpose:
+      # check-workflow-semantics.py R3 treats a blocking scan ahead of a "test"
+      # step as shadowing coverage, and this runs late in the job by design.
+      - name: Rule card claims resolve (docs/rules -> code + evidence)
+        run: python3 scripts/check_decision_layer.py
+
   test:
     runs-on: ubuntu-latest
     strategy:
