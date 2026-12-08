@@ -144,19 +144,19 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 - **条款**：`_split_thread` 必须保证每个 chunk ≤ `TWEET_MAX_CHARS`（280）。
 - **为什么**：错放过去会在发布器侧产生超长推文，绕过 D2 的检查。
 - **代码位置**：`src/automedia/adapters/platforms/twitter_publisher.py:94`
-- **证据**：无测试覆盖
+- **证据**：`tests/test_platform_char_limits.py::test_split_thread_each_chunk_within_limit`、`::test_split_thread_single_short_text_returned_as_is`、`::test_split_thread_boundary_exactly_at_limit`、`::test_split_thread_no_character_explosion`
 
 ### H2-15 小红书标题必须截断到 20 字符
 - **条款**：小红书发布器必须用 `title[:20]` 作为平台标题。
 - **为什么**：错放过去会提交超长标题，平台侧截断点不可控。
 - **代码位置**：`src/automedia/adapters/platforms/xiaohongshu_publisher.py:137`
-- **证据**：无测试覆盖
+- **证据**：`tests/test_platform_char_limits.py::test_xiaohongshu_title_slice_is_20_chars`、`::test_xiaohongshu_title_slice_semantics`
 
 ### H2-16 Instagram 文案上限为 2200 字符
 - **条款**：Instagram 发布器必须把 caption 限制在 `IG_CAPTION_MAX_CHARS`（2200）。
 - **为什么**：错放过去会被 Graph API 拒绝，整条发布失败。
 - **代码位置**：`src/automedia/adapters/platforms/instagram_publisher.py:61`
-- **证据**：无测试覆盖
+- **证据**：`tests/test_platform_char_limits.py::test_instagram_caption_within_limit`、`::test_instagram_caption_title_longer_than_limit`、`::test_instagram_caption_empty_body_still_clamped`
 
 ---
 
