@@ -130,13 +130,11 @@ def _read_caption(artifact_dir: str, project: dict[str, Any]) -> str:
                 if txt_files:
                     body = txt_files[0].read_text(encoding="utf-8")
 
-    caption = title
+    caption = title[:IG_CAPTION_MAX_CHARS]
     if body:
         remaining = IG_CAPTION_MAX_CHARS - len(title) - 2
         if remaining > 0:
             caption = f"{title}\n\n{body[:remaining]}"
-        else:
-            caption = title[:IG_CAPTION_MAX_CHARS]
 
     return caption
 
