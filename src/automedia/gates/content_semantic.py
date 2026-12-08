@@ -70,9 +70,7 @@ _MIN_CLAIMS: int = 3
 _V3_JUDGE_PROMPT: str = "v3_semantic_judge"
 
 #: Reason recorded when the LLM judge cannot produce a usable verdict.
-_JUDGE_UNAVAILABLE_REASON: str = (
-    "V3 requires an LLM semantic judge; none available — not judged"
-)
+_JUDGE_UNAVAILABLE_REASON: str = "V3 requires an LLM semantic judge; none available — not judged"
 
 _EXPECTED_MAP: dict[str, str] = {
     # Legacy mock-path checks.

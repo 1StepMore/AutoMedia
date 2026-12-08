@@ -800,3 +800,22 @@ class TestPlausibilityScope:
 
         assert result["passed"] is False
         assert result["checks"][0]["passed"] is False
+
+
+# =========================================================================
+# Hollow-gate observability (#760)
+# =========================================================================
+
+
+def test_g0_skipped_is_not_verified() -> None:
+    """无 source 时 G0 未核验，必须自报 verified=False。"""
+    # source_data={} is falsy → the gate takes the no-source branch without
+    # depending on an LLM call (enable_llm=False makes it deterministic).
+    ctx = _make_context(
+        content="some text",
+        source_data={},
+        config={"enable_llm": False},
+    )
+    r = G0FactCheck().execute(ctx)
+    assert r["status"] == "skipped"
+    assert r["verified"] is False

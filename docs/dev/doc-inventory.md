@@ -101,7 +101,7 @@
 | docs/glossary.md | 13315 | file |
 | docs/index.md | 6871 | file |
 | docs/rules | — | dir |
-| docs/rules/publish-contract.md | 18655 | file |
+| docs/rules/publish-contract.md | 18736 | file |
 | docs/skills | — | dir |
 | docs/skills/batch-workflow.md | 5480 | file |
 | docs/skills/brand-strategy.md | 3228 | file |

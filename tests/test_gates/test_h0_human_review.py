@@ -260,3 +260,35 @@ class TestH0FailureMode:
         assert "common_causes" in entry
         assert "fixes" in entry
         assert "docstring_ref" in entry
+
+
+# =========================================================================
+# Hollow-gate observability (#760)
+# =========================================================================
+
+
+def test_h0_marks_itself_hollow(monkeypatch):
+    """H0 的判定不构成真实约束，必须自报 _hollow。"""
+    monkeypatch.delenv("H0_STRICT", raising=False)
+    gate = H0HumanReviewGate()
+    r = gate.execute({"skip_review": True})
+    assert r["_hollow"] is True
+    assert r["passed"] is True  # 默认行为不变
+
+
+def test_h0_strict_mode_can_actually_fail(monkeypatch):
+    """H0_STRICT=1 时 awaiting_hitl 必须能红。"""
+    monkeypatch.setenv("H0_STRICT", "1")
+    gate = H0HumanReviewGate()
+    r = gate.execute({})
+    assert r["status"] == "awaiting_hitl"
+    assert r["passed"] is False
+
+
+def test_h0_default_mode_still_passes(monkeypatch):
+    """默认（无 H0_STRICT）时 awaiting_hitl 仍 passed=True —— 向后兼容。"""
+    monkeypatch.delenv("H0_STRICT", raising=False)
+    gate = H0HumanReviewGate()
+    r = gate.execute({})
+    assert r["status"] == "awaiting_hitl"
+    assert r["passed"] is True

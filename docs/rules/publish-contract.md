@@ -261,7 +261,7 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 | 项 | 处置 | 原因 / 代码依据 |
 |:--|:--|:--|
 | 按美元金额的 LLM 成本硬上限 | 明确不做 | 仓库只有墙钟预算与次数预算（H5-1/H5-2/H5-3），没有 `max_cost` / `cost_cap` 一类配置 |
-| 无 `source_data` 时的事实核验 | 明确不做 | G0 返回 `skipped` + `passed=True`，表示“未核验”，不产生事实通过的证据（`src/automedia/gates/fact_check.py:1121`） |
+| 无 `source_data` 时的事实核验 | 明确不做 | G0 返回 `skipped` + `passed=True`，表示“未核验”，不产生事实通过的证据；返回 `verified: false`，下游可据此区分「通过」与「未核验」（`src/automedia/gates/fact_check.py:1121`） |
 | 标题措辞、口吻、文章结构的好坏 | 不列为发布硬闸 | 由 G1/G2/G6 这类 `retry` rubric 评分，属于 agent/人的创作判断 |
 | 选题价值、受众匹配、发布时间 | 不列为发布硬闸 | 代码只做禁区分类（H4-7）与去重（H3-1），其余归 agent/owner |
 | 平台侧最终审核与限流结果 | 不在本仓裁决 | 发布器只做错误分类与有限重试，平台是否通过不在代码控制内（`src/automedia/adapters/publish_engine.py:57`） |
