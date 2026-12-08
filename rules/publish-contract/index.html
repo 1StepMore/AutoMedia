@@ -2402,7 +2402,7 @@
 <tr>
 <td style="text-align: left;">无 <code>source_data</code> 时的事实核验</td>
 <td style="text-align: left;">明确不做</td>
-<td style="text-align: left;">G0 返回 <code>skipped</code> + <code>passed=True</code>，表示“未核验”，不产生事实通过的证据（<code>src/automedia/gates/fact_check.py:1121</code>）</td>
+<td style="text-align: left;">G0 返回 <code>skipped</code> + <code>passed=True</code>，表示“未核验”，不产生事实通过的证据；返回 <code>verified: false</code>，下游可据此区分「通过」与「未核验」（<code>src/automedia/gates/fact_check.py:1121</code>）</td>
 </tr>
 <tr>
 <td style="text-align: left;">标题措辞、口吻、文章结构的好坏</td>
