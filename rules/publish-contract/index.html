@@ -2263,21 +2263,21 @@
 <li><strong>条款</strong>：<code>_split_thread</code> 必须保证每个 chunk ≤ <code>TWEET_MAX_CHARS</code>（280）。</li>
 <li><strong>为什么</strong>：错放过去会在发布器侧产生超长推文，绕过 D2 的检查。</li>
 <li><strong>代码位置</strong>：<code>src/automedia/adapters/platforms/twitter_publisher.py:94</code></li>
-<li><strong>证据</strong>：无测试覆盖</li>
+<li><strong>证据</strong>：<code>tests/test_platform_char_limits.py::test_split_thread_each_chunk_within_limit</code>、<code>::test_split_thread_single_short_text_returned_as_is</code>、<code>::test_split_thread_boundary_exactly_at_limit</code>、<code>::test_split_thread_no_character_explosion</code></li>
 </ul>
 <h3 id="h2-15-20">H2-15 小红书标题必须截断到 20 字符<a class="headerlink" href="#h2-15-20" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>条款</strong>：小红书发布器必须用 <code>title[:20]</code> 作为平台标题。</li>
 <li><strong>为什么</strong>：错放过去会提交超长标题，平台侧截断点不可控。</li>
 <li><strong>代码位置</strong>：<code>src/automedia/adapters/platforms/xiaohongshu_publisher.py:137</code></li>
-<li><strong>证据</strong>：无测试覆盖</li>
+<li><strong>证据</strong>：<code>tests/test_platform_char_limits.py::test_xiaohongshu_title_slice_is_20_chars</code>、<code>::test_xiaohongshu_title_slice_semantics</code></li>
 </ul>
 <h3 id="h2-16-instagram-2200">H2-16 Instagram 文案上限为 2200 字符<a class="headerlink" href="#h2-16-instagram-2200" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>条款</strong>：Instagram 发布器必须把 caption 限制在 <code>IG_CAPTION_MAX_CHARS</code>（2200）。</li>
 <li><strong>为什么</strong>：错放过去会被 Graph API 拒绝，整条发布失败。</li>
 <li><strong>代码位置</strong>：<code>src/automedia/adapters/platforms/instagram_publisher.py:61</code></li>
-<li><strong>证据</strong>：无测试覆盖</li>
+<li><strong>证据</strong>：<code>tests/test_platform_char_limits.py::test_instagram_caption_within_limit</code>、<code>::test_instagram_caption_title_longer_than_limit</code>、<code>::test_instagram_caption_empty_body_still_clamped</code></li>
 </ul>
 <hr />
 <h2 id="h3">H3 幂等去重（重复执行不能产生第二份副作用）<a class="headerlink" href="#h3" title="Permanent link">&para;</a></h2>
