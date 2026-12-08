@@ -85,7 +85,7 @@ def test_split_thread_no_character_explosion() -> None:
 
 def test_instagram_caption_within_limit(tmp_path: Path) -> None:
     """H2-16: body 很长时，最终 caption 仍不得超过 2200 字符。"""
-    drafts = tmp_path / "drafts"   # _read_caption 读的是 base/drafts，不是 01_content/drafts
+    drafts = tmp_path / "drafts"  # _read_caption 读的是 base/drafts，不是 01_content/drafts
     drafts.mkdir(parents=True)
     title = "标题" * 10
     (drafts / "a.md").write_text("正" * 5000, encoding="utf-8")
