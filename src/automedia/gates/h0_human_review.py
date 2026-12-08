@@ -33,6 +33,7 @@ default policy, the pipeline should not continue to publish.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from structlog import get_logger
@@ -93,6 +94,7 @@ class H0HumanReviewGate(BaseGate):
                 "passed": True,
                 "gate": "H0",
                 "status": "skipped",
+                "_hollow": True,
             }
 
         # Collect any escalated gates from auto-recovery
@@ -116,12 +118,19 @@ class H0HumanReviewGate(BaseGate):
             )
             on_timeout = _DEFAULT_HITL_ON_TIMEOUT
 
+        # ``passed=True`` below is a hollow verdict: H0 itself never fails here,
+        # the pause is resolved by the engine/HITL layer.  Opt into a real gate
+        # verdict with H0_STRICT=1 so ``failure_mode`` governs the pause.
+        _strict = str(os.environ.get("H0_STRICT", "0")).strip().lower() in ("1", "true", "yes")
+
         # Pause for human review
         return {
-            "passed": True,
+            "passed": not _strict,
             "gate": "H0",
             "status": "awaiting_hitl",
             "escalated_gates": escalated,
             "timeout_s": timeout_s,
             "on_timeout": on_timeout,
+            "_hollow": True,
+            "_strict": _strict,
         }

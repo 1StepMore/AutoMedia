@@ -564,9 +564,7 @@ _RANKING_RE = re.compile(
 # modifiers they are not verifiable assertions.  They are advisory even without
 # an explicit anchor (「播客音频，轻松打造品牌影响力」); a quantified promise
 # containing them (「轻松提升 300%」) is still a verifiable assertion and fails.
-_SOFT_RHETORICAL_TOKENS: frozenset[str] = frozenset(
-    {"轻松", "轻松搞定", "爆款", "达人", "精准"}
-)
+_SOFT_RHETORICAL_TOKENS: frozenset[str] = frozenset({"轻松", "轻松搞定", "爆款", "达人", "精准"})
 
 # Causal / rhetorical strength: the ordinary skeleton of marketing copy.
 # Flagged by the judge it is downgraded to advisory, never a failure.
@@ -596,11 +594,7 @@ def _has_numeric_anchor(text: str) -> bool:
 
 def _claim_has_evidence_anchor(text: str) -> bool:
     """Token hit + same-paragraph evidence anchor → advisory (#626 A)."""
-    return (
-        _has_source_anchor(text)
-        or _has_conditional_anchor(text)
-        or _has_numeric_anchor(text)
-    )
+    return _has_source_anchor(text) or _has_conditional_anchor(text) or _has_numeric_anchor(text)
 
 
 def _is_verifiable_assertion(text: str) -> bool:
@@ -812,9 +806,7 @@ def _run_plausibility_check(
                     f"outcome-promise token 「{hit.token}」 in {hit.area} has an "
                     f"evidence anchor — advisory only: 「{hit.text}」"
                 )
-            elif _is_rhetorical_strength(hit.text) and not _is_verifiable_assertion(
-                hit.text
-            ):
+            elif _is_rhetorical_strength(hit.text) and not _is_verifiable_assertion(hit.text):
                 # A token used as ordinary marketing rhetoric (「轻松打造品牌
                 # 影响力」) is not a verifiable assertion — advisory only, even
                 # without an explicit anchor (#626 D).  A guarantee/absolute
@@ -895,6 +887,10 @@ def _run_plausibility_check(
         )
         if advisories:
             gate_result["advisories"] = list(advisories)
+        # The LLM plausibility path DOES verify (against general knowledge),
+        # so downstream can distinguish it from the "no source, skipped" path
+        # which reports verified=False.
+        gate_result["verified"] = True
         if gate_result.get("passed") is False:
             _enrich_failing_checks_with_issue_details([check], result.structured_issues)
             gate_result["error"] = _build_failure_reason([check])
@@ -1135,6 +1131,7 @@ class G0FactCheck(BaseGate):
                 "passed": True,
                 "gate": "G0",
                 "status": "skipped",
+                "verified": False,
                 "reason": "No source material provided — factual verification skipped",
             }
 
@@ -1164,6 +1161,7 @@ class G0FactCheck(BaseGate):
                         sum(1 for c in checks if c["passed"]) / len(checks) if checks else 0.0,
                         4,
                     ),
+                    verified=True,
                 ),
                 gate_context,
                 rewrite_allowed=False,
@@ -1222,6 +1220,7 @@ class G0FactCheck(BaseGate):
                     expected_map=_EXPECTED_MAP,
                     confidence=confidence,
                     method=method,
+                    verified=True,
                 ),
                 gate_context,
                 rewrite_allowed=enable_llm,
@@ -1239,6 +1238,7 @@ class G0FactCheck(BaseGate):
                     4,
                 ),
                 method="deterministic",
+                verified=True,
             ),
             gate_context,
             rewrite_allowed=False,
