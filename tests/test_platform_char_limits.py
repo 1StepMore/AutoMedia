@@ -136,7 +136,9 @@ def test_instagram_caption_empty_body_still_clamped(tmp_path: Path) -> None:
 
 def test_xiaohongshu_title_slice_is_20_chars() -> None:
     """H2-15: 小红书标题必须切片到 20 字符。"""
-    src = Path(inspect.getsourcefile(twitter_publisher)).parent / "xiaohongshu_publisher.py"
+    mod_file = inspect.getsourcefile(twitter_publisher)
+    assert mod_file is not None, "无法定位 twitter_publisher 源文件"
+    src = Path(mod_file).parent / "xiaohongshu_publisher.py"
     text = src.read_text(encoding="utf-8")
     assert "title[:20]" in text, (
         "H2-15: 未找到 title[:20] —— 标题上限被改动，必须同步条款卡 "
