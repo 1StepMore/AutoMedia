@@ -78,7 +78,7 @@ all = ["automedia-pipeline[openai]", "automedia-pipeline[anthropic]", "automedia
 dev = [
     "automedia-pipeline[openai]",
     "automedia-pipeline[anthropic]",
-    "automedia-pipeline[httpx]",
+    "httpx>=0.28",
     "automedia-pipeline[rich]",
     "automedia-pipeline[mcp]",
     # tests/test_cli/test_ui.py exercises the shipped `automedia ui` surface, so

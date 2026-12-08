@@ -281,6 +281,7 @@ asr-faster = [
 dev = [
     { name = "anthropic" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "hypothesis" },
     { name = "interrogate" },
     { name = "mcp" },
@@ -346,7 +347,6 @@ requires-dist = [
     { name = "anthropic", marker = "extra == 'anthropic'", specifier = ">=0.116.0" },
     { name = "automedia-pipeline", extras = ["anthropic"], marker = "extra == 'all'" },
     { name = "automedia-pipeline", extras = ["anthropic"], marker = "extra == 'dev'" },
-    { name = "automedia-pipeline", extras = ["httpx"], marker = "extra == 'dev'" },
     { name = "automedia-pipeline", extras = ["mcp"], marker = "extra == 'all'" },
     { name = "automedia-pipeline", extras = ["mcp"], marker = "extra == 'dev'" },
     { name = "automedia-pipeline", extras = ["omni"], marker = "extra == 'all'" },
@@ -365,6 +365,7 @@ requires-dist = [
     { name = "faster-whisper", marker = "extra == 'asr-faster'", specifier = ">=1.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.28" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.156.5" },
     { name = "interrogate", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "jinja2", specifier = ">=3.1" },
