@@ -12,11 +12,12 @@ from automedia.exceptions import (
     PipelineError,
 )
 
-# Configure structured logging at import time.
+# Structured logging is configured lazily on first use (see
+# automedia.core.logging) so that importing the package stays cheap.
 try:
-    from automedia.core.logging import configure_structlog
+    from automedia.core.logging import install_lazy_configure
 
-    configure_structlog()
+    install_lazy_configure()
 except ImportError:
     pass
 
