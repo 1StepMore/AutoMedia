@@ -383,7 +383,7 @@ itself fails** — the case past "no key configured":
 |:--|:--|:--|
 | HTTP `401` / `invalid api key` | key present but rejected | replace the key; this is not retried |
 | HTTP `429` / `rate limit` | provider throttling | wait ~60 s and re-run, or switch to another model |
-| connection error / timeout | `base_url` unreachable | check the endpoint; `127.0.0.1` means a local proxy that must be running |
+| connection error / timeout | endpoint unreachable | check `AUTOMEDIA_LLM_BASE_URL`; `127.0.0.1` means a local proxy that must be running |
 
 Reasoning models often need more than the default per-call timeout: raise it
 with `AUTOMEDIA_LLM_TIMEOUT=300` (seconds). A cold reasoning model can spend
