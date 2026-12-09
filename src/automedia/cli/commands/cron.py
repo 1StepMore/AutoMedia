@@ -61,8 +61,9 @@ def cron_run(
         return
 
     if job_name is None:
-        output_error(f"Provide a job name or --due. Known jobs: {list(_KNOWN_JOBS)}")
-        return
+        # Missing required argument is a usage error, not an environment
+        # failure (same verdict as AutoInfo#1051): exit 2.
+        output_error(f"Provide a job name or --due. Known jobs: {list(_KNOWN_JOBS)}", code=2)
 
     if job_name not in _KNOWN_JOBS:
         output_error(f"Unknown job {job_name!r}. Known jobs: {list(_KNOWN_JOBS)}")
