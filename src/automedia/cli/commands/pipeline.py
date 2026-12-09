@@ -203,7 +203,9 @@ def _resolve_modes(mode: str | None, render_all: bool) -> list[str]:
             "Specify --mode <name> or --all. Valid modes: " + ", ".join(_MODE_MAP),
             err=True,
         )
-        raise typer.Exit(code=1)
+        # Missing required argument is a usage error, not an environment
+        # failure (same verdict as AutoInfo#1051): exit 2.
+        raise typer.Exit(code=2)
     try:
         _compose_gate_list(mode)
     except ValueError as exc:
