@@ -147,6 +147,13 @@ A devcontainer configuration is also available at `.devcontainer/devcontainer.js
 > [Restricted Hardware & Remote Engines](docs/user/hardware-and-remote-engines.md)
 > for per-tier minimums, degradation switches, and remote-engine setup.
 
+> **WSL: publishing through a browser does not work from the Linux side.**
+> Playwright/Chrome installed in WSL is a Linux binary; Windows-bundled
+> Chromium reports `Exec format error` when launched from WSL. Content
+> production (text, images, subtitles, video) runs fine inside WSL — run the
+> publish step (`automedia distribute` / platform adapters) from Windows, or
+> install a Linux Chromium with `playwright install chromium` inside WSL.
+
 #### Python 3.11+
 
 AutoMedia requires Python 3.11 or newer.
@@ -158,6 +165,14 @@ AutoMedia requires Python 3.11 or newer.
 | Windows | `winget install Python.Python.3.11` or download from [python.org](https://www.python.org/downloads/) |
 
 Verify: `python3 --version` (or `python --version` on Windows)
+
+> **`uv sync --locked` is narrower: Linux + Python 3.13 / 3.14 only.** The lock
+> covers exactly the environment the nightly jobs use (`pyproject.toml`
+> `[tool.uv] environments`); a newer interpreter (e.g. 3.15) fails with an
+> unsatisfiable fork, and macOS/Windows are outside the lock. `pip install`
+> of the base package still works on 3.11/3.12 and on every platform — only
+> the uv-locked path is scoped. Create the venv with an explicit interpreter:
+> `uv venv --python 3.13 && uv sync --locked`.
 
 #### FFmpeg
 
@@ -348,6 +363,34 @@ automedia run --topic "Your Topic Here" --brand my-brand
 # Text-only mode (skip video generation)
 automedia run --topic "..." --brand my-brand --mode text_only
 ```
+
+### Point it at any OpenAI-compatible model
+
+The LLM slot is configured by environment variables (they map to
+`llm.text_generation.*`; a `model_config.yaml` entry works too):
+
+```bash
+export AUTOMEDIA_LLM_PROVIDER=openai
+export AUTOMEDIA_LLM_MODEL=<model-id>
+export AUTOMEDIA_LLM_BASE_URL=http://127.0.0.1:8787/v1   # any OpenAI-compatible endpoint
+export AUTOMEDIA_LLM_API_KEY=<key-for-that-endpoint>
+```
+
+`automedia doctor` reports whether a real model is reachable. **When the call
+itself fails** — the case past "no key configured":
+
+| What you see | Meaning | What to do |
+|:--|:--|:--|
+| HTTP `401` / `invalid api key` | key present but rejected | replace the key; this is not retried |
+| HTTP `429` / `rate limit` | provider throttling | wait ~60 s and re-run, or switch to another model |
+| connection error / timeout | endpoint unreachable | check `AUTOMEDIA_LLM_BASE_URL`; `127.0.0.1` means a local proxy that must be running |
+
+Reasoning models often need more than the default per-call timeout: raise it
+with `AUTOMEDIA_LLM_TIMEOUT=300` (seconds). A cold reasoning model can spend
+60–90 s on the first gate before emitting anything.
+
+A failed LLM slot surfaces as an empty/near-empty artifact rather than a crash
+in some modes — always check the produced file, not only the exit code.
 
 ## Agent Quickstart
 
