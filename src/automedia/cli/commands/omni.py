@@ -8,6 +8,7 @@ from pathlib import Path
 
 import typer
 
+from automedia.cli._extras import require_extra
 from automedia.cli.output import OutputMode, get_output_mode, output_error, output_text
 from automedia.core.layout import DRAFTS
 
@@ -36,6 +37,7 @@ def omni_start_all(
     adapter servers.  Each server runs as an independent subprocess with
     stdio transport.
     """
+    require_extra("mcp", cmd="automedia omni start-all")
     from automedia.mcp.parallel import start_parallel_servers
 
     servers = start_parallel_servers(mode=mode)
@@ -95,6 +97,7 @@ def omni_start(
     When ``--mode parallel``, launches all servers in parallel (equivalent
     to ``start-all``).  Other modes launch a single main server.
     """
+    require_extra("mcp", cmd="automedia omni start")
     if mode == "parallel":
         omni_start_all(mode=mode)
         return

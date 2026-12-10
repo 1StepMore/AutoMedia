@@ -12,6 +12,7 @@ from typing import Any
 import typer
 import yaml
 
+from automedia.cli._extras import require_extra
 from automedia.cli.output import OutputMode, get_output_mode, output_error, output_text
 from automedia.core.layout import PUBLISH
 from automedia.core.tool_paths import ToolPathError, find_tool
@@ -551,6 +552,7 @@ def cron_run_pipeline(
     When ``--name`` is provided only that schedule is executed.
     When ``--name`` is empty **all** schedules are executed sequentially.
     """
+    require_extra("mcp", cmd="automedia cron run-pipeline")
     from automedia.cron.runner import run_scheduled_pipeline
     from automedia.mcp.tools import _read_pipeline_schedules
 
