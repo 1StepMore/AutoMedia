@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 
 import typer
 
+from automedia.cli._extras import require_extra
+
 logger = logging.getLogger(__name__)
 
 app = typer.Typer(help="Minimal local web UI (loopback only).")
@@ -249,11 +251,14 @@ def ui(
     port: int = typer.Option(_DEFAULT_PORT, "--port", help="Local port (loopback only)"),
 ) -> None:
     """Serve the minimal local web UI on 127.0.0.1 (no auth — do not expose)."""
+    require_extra("webui", cmd="automedia ui")
+    import uvicorn
+
     try:
-        import uvicorn
-    except ImportError:
-        typer.echo("The [webui] extra is required:\n  pip install '.[webui]'")
-        raise typer.Exit(1) from None
+        web_app = create_app()
+    except RuntimeError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from None
 
     typer.echo(f"Serving AutoMedia UI on http://127.0.0.1:{port} (loopback only)")
-    uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
+    uvicorn.run(web_app, host="127.0.0.1", port=port, log_level="warning")
