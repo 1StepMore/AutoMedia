@@ -553,12 +553,24 @@ _TIME_PROMISE_RE = re.compile(
     r"(?:" + _OUTCOME_WORDS + r"|见效|上手|瘦|减|赚|蜕变)"
 )
 
-# Ranking / comparative: 「行业第一」/「比 X 快 2 倍」/「最好」.
+# Ranking / comparative: 「行业第一」/「比 X 快 2 倍」/「行业最好」.
+# A bare superlative (「在你表现最好的内容里」) is a relative phrase, not a
+# ranking claim; it only counts when the same sentence names a scope
+# (industry / national / market / …).  See #802.
 _RANKING_RE = re.compile(
     r"行业第一|全国第一|全球第一|世界第一|排名第一|第一名|销量第一|"
+    r"品类第一|市场第一|榜单第一|"
+    r"(?:行业|全国|全球|世界|市场|品类|榜单|排名|销量)[^，。；\n]{0,4}"
     r"最(?:好|佳|优|强|快|高|低|便宜)|"
     r"比[^，。；\n]{0,12}(?:快|高|低|强|多|少|好)[^，。；\n]{0,4}\d+\s*(?:%|％|倍)"
 )
+
+# Imperative / advisory wording (「应该」「建议」「务必」…) says what a reader
+# ought to do, not what is true of the world.  With no number attached there is
+# nothing to verify, so it never enters the deterministic fail scope; a
+# quantified suggestion (「建议每天发 3 条」) is still checked.  See #802.
+_ADVICE_MARKER_RE = re.compile(r"应该|建议|推荐|不妨|可以尝试|常见做法|记得|务必|一定要")
+_NUMBER_OR_MAGNITUDE_RE = re.compile(r"\d|[%％倍]")
 
 # Soft rhetorical tokens from the shared ban list: used as ordinary marketing
 # modifiers they are not verifiable assertions.  They are advisory even without
@@ -590,6 +602,11 @@ def _has_conditional_anchor(text: str) -> bool:
 
 def _has_numeric_anchor(text: str) -> bool:
     return bool(_NUMBER_UNIT_RE.search(text))
+
+
+def _is_advice_sentence(text: str) -> bool:
+    """Imperative/advice wording with no number → not a verifiable claim."""
+    return bool(_ADVICE_MARKER_RE.search(text)) and not _NUMBER_OR_MAGNITUDE_RE.search(text)
 
 
 def _claim_has_evidence_anchor(text: str) -> bool:
@@ -628,6 +645,8 @@ def _find_verifiable_assertions(content: str) -> list[str]:
     """
     found: list[str] = []
     for sentence in _iter_sentences(content):
+        if _is_advice_sentence(sentence):
+            continue
         if not _is_verifiable_assertion(sentence):
             continue
         if _has_source_anchor(sentence) or _has_conditional_anchor(sentence):
