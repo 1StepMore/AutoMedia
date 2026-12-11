@@ -13,27 +13,31 @@ a human at the last possible step.
 Source of truth: the adapter docstrings under `src/automedia/adapters/platforms/`.
 Update this table in the same change as an adapter.
 
+**⛔ 归属口径**：无凭据时这 12 格（11 个 Easy + xiaohongshu）长期 ⛔，四分为**凭据缺**，不是能力缺口；
+每个平台那一行的 `Recurrence` 列就是它的复发判据 —— 凭据齐了之后出现该观察，才算能力退步。
+下方 Manual 七行是**设计边界**（平台无自动化入口），不是 ⛔。
+
 ## Easy — API publishing (unattended)
 
-| Platform | API | Credentials | Publish behavior |
-|---|---|---|---|
-| wechat | WeChat official-account API | appid + secret (`WX_APPID`/`WX_APPSECRET`) | draft → publish per automation level |
-| zhihu | Zhihu OAuth API | OAuth token | article publish |
-| youtube | YouTube Data API v3 | OAuth2 | video upload (draft/public) |
-| twitter | X API v2 | API key + secret + tokens | single/thread publish |
-| reddit | Reddit OAuth2 (script app) | client id/secret + account | self-post to a subreddit |
-| tiktok | TikTok Content Posting API | OAuth token | video publish |
-| facebook | Graph API v22.0 | page access token | feed post + photos (~200 calls/h) |
-| instagram | Instagram Graph API | IG business token | container two-step publish (caption ≤2200 chars) |
-| linkedin | LinkedIn API | OAuth token | post/article |
-| medium | Medium API | integration token | markdown draft (draft-first) |
-| wordpress | WP REST API | application password | draft/publish + featured image |
+| Platform | API | Credentials | Publish behavior | Recurrence (⛔ rule) |
+|---|---|---|---|---|
+| wechat | WeChat official-account API | appid + secret (`WX_APPID`/`WX_APPSECRET`) | draft → publish per automation level | `automedia publish --platform wechat` 403/401 ⇒ 凭据缺（预期）；非 401/403 的失败、或返回成功而草稿不存在 ⇒ **复发** |
+| zhihu | Zhihu OAuth API | OAuth token | article publish | 同上，凭据齐后非 401/403 失败 ⇒ **复发** |
+| youtube | YouTube Data API v3 | OAuth2 | video upload (draft/public) | 同上，凭据齐后上传失败 ⇒ **复发** |
+| twitter | X API v2 | API key + secret + tokens | single/thread publish | 同上，凭据齐后发帖失败 ⇒ **复发** |
+| reddit | Reddit OAuth2 (script app) | client id/secret + account | self-post to a subreddit | 同上，凭据齐后被 subreddit 拒 ⇒ **复发** |
+| tiktok | TikTok Content Posting API | OAuth token | video publish | 同上，凭据齐后发布失败 ⇒ **复发** |
+| facebook | Graph API v22.0 | page access token | feed post + photos (~200 calls/h) | 同上，凭据齐后非限流失败 ⇒ **复发** |
+| instagram | Instagram Graph API | IG business token | container two-step publish (caption ≤2200 chars) | 同上，两步之一失败 ⇒ **复发** |
+| linkedin | LinkedIn API | OAuth token | post/article | 同上，凭据齐后发帖失败 ⇒ **复发** |
+| medium | Medium API | integration token | markdown draft (draft-first) | 同上，draft 未生成 ⇒ **复发** |
+| wordpress | WP REST API | application password | draft/publish + featured image | 同上，凭据齐后 REST 失败 ⇒ **复发** |
 
 ## Hard — browser automation (stops before human confirmation)
 
-| Platform | Automation | Credentials | Stop point |
-|---|---|---|---|
-| xiaohongshu | Playwright drives the creator publish page | login session via `automedia account login-capture xiaohongshu` (storage_state, encrypted) | form filled (title/body/images) + screenshot; **publish button never clicked** → `ready_for_confirmation` |
+| Platform | Automation | Credentials | Stop point | Recurrence (⛔ rule) |
+|---|---|---|---|---|
+| xiaohongshu | Playwright drives the creator publish page | login session via `automedia account login-capture xiaohongshu` (storage_state, encrypted) | form filled (title/body/images) + screenshot; **publish button never clicked** → `ready_for_confirmation` | `login-capture` 成功但产物不是 `ready_for_confirmation`（含风险控制页面、未知结构） ⇒ **复发**；登录重定向 ⇒ 凭据过期（预期） |
 
 Enable with `platforms.xiaohongshu.publish_mode: browser` (default
 `manual`). Session expiry and risk-control interstitials return structured
