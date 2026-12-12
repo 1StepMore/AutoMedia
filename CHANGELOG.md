@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.18.3](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.2...automedia-v1.18.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **760:** 让两个空转门可被程序识别（H0 自报 _hollow + G0 自报 verified） ([#792](https://github.com/1StepMore/AutoMedia/issues/792)) ([e207e6d](https://github.com/1StepMore/AutoMedia/commit/e207e6d0a2efd30f433f0dc0fb8e47b051bb1e04))
+* **790:** 截断 Instagram caption 到 2200，body 为空时也生效 ([#791](https://github.com/1StepMore/AutoMedia/issues/791)) ([04431be](https://github.com/1StepMore/AutoMedia/commit/04431be9ecae31b69e129d21b211a63d1444b436))
+* **cli:** 缺参数 rc=1 → rc=2（AutoInfo[#1051](https://github.com/1StepMore/AutoMedia/issues/1051) 同口径） ([#799](https://github.com/1StepMore/AutoMedia/issues/799)) ([3894854](https://github.com/1StepMore/AutoMedia/commit/3894854c9b8489d03a9a5594a6c44b59b3bf971a))
+* **cli:** 缺可选 extra 时给一行安装提示而非 traceback ([#800](https://github.com/1StepMore/AutoMedia/issues/800)) ([#801](https://github.com/1StepMore/AutoMedia/issues/801)) ([131ba33](https://github.com/1StepMore/AutoMedia/commit/131ba33ec6a85a97cb508cd0b0e12a06653273c6))
+* **deps:** declare playwright and psycopg2-binary for the test suite ([#786](https://github.com/1StepMore/AutoMedia/issues/786)) ([b3c292b](https://github.com/1StepMore/AutoMedia/commit/b3c292b9cb69dbc309f9c043eaae432fdbccdf1c))
+* **deps:** pin httpx in the dev extra instead of referencing a missing extra ([#789](https://github.com/1StepMore/AutoMedia/issues/789)) ([44bc299](https://github.com/1StepMore/AutoMedia/commit/44bc29965f43d0511b1b87cb3fc96a2c1aee6bcc))
+* **g5:** make HTML hard checks reliable ([#763](https://github.com/1StepMore/AutoMedia/issues/763)) ([#771](https://github.com/1StepMore/AutoMedia/issues/771)) ([c9cc3ce](https://github.com/1StepMore/AutoMedia/commit/c9cc3ce9955d47e466408109ff443da775719ee3))
+* **gates:** avoid G0 failing on advice sentences and bare superlatives ([#803](https://github.com/1StepMore/AutoMedia/issues/803)) ([e032013](https://github.com/1StepMore/AutoMedia/commit/e0320139470d3dcca33b194a21469ebf1ed896fc))
+* **gates:** G2 deterministic path reports without rewriting ([#762](https://github.com/1StepMore/AutoMedia/issues/762)) ([#770](https://github.com/1StepMore/AutoMedia/issues/770)) ([5665a88](https://github.com/1StepMore/AutoMedia/commit/5665a8812da9a7700450567427a664a9c2529e4f))
+* **gates:** L1 validates on-disk publish_log instead of self-built entries ([#764](https://github.com/1StepMore/AutoMedia/issues/764)) ([#772](https://github.com/1StepMore/AutoMedia/issues/772)) ([c55d05a](https://github.com/1StepMore/AutoMedia/commit/c55d05a12fc8ed2933a3749df7d14bc0e160ec9b))
+* **hitl:** default HITL on_timeout to reject ([#773](https://github.com/1StepMore/AutoMedia/issues/773)) ([5dcd5fd](https://github.com/1StepMore/AutoMedia/commit/5dcd5fd2cdc331e31e51d86660d2ac8c5f2c1d90))
+* **pipelines:** level 2 restarts at failing publish gate + exhausted path fails explicitly ([#761](https://github.com/1StepMore/AutoMedia/issues/761)) ([#768](https://github.com/1StepMore/AutoMedia/issues/768)) ([95fa3ac](https://github.com/1StepMore/AutoMedia/commit/95fa3ac2f13a93396cbd06269e38f8cbe6ab9533))
+
+
+### Performance Improvements
+
+* **logging:** structlog 惰性导入，CLI 启动从 3.49s 降到 0.90s ([#795](https://github.com/1StepMore/AutoMedia/issues/795)) ([874fa5e](https://github.com/1StepMore/AutoMedia/commit/874fa5ece80165881c38c9163a5f8c9fe35ac2e9))
+
+
+### Dependencies
+
+* **deps:** bump filelock 4.2.1 -&gt; 4.5.0 (30 CVEs; nightly pip-audit gate red) ([#804](https://github.com/1StepMore/AutoMedia/issues/804)) ([953b0d9](https://github.com/1StepMore/AutoMedia/commit/953b0d93b33a8fe2bd26036e89639af9cd2a8d36))
+
+
+### Documentation
+
+* **readme:** uv 只锁 3.13/3.14、WSL 发布限制、真模型接入与 401/429 ([#796](https://github.com/1StepMore/AutoMedia/issues/796)) ([1201b46](https://github.com/1StepMore/AutoMedia/commit/1201b463445c6a926ac759ac8023f9f46c27bed3))
+* **rules:** add the publish-contract rule card ([#776](https://github.com/1StepMore/AutoMedia/issues/776)) ([74dcb9a](https://github.com/1StepMore/AutoMedia/commit/74dcb9aa1917d1ebcf039bd7b79e6c5abb3692be))
+
 ## [1.18.2](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.1...automedia-v1.18.2) (2026-12-02)
 
 
