@@ -328,8 +328,14 @@ jobs:
           path: ~/.cache/pip
           key: pip-omni-${{ hashFiles('pyproject.toml') }}
       - name: Install dependencies with [omni] extras
+        # `omni-localizer<0.7.2` is load-bearing: 0.7.2's ol_mcp uses the mcp 2.x
+        # `Server(on_list_tools=..., on_call_tool=...)` signature and declares
+        # `mcp>=2` only inside its own `[mcp]` extra, which `[omni]` does not
+        # select. This env resolves mcp 1.30.0 (AutoMedia's own `mcp<2` extra),
+        # so `import ol_mcp` raises TypeError before any test runs.
+        # Remove this pin when the mcp major version is decided: Omni_Localizer#281.
         run: |
-          pip install -e ".[dev,omni]"
+          pip install -e ".[dev,omni]" "omni-localizer<0.7.2"
       - name: Verify Omni packages are importable
         run: python -c "import opp; import ol_mcp; import orf; print('All Omni packages OK')"
       - name: Run Omni adapter tests
