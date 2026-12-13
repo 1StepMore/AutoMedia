@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
-from typing import ClassVar
+import sys
+from collections.abc import Sequence
+from typing import Any, ClassVar
 
 import click
 import typer
 from typer.core import TyperGroup
+
+try:
+    # typer >= 0.12 vendors click as typer._click; its exceptions are not
+    # subclasses of the externally installed click's, so the handler must
+    # catch the same family the command actually raises.
+    from typer._click import exceptions as _click_exceptions
+except ImportError:  # typer < 0.12 uses the external click
+    from click import exceptions as _click_exceptions  # type: ignore[no-redef]
 from typer.main import (
     get_command as _typer_get_command,
 )
@@ -123,6 +133,62 @@ class LazyTyperGroup(TyperGroup):
         if cmd is not None:
             return cmd
         return None
+
+    def main(
+        self,
+        args: Sequence[str] | None = None,
+        prog_name: str | None = None,
+        complete_var: str | None = None,
+        standalone_mode: bool = True,
+        windows_expand_args: bool = True,
+        **extra: Any,  # noqa: ANN401  # click's main() forwards arbitrary context kwargs
+    ) -> Any:  # noqa: ANN401  # mirrors click's main() return type
+        """Run the CLI, adding a JSON envelope to click's usage errors.
+
+        In ``--json`` mode a parse error (unknown flag, bad value, ...) would
+        otherwise be stderr text only, leaving an agent with no machine-readable
+        answer.  Click's original text is still shown on stderr; the envelope
+        goes to stdout.  Non-JSON invocations are delegated untouched, so
+        their output is byte-identical to before.
+        """
+        # Imported here rather than at module scope on purpose:
+        # `automedia.cli.output` pulls in structlog, and
+        # `tests/test_lazy_logging.py` pins that importing the CLI must NOT
+        # load structlog (lazy-import contract, #473).
+        from automedia.cli.output import (
+            AUTOMEDIA_ERROR,
+            AUTOMEDIA_USAGE_ERROR,
+            output_error_json,
+        )
+
+        raw_args = list(sys.argv[1:] if args is None else args)
+        if not standalone_mode or "--json" not in raw_args:
+            return super().main(
+                args, prog_name, complete_var, standalone_mode, windows_expand_args, **extra
+            )
+        try:
+            rv = super().main(args, prog_name, complete_var, False, windows_expand_args, **extra)
+        except _click_exceptions.UsageError as exc:
+            output_error_json(
+                exc.format_message(),
+                code=getattr(exc, "error_code", None) or AUTOMEDIA_USAGE_ERROR,
+                hint=getattr(exc, "error_hint", None) or "run 'automedia --help' for usage",
+            )
+            exc.show()
+            raise SystemExit(exc.exit_code) from exc
+        except _click_exceptions.ClickException as exc:
+            output_error_json(exc.format_message(), code=AUTOMEDIA_ERROR)
+            exc.show()
+            raise SystemExit(exc.exit_code) from exc
+        except _click_exceptions.Abort as exc:
+            typer.echo("Aborted!", err=True)
+            raise SystemExit(1) from exc
+        # With standalone_mode off click returns ``ctx.exit`` codes instead of
+        # raising, so re-raise them: CliRunner reads SystemExit, not the return
+        # value, as the process exit code.
+        if isinstance(rv, int) and rv != 0:
+            raise SystemExit(rv)
+        return rv
 
     def list_commands(self, ctx: click.Context) -> list[str]:  # type: ignore[override]  # vendored typer click Context
         resolved = set(self.commands.keys())

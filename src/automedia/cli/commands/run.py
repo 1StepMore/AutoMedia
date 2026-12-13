@@ -6,18 +6,48 @@ import shutil
 import sys
 import threading
 from dataclasses import asdict
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import typer
+import yaml
 
-from automedia.cli.output import OutputMode, get_output_mode, output_error, output_text
+from automedia.cli.output import (
+    AUTOMEDIA_CONFIG_MISSING,
+    AUTOMEDIA_CREDENTIALS_MISSING,
+    AUTOMEDIA_UNKNOWN_PLATFORM,
+    OutputMode,
+    get_output_mode,
+    output_error,
+    output_text,
+)
 from automedia.cli.output_format import output_formatted_error, output_pipeline_error
-from automedia.core.logging import bind_correlation_id
 from automedia.core.paths import get_user_config_dir
-from automedia.core.project import Project, find_project_dir
+from automedia.core.platforms import PLATFORMS, platform_names
 from automedia.hitl.constants import HITL_DEFAULT_TIMEOUT_S
-from automedia.pipelines.gate_engine import PipelineProgress, PipelineResult
-from automedia.pipelines.runner import VALID_MODES, run_full_pipeline
+from automedia.pipelines.gate_plan import VALID_MODES
+from automedia.pipelines.gate_types import PipelineProgress
+
+if TYPE_CHECKING:
+    from automedia.pipelines.gate_engine import PipelineResult
+
+
+def run_full_pipeline(*args: Any, **kwargs: Any) -> PipelineResult:  # noqa: ANN401  # transparent lazy forwarder to the real pipeline entry point
+    """Lazy wrapper so importing this module does not pull the full pipeline.
+
+    Kept as a module attribute so tests can patch
+    ``automedia.cli.commands.run.run_full_pipeline``.  The declared return
+    type mirrors the real entry point so ``pipeline_result`` narrows below.
+    """
+    from automedia.pipelines.runner import run_full_pipeline as _real
+
+    return _real(*args, **kwargs)
+
+
+def _bind_correlation_id() -> None:
+    from automedia.core.logging import bind_correlation_id
+
+    bind_correlation_id()
+
 
 _MODEL_CONFIG_PATH = get_user_config_dir() / "model_config.yaml"
 
@@ -135,6 +165,18 @@ def _validate_brand(value: str) -> str:
     return value
 
 
+class UnknownPlatformError(typer.BadParameter):
+    """A bad ``--platform`` value, tagged for the JSON error envelope.
+
+    Click turns this into a normal usage error (exit 2, stderr text); the
+    class attribute is what lets the envelope report
+    ``AUTOMEDIA_UNKNOWN_PLATFORM`` instead of the generic
+    ``AUTOMEDIA_USAGE_ERROR``.
+    """
+
+    error_code = AUTOMEDIA_UNKNOWN_PLATFORM
+
+
 def _validate_mode(value: str) -> str:
     """Reject an unknown pipeline mode before any pipeline work starts.
 
@@ -169,6 +211,103 @@ def _split_platforms(value: str | None) -> list[str] | None:
     return items or None
 
 
+def _validate_platforms(value: str | None) -> str | None:
+    """Reject unknown platform names at parse time.
+
+    This runs as an option callback, so a typo is rejected before the command
+    body (and therefore before any config is loaded) instead of entering the
+    pipeline and running until it times out (#809).  The valid set is the
+    canonical :data:`automedia.core.platforms.PLATFORMS` registry, never a
+    second hard-coded list.
+    """
+    names = _split_platforms(value)
+    if not names:
+        return value
+    unknown = [name for name in names if name not in PLATFORMS]
+    if unknown:
+        raise UnknownPlatformError(
+            f"Unknown platform(s): {', '.join(unknown)}. "
+            f"Valid platforms: {', '.join(platform_names())}",
+            param_hint="'--platform' / '-p'",
+        )
+    return value
+
+
+def _load_model_config() -> dict[str, Any] | None:
+    """Parse the user model config; ``None`` when absent or unreadable."""
+    try:
+        with open(_MODEL_CONFIG_PATH, encoding="utf-8") as fh:
+            raw = yaml.safe_load(fh)
+    except (OSError, yaml.YAMLError):
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def _declared_text_generation(raw: dict[str, Any]) -> tuple[str, str] | None:
+    """Return ``(provider, api_key)`` declared in the model config, if any.
+
+    ``None`` when the file does not declare a text-generation slot at all, so
+    a placeholder config is not mistaken for a real-but-keyless one.
+    """
+    llm = raw.get("llm")
+    slot = llm.get("text_generation") if isinstance(llm, dict) else None
+    if not isinstance(slot, dict):
+        slot = raw.get("text_generation")
+    if not isinstance(slot, dict):
+        return None
+    return str(slot.get("provider") or ""), str(slot.get("api_key") or "")
+
+
+def _missing_llm_credentials() -> str | None:
+    """Return the provider whose API key cannot be resolved, or ``None``.
+
+    Fake LLM mode is exempt: it substitutes the model, so no key is needed and
+    reporting one as missing would block the documented offline workflow.
+    The full credential chain (keyring, ``oscreds.yaml``, legacy files) is
+    consulted only when the model config lives in the real user config root:
+    tests routinely point ``_MODEL_CONFIG_PATH`` at a temp dir and must never
+    read this machine's credentials.
+    """
+    raw = _load_model_config()
+    if raw is None:
+        return None
+    if _fake_llm_enabled(raw):
+        return None
+    declared = _declared_text_generation(raw)
+    if declared is None:
+        return None
+    provider, api_key = declared
+    if api_key:
+        return None
+
+    from automedia.core.env_overlay import env_lookup
+
+    if env_lookup("AUTOMEDIA_LLM_API_KEY"):
+        return None
+    if provider and env_lookup(f"AUTOMEDIA_{provider.upper()}"):
+        return None
+    if _MODEL_CONFIG_PATH.parent == get_user_config_dir():
+        from automedia.core.credential_loader import resolve_api_key
+
+        if resolve_api_key(provider or "openai"):
+            return None
+    return provider or "openai"
+
+
+def _fake_llm_enabled(raw: dict[str, Any]) -> bool:
+    """True when fake LLM mode is on (env var or ``llm.fake_mode``).
+
+    Mirrors :func:`automedia.core.llm_client._is_fake_mode` for the two
+    mechanisms a config pre-flight can see without loading the whole config.
+    """
+    from automedia.core.env_overlay import env_lookup
+
+    if env_lookup("AUTOMEDIA_FAKE_LLM", "").strip().lower() in {"1", "true", "yes"}:
+        return True
+    llm = raw.get("llm")
+    return bool(isinstance(llm, dict) and llm.get("fake_mode"))
+
+
 def _resolve_platforms(value: str | None, mode: str) -> list[str] | None:
     """Resolve the platform list handed to the pipeline (#630).
 
@@ -198,6 +337,8 @@ def _resolve_resume_identity(project_id: str) -> tuple[str, str] | None:
     ``None`` when the project cannot be found, so the caller can emit its own
     "no such project" error rather than a confusing missing-option one.
     """
+    from automedia.core.project import Project, find_project_dir
+
     project_dir = find_project_dir(project_id)
     if project_dir is None:
         return None
@@ -253,6 +394,7 @@ def run_cmd(
         None,
         "--platform",
         "-p",
+        callback=_validate_platforms,
         help=(
             "Target platform(s), comma-separated (e.g. douyin, xiaohongshu). "
             "Defaults to douyin for short-video/video_only; other modes fall "
@@ -364,7 +506,19 @@ def run_cmd(
     if not _MODEL_CONFIG_PATH.is_file():
         output_error(
             f"Model config not found: {_MODEL_CONFIG_PATH}\n"
-            "Run 'automedia init' first to create it."
+            "Run 'automedia init' first to create it.",
+            error_code=AUTOMEDIA_CONFIG_MISSING,
+            hint="run 'automedia init'",
+        )
+
+    missing_provider = _missing_llm_credentials()
+    if missing_provider is not None:
+        output_error(
+            f"No API key for provider {missing_provider!r}. "
+            "Set AUTOMEDIA_LLM_API_KEY, add it to model_config.yaml, "
+            "or run 'automedia init'.",
+            error_code=AUTOMEDIA_CREDENTIALS_MISSING,
+            hint="set AUTOMEDIA_LLM_API_KEY or run 'automedia init'",
         )
 
     # Resolved once for both entry paths so batch and single-topic runs hand the
@@ -398,7 +552,7 @@ def run_cmd(
                 typer.echo(f"{'=' * 60}")
 
             try:
-                bind_correlation_id()
+                _bind_correlation_id()
                 cli_progress = (
                     CLIPipelineProgress() if get_output_mode() == OutputMode.TEXT else None
                 )
@@ -557,7 +711,7 @@ def run_cmd(
 
     pipeline_result: PipelineResult | None = None
     try:
-        bind_correlation_id()
+        _bind_correlation_id()
         cli_progress = CLIPipelineProgress() if get_output_mode() == OutputMode.TEXT else None
         pipeline_result = run_full_pipeline(
             topic,
