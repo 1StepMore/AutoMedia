@@ -25,6 +25,14 @@ except ImportError:
 
 logger = structlog.get_logger()
 
+# Stable machine-readable error codes carried by the JSON error envelope.
+# Agents branch on ``code`` instead of substring-matching ``error``.
+AUTOMEDIA_ERROR = "AUTOMEDIA_ERROR"
+AUTOMEDIA_CONFIG_MISSING = "AUTOMEDIA_CONFIG_MISSING"
+AUTOMEDIA_CREDENTIALS_MISSING = "AUTOMEDIA_CREDENTIALS_MISSING"
+AUTOMEDIA_UNKNOWN_PLATFORM = "AUTOMEDIA_UNKNOWN_PLATFORM"
+AUTOMEDIA_USAGE_ERROR = "AUTOMEDIA_USAGE_ERROR"
+
 
 class OutputMode(Enum):
     """CLI output mode."""
@@ -49,12 +57,50 @@ def output_json(data: object) -> None:
     typer.echo(json.dumps(data, indent=2, ensure_ascii=False, default=str))
 
 
-def output_error_json(error: str) -> None:
+def error_envelope(
+    code: str,
+    message: str,
+    *,
+    hint: str | None = None,
+    warnings: list[str] | None = None,
+) -> dict[str, Any]:
+    """Build the unified JSON error envelope.
+
+    ``status`` and ``error`` keep the pre-existing contract **byte for byte**
+    (``error`` stays a plain string — ``tests/test_cli/test_missing_arg_rc_semantics.py``
+    pins it, and external scripts read it). The new fields are purely additive:
+    ``code`` (stable identifier) and ``hint`` (present only when supplied).
+    """
+    envelope: dict[str, Any] = {
+        "status": "error",
+        "code": code,
+        "error": message,
+    }
+    if hint:
+        envelope["hint"] = hint
+    envelope["warnings"] = list(warnings or [])
+    return envelope
+
+
+def output_error_json(
+    error: str,
+    *,
+    code: str = AUTOMEDIA_ERROR,
+    hint: str | None = None,
+    warnings: list[str] | None = None,
+) -> None:
     """Print a JSON error envelope to stdout."""
-    output_json({"status": "error", "error": error})
+    output_json(error_envelope(code, error, hint=hint, warnings=warnings))
 
 
-def output_error(msg: str, code: int = 1) -> None:
+def output_error(
+    msg: str,
+    code: int = 1,
+    *,
+    error_code: str = AUTOMEDIA_ERROR,
+    hint: str | None = None,
+    warnings: list[str] | None = None,
+) -> None:
     """Print an error message (JSON or red text) and optionally exit.
 
     Args:
@@ -62,12 +108,16 @@ def output_error(msg: str, code: int = 1) -> None:
         code: Exit code (default 1).  Pass ``code=0`` to only print without
             raising ``typer.Exit`` (e.g. when the caller needs to chain
             the exception with ``from exc``).
+        error_code: Stable machine-readable code for the JSON envelope.
+        hint: Optional actionable hint for the JSON envelope (ignored in
+            text mode, whose output stays byte-identical to before).
+        warnings: Optional warnings for the JSON envelope.
 
     Raises:
         typer.Exit: When *code* is non-zero.
     """
     if get_output_mode() == OutputMode.JSON:
-        output_error_json(msg)
+        output_error_json(msg, code=error_code, hint=hint, warnings=warnings)
     else:
         typer.secho(msg, fg=typer.colors.RED, err=True)
     if code:
