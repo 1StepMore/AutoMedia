@@ -1057,6 +1057,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#demo-scope-the-12-publish-cells-are-out-of-scope-permanent-declaration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo scope — the 12 publish cells are OUT OF SCOPE (permanent declaration)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#anti-detection-risk-control-policy-documented-not-evaded" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2323,6 +2334,46 @@ design (see the anti-detection notes below).</p>
 </table>
 <p>All platforms accept the pipeline's drafts (<code>drafts/*.html|md</code>) — a human
 copies from the project dir when publishing manually.</p>
+<h2 id="demo-scope-the-12-publish-cells-are-out-of-scope-permanent-declaration">Demo scope — the 12 publish cells are OUT OF SCOPE (permanent declaration)<a class="headerlink" href="#demo-scope-the-12-publish-cells-are-out-of-scope-permanent-declaration" title="Permanent link">&para;</a></h2>
+<p><strong>Decision (owner, 2026-12-13):</strong> the 12 platform publish cells above
+(11 <em>Easy</em> + 1 <em>Hard</em> = one cell per platform) are <strong>not part of the demo
+delivery scope</strong>. They stay ⛔ in the demo readiness matrix — never red —
+because the only thing they need is a per-platform credential, which an
+evaluating agent does not have.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status in <code>demo_readiness.py</code></td>
+<td>⛔ declared (not red)</td>
+</tr>
+<tr>
+<td>Why</td>
+<td>every one of the 12 needs third-party credentials / app review; none is a product capability gap</td>
+</tr>
+<tr>
+<td>What is still proven</td>
+<td>the adapter exists, the publish route is chosen by automation level, and the <em>manual</em> path (9 platforms) needs no credentials at all</td>
+</tr>
+<tr>
+<td>Credential command</td>
+<td><code>automedia account add &lt;platform&gt; &lt;account-id&gt; --api-key …</code> (then <code>automedia account health &lt;platform&gt;</code>)</td>
+</tr>
+<tr>
+<td>Recurrence trigger</td>
+<td>re-open <strong>only</strong> if (a) a paying customer requires publishing to a named platform, (b) the owner asks for a "supported platforms" claim for a specific platform, or (c) someone reports a publish bug on that platform</td>
+</tr>
+<tr>
+<td>Where it is enforced</td>
+<td><code>e2e-test-suite/scripts/demo_readiness.py</code> → cell <code>am-L3/platform-declared</code> (requires this section to keep saying <em>out of scope</em> + a recurrence trigger)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="anti-detection-risk-control-policy-documented-not-evaded">Anti-detection &amp; risk-control policy (documented, not evaded)<a class="headerlink" href="#anti-detection-risk-control-policy-documented-not-evaded" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Identity consistency</strong>: the browser session reuses the UA captured at
