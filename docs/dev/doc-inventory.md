@@ -118,7 +118,7 @@
 | docs/user/hitl-framework.md | 10052 | file |
 | docs/user/mcp-setup.md | 27499 | file |
 | docs/user/omni-integration.md | 13187 | file |
-| docs/user/platform-capability-matrix.md | 4152 | file |
+| docs/user/platform-capability-matrix.md | 5470 | file |
 | docs/user/production-workflow.md | 10963 | file |
 | docs/user/user-introduction.md | 8446 | file |
 | docs/user/video-engines.md | 4629 | file |

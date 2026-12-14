@@ -55,6 +55,23 @@ design (see the anti-detection notes below).
 All platforms accept the pipeline's drafts (`drafts/*.html|md`) — a human
 copies from the project dir when publishing manually.
 
+## Demo scope — the 12 publish cells are OUT OF SCOPE (permanent declaration)
+
+**Decision (owner, 2026-12-13):** the 12 platform publish cells above
+(11 *Easy* + 1 *Hard* = one cell per platform) are **not part of the demo
+delivery scope**. They stay ⛔ in the demo readiness matrix — never red —
+because the only thing they need is a per-platform credential, which an
+evaluating agent does not have.
+
+| Field | Value |
+|---|---|
+| Status in `demo_readiness.py` | ⛔ declared (not red) |
+| Why | every one of the 12 needs third-party credentials / app review; none is a product capability gap |
+| What is still proven | the adapter exists, the publish route is chosen by automation level, and the *manual* path (9 platforms) needs no credentials at all |
+| Credential command | `automedia account add <platform> <account-id> --api-key …` (then `automedia account health <platform>`) |
+| Recurrence trigger | re-open **only** if (a) a paying customer requires publishing to a named platform, (b) the owner asks for a "supported platforms" claim for a specific platform, or (c) someone reports a publish bug on that platform |
+| Where it is enforced | `e2e-test-suite/scripts/demo_readiness.py` → cell `am-L3/platform-declared` (requires this section to keep saying *out of scope* + a recurrence trigger) |
+
 ## Anti-detection & risk-control policy (documented, not evaded)
 
 - **Identity consistency**: the browser session reuses the UA captured at
