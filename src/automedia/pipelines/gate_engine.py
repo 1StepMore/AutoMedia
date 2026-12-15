@@ -1108,6 +1108,14 @@ class GateEngine:
             # Clear content fields so CW regenerates fresh content
             gate_context["content"] = ""
             gate_context["draft"] = None
+            # The media stage is one-shot per pipeline run: the runner records
+            # ``_media_stage_done`` on this shared context.  Rewritten content
+            # invalidates the audio/subtitles/video produced from the old
+            # draft, so clear the marker and let the sub-run's media stage
+            # actually re-produce them before the V gates inspect them again
+            # (#825).  Deliberately not done on the resume-at-gate branch
+            # above: there the content is unchanged, so its media stays valid.
+            gate_context["_media_stage_done"] = False
 
         # Build a sub-engine with the remaining gates and re-run
         sub_gates = self._gates[start_idx:]
