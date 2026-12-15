@@ -364,3 +364,41 @@ class TestScriptMetadataLinesAreNeverSpoken:
     def test_prose_with_metadata_words_is_kept(self, prose: str) -> None:
         assert strip_structure_labels(strip_emphasis_markers(prose)) == prose
         assert strip_narration_markup(prose) == prose
+
+
+class TestMetaLineVariantsAreNeverSpoken:
+    """#816 同族的漏网写法（#824）：``备注：`` 整段与 ``选题标签：`` hashtag 行.
+
+    e2e-full-chain 第二轮 LLM 换写法：``**备注**：全程使用热门 BGM…镜头 5…``
+    进了 SRT（V5 ``structure_label_residue``，cue 25 贴纸 / cue 26 镜头），
+    ``**选题标签**：#…`` 也没被 ``_TAG_ROW_RE`` 认出来。
+    """
+
+    META_LINES: ClassVar[list[str]] = [
+        "**备注**：全程使用热门 BGM（中速节奏型），贴纸字体统一为粗体黑底白字；"
+        "镜头 5 的红笔改稿画面可视作全片最具真实感的画面，建议置于封面候选。",
+        "**选题标签**：#AI智能体 #内容团队 #职场效率 #内容运营",
+    ]
+
+    @pytest.mark.parametrize("line", META_LINES)
+    def test_meta_line_leaves_no_residue(self, line: str) -> None:
+        cleaned = strip_narration_markup(line)
+        for token in ("备注", "选题标签", "贴纸", "镜头"):
+            assert token not in cleaned
+        assert cleaned.strip() == ""
+
+    @pytest.mark.parametrize(
+        "prose",
+        [
+            # 「标签」「镜头」只是正文用词，不是行首标签。
+            "现在标签自己蹦出来，情绪也归好，找镜头——直接搜，离谱吧。",
+            # 「分镜」「口播稿」「字幕」在句中，不是元信息行。
+            "脚本定了，然后呢？按分镜拆口播稿，字幕轴也一起排。说实话，这步以前最耗神。",
+            # 行首「标签」但不带冒号 → 不是 hashtag 行。
+            "标签自己蹦出来了，情绪也归好了。",
+            # 「备注」在句中，不是行首 ``备注：`` 标签。
+            "你应该备注一下这个版本。",
+        ],
+    )
+    def test_prose_is_byte_identical(self, prose: str) -> None:
+        assert strip_narration_markup(prose) == prose

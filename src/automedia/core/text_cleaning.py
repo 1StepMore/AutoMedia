@@ -90,19 +90,21 @@ _EMOJI_RE = re.compile(
 #: script's tail metadata block (#816): the narrator read
 #: ``口播文案字数：约 230 字`` / ``分镜数量：8 个镜头`` aloud and the ASR
 #: wrote them back into the SRT (V5 ``structure_label_residue`` red).
+#: ``备注`` is the same family's editorial footnote row (#824): the writer's
+#: ``**备注**：全程使用热门 BGM…`` was narrated and landed in the SRT.
 _STRUCTURE_LABEL = (
     r"(?:主题|品牌|时长|风格|平台|bgm|音效|字幕|画面|运镜|机位|场景|转场|镜头\s*\d+"
-    r"|口播(?:文案|总)?字数|分镜(?:数量|数)|字数)"
+    r"|口播(?:文案|总)?字数|分镜(?:数量|数)|字数|备注)"
 )
 
 #: A row or ``｜``-separated segment that opens with a structure label.
 _STRUCTURE_SEGMENT_RE = re.compile(rf"^{_STRUCTURE_LABEL}\s*[:：｜|]", re.IGNORECASE)
 
-#: ``建议标签： #AI智能体 #内容团队`` / ``标签： #…`` — a hashtag row is
-#: distribution metadata, never narration (#816).  ``#`` is required: a plain
-#: ``标签：`` line may be prose.  A mid-sentence mention
+#: ``建议标签： #AI智能体 #内容团队`` / ``选题标签： #…`` / ``标签： #…`` — a
+#: hashtag row is distribution metadata, never narration (#816, #824).  ``#``
+#: is required: a plain ``标签：`` line may be prose.  A mid-sentence mention
 #: (``现在标签自己蹦出来``) is not at line start and stays untouched.
-_TAG_ROW_RE = re.compile(r"^(?:建议)?标签\s*[:：].*#")
+_TAG_ROW_RE = re.compile(r"^(?:建议|选题)?标签\s*[:：].*#")
 
 #: ``镜头1｜0:03-0:09`` — a shot header with its timecode (#455).
 _SHOT_HEADER_RE = re.compile(
