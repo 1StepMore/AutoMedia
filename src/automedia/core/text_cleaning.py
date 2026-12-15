@@ -86,11 +86,23 @@ _EMOJI_RE = re.compile(
 
 #: Labels that head a script-structure row (``主题：`` / ``品牌：…`` /
 #: ``镜头2``) — they describe the script to a human editor, never the words a
-#: narrator says (#455).
-_STRUCTURE_LABEL = r"(?:主题|品牌|时长|风格|平台|bgm|音效|字幕|画面|运镜|机位|场景|转场|镜头\s*\d+)"
+#: narrator says (#455).  ``口播…字数`` / ``分镜…数`` / ``字数`` are the
+#: script's tail metadata block (#816): the narrator read
+#: ``口播文案字数：约 230 字`` / ``分镜数量：8 个镜头`` aloud and the ASR
+#: wrote them back into the SRT (V5 ``structure_label_residue`` red).
+_STRUCTURE_LABEL = (
+    r"(?:主题|品牌|时长|风格|平台|bgm|音效|字幕|画面|运镜|机位|场景|转场|镜头\s*\d+"
+    r"|口播(?:文案|总)?字数|分镜(?:数量|数)|字数)"
+)
 
 #: A row or ``｜``-separated segment that opens with a structure label.
 _STRUCTURE_SEGMENT_RE = re.compile(rf"^{_STRUCTURE_LABEL}\s*[:：｜|]", re.IGNORECASE)
+
+#: ``建议标签： #AI智能体 #内容团队`` / ``标签： #…`` — a hashtag row is
+#: distribution metadata, never narration (#816).  ``#`` is required: a plain
+#: ``标签：`` line may be prose.  A mid-sentence mention
+#: (``现在标签自己蹦出来``) is not at line start and stays untouched.
+_TAG_ROW_RE = re.compile(r"^(?:建议)?标签\s*[:：].*#")
 
 #: ``镜头1｜0:03-0:09`` — a shot header with its timecode (#455).
 _SHOT_HEADER_RE = re.compile(
@@ -305,6 +317,10 @@ def strip_structure_labels(text: str) -> str:
         # #693：整行就是一个 ``【…】`` 短标签（``【黄金开头（0:00-0:03）】``）
         # 是章节标题，整行丢弃；行内标签不命中这条规则。
         if _LINE_LEVEL_TAG_RE.match(line.strip()):
+            continue
+        # #816：hashtag 标签行（建议标签： #a #b）是分发元信息，不是口播；
+        # 不带 ``#`` 的 ``标签：`` 可能是正文，保留。
+        if _TAG_ROW_RE.match(line.strip()):
             continue
         line = _SHORT_CUE_TAG_RE.sub("", line)
         line = _SHOT_HEADER_RE.sub("", line)
