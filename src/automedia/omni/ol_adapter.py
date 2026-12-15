@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,6 +18,14 @@ log = get_logger(__name__)
 
 _OL_CONFIG_ENV = "AUTOMEDIA_OL_CONFIG"
 _OL_CONFIG_NAME = "ol_config.yaml"
+
+_LLM_BASE_URL_ENV = "AUTOMEDIA_LLM_BASE_URL"
+_LLM_API_KEY_ENV = "AUTOMEDIA_LLM_API_KEY"
+_LLM_MODEL_ENV = "AUTOMEDIA_LLM_MODEL"
+
+# The OL pool schema requires at least two models (primary + backup) for each
+# of these roles; ``profiling`` has no minimum and is left out.
+_MINIMAL_OL_ROLES = ("translation", "judging", "restoration")
 
 
 def _home_root() -> Path:
@@ -62,6 +71,64 @@ def resolve_config_path(explicit: str | None = None) -> str | None:
         return str(home_config)
 
     return None
+
+
+def _llm_env_triple() -> tuple[str, str, str] | None:
+    """Return ``(base_url, api_key, model)`` when all three are configured.
+
+    Only a complete ``AUTOMEDIA_LLM_BASE_URL`` + ``AUTOMEDIA_LLM_API_KEY`` +
+    ``AUTOMEDIA_LLM_MODEL`` triple can back the minimal OL config fallback;
+    a partial triple returns ``None`` so the caller keeps its existing
+    behaviour.
+    """
+    base_url = os.environ.get(_LLM_BASE_URL_ENV, "").strip()
+    api_key = os.environ.get(_LLM_API_KEY_ENV, "").strip()
+    model = os.environ.get(_LLM_MODEL_ENV, "").strip()
+    if base_url and api_key and model:
+        return base_url, api_key, model
+    return None
+
+
+def _write_minimal_ol_config(base_url: str, model: str) -> str:
+    """Write a minimal OL config for the ``AUTOMEDIA_LLM_*`` endpoint.
+
+    Returns the path of a temporary YAML file (mode 0600, outside the repo
+    and the user's HOME).  The caller owns that file and must delete it.
+
+    The pool schema requires two models per translation/judging/restoration
+    role, so the same endpoint is listed twice per role (priorities 1 and 2).
+    ``api_key`` is stored as an ``${AUTOMEDIA_LLM_API_KEY}`` reference rather
+    than the secret itself: the OL loader resolves it at use time, and a
+    literal would trip its hardcoded-secret guard for ``sk-`` style keys.
+    """
+    api_key_ref = f"${{{_LLM_API_KEY_ENV}}}"
+
+    def _entry(role: str, priority: int) -> dict[str, object]:
+        return {
+            "provider": "openai",
+            "model": model,
+            "api_key": api_key_ref,
+            "base_url": base_url,
+            "timeout": 120.0,
+            "priority": priority,
+            "role": role,
+        }
+
+    data: dict[str, object] = {
+        "project_id": "automedia-env-fallback",
+        "llm_pool": {
+            role: [_entry(role, 1), _entry(role, 2)] for role in _MINIMAL_OL_ROLES
+        },
+    }
+
+    fd, path = tempfile.mkstemp(prefix="automedia-ol-config-", suffix=".yaml")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            yaml.safe_dump(data, handle, sort_keys=False, allow_unicode=True)
+    except Exception:
+        Path(path).unlink(missing_ok=True)
+        raise
+    return path
 
 
 def stamp_translation_frontmatter(md: str, source_lang: str, target_lang: str) -> str:
@@ -192,11 +259,14 @@ class OLAdapter(BaseOmniAdapter):
         TranslationResult
             Translated markdown, optional XLIFF path, and warnings.  When no
             config path can be resolved, fake LLM mode returns the source
-            unchanged as a deterministic passthrough; otherwise
-            ``translated_md`` is empty and ``warnings`` explains why — no
-            exception is raised.
+            unchanged as a deterministic passthrough.  Otherwise, when the
+            complete ``AUTOMEDIA_LLM_*`` triple is configured, a minimal OL
+            config is derived from it in a temporary file (deleted before
+            returning).  With neither, ``translated_md`` is empty and
+            ``warnings`` explains why — no exception is raised.
         """
         resolved = config_path or self.config_path
+        temp_config: str | None = None
         if not resolved:
             from automedia.core.llm_client import _is_fake_mode
 
@@ -208,22 +278,61 @@ class OLAdapter(BaseOmniAdapter):
                     translated_md=md_content,
                     warnings=["fake LLM mode: passthrough translation (no OL config required)"],
                 )
-            return TranslationResult(
-                translated_md="",
-                warnings=[
-                    "Config not found: no OL config path available. "
-                    "Set AUTOMEDIA_OL_CONFIG or create ~/.automedia/omni/ol_config.yaml."
-                ],
-            )
+            triple = _llm_env_triple()
+            if triple is None:
+                return TranslationResult(
+                    translated_md="",
+                    warnings=[
+                        "Config not found: no OL config path available. "
+                        "Set AUTOMEDIA_OL_CONFIG or create ~/.automedia/omni/ol_config.yaml."
+                    ],
+                )
+            base_url, _api_key, model = triple
+            temp_config = _write_minimal_ol_config(base_url=base_url, model=model)
+            resolved = temp_config
 
-        # Lazy imports — the full OL dependency tree is heavy and should
-        # not be pulled in at module load time.
         try:
-            from ol_mcp.translate_md import _translate_single
-        except ImportError:
-            # When ol_mcp is not installed, check if the config path at least
-            # exists so we can report the right warning.
-            if not Path(resolved).is_file():
+            # Lazy imports — the full OL dependency tree is heavy and should
+            # not be pulled in at module load time.
+            try:
+                from ol_mcp.translate_md import _translate_single
+            except ImportError:
+                # When ol_mcp is not installed, check if the config path at least
+                # exists so we can report the right warning.
+                if not Path(resolved).is_file():
+                    return TranslationResult(
+                        translated_md="",
+                        warnings=[
+                            f"Config not found at {resolved}."
+                            " Check the path or set config_path explicitly."
+                        ],
+                    )
+                from automedia.core._import_helpers import warn_missing_optional
+
+                warn_missing_optional("ol_mcp", feature="OL translation disabled")
+                return TranslationResult(
+                    translated_md="",
+                    warnings=[
+                        "ol_mcp package not available — OL translation disabled. "
+                        "Install with: pip install automedia-pipeline[omni]"
+                    ],
+                )
+
+            try:
+
+                async def _run() -> tuple[str, list[str]]:
+                    """Execute the OL translation pipeline asynchronously."""
+                    translated, warnings = await _translate_single(
+                        content=md_content,
+                        source_lang=source_lang,
+                        target_lang=target_lang,
+                        glossary=None,
+                        config_path=resolved,
+                    )
+                    return translated, warnings
+
+                translated, warnings = asyncio.run(_run())
+            except FileNotFoundError:
                 return TranslationResult(
                     translated_md="",
                     warnings=[
@@ -231,48 +340,19 @@ class OLAdapter(BaseOmniAdapter):
                         " Check the path or set config_path explicitly."
                     ],
                 )
-            from automedia.core._import_helpers import warn_missing_optional
-
-            warn_missing_optional("ol_mcp", feature="OL translation disabled")
-            return TranslationResult(
-                translated_md="",
-                warnings=[
-                    "ol_mcp package not available — OL translation disabled. "
-                    "Install with: pip install automedia-pipeline[omni]"
-                ],
-            )
-
-        try:
-
-            async def _run() -> tuple[str, list[str]]:
-                """Execute the OL translation pipeline asynchronously."""
-                translated, warnings = await _translate_single(
-                    content=md_content,
-                    source_lang=source_lang,
-                    target_lang=target_lang,
-                    glossary=None,
-                    config_path=resolved,
+            except Exception as e:
+                return TranslationResult(
+                    translated_md="",
+                    warnings=[f"Translation failed: {e}"],
                 )
-                return translated, warnings
-
-            translated, warnings = asyncio.run(_run())
-        except FileNotFoundError:
             return TranslationResult(
-                translated_md="",
-                warnings=[
-                    f"Config not found at {resolved}. Check the path or set config_path explicitly."
-                ],
+                translated_md=translated,
+                xliff_path=None,
+                warnings=warnings if warnings else [],
             )
-        except Exception as e:
-            return TranslationResult(
-                translated_md="",
-                warnings=[f"Translation failed: {e}"],
-            )
-        return TranslationResult(
-            translated_md=translated,
-            xliff_path=None,
-            warnings=warnings if warnings else [],
-        )
+        finally:
+            if temp_config is not None:
+                Path(temp_config).unlink(missing_ok=True)
 
     def translate_batch(
         self,
