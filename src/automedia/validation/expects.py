@@ -799,9 +799,12 @@ def _keyword_coverage_failures(expect: Expect, step: Step | None, base: Path) ->
         return []
     paths = coverage.over
     if paths is None:
-        if expect.artifact_exists is None:
+        if expect.artifact_exists is not None:
+            paths = [expect.artifact_exists]
+        elif step is not None and step.kind == "file" and step.command:
+            paths = [str(_resolve_path(step.command, base))]
+        else:
             return ["expect.keyword_coverage: no artifact_exists path and no 'over' list"]
-        paths = [expect.artifact_exists]
     if expect.artifact_glob is not None:
         read_base = _artifact_glob_root(step, base)
     elif step is not None and step.kind == "file" and step.command:

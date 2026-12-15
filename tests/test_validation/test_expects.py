@@ -258,6 +258,27 @@ class TestArtifactNonempty:
         assert "expect.artifact_nonempty" in r.failures[0]
 
 
+# --- keyword_coverage -------------------------------------------------------------
+
+
+class TestKeywordCoverage:
+    def test_file_step_command_is_the_default_target(self, cwd: Path) -> None:
+        (cwd / "article.md").write_text("AI 智能体 内容团队", encoding="utf-8")
+        s = step(kind="file", command="article.md")
+        e = expect(keyword_coverage={"keywords": ["AI", "智能体", "内容团队"], "min_ratio": 0.66})
+        r = evaluate_expect(e, {}, step=s, cwd=cwd)
+        assert r.passed is True, r.failures
+
+    def test_fails_when_keywords_missing(self, cwd: Path) -> None:
+        (cwd / "article.md").write_text("AI", encoding="utf-8")
+        s = step(kind="file", command="article.md")
+        e = expect(keyword_coverage={"keywords": ["AI", "智能体", "内容团队"], "min_ratio": 0.66})
+        r = evaluate_expect(e, {}, step=s, cwd=cwd)
+        assert r.passed is False
+        assert "expect.keyword_coverage" in r.failures[0]
+        assert "智能体" in r.failures[0]
+
+
 # --- gate_records_pass -----------------------------------------------------------
 
 
