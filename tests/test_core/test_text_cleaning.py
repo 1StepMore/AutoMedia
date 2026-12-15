@@ -16,8 +16,10 @@ import pytest
 
 from automedia.core.text_cleaning import (
     clean_publishable_copy,
+    strip_emphasis_markers,
     strip_narration_markup,
     strip_source_citations,
+    strip_structure_labels,
 )
 
 
@@ -314,3 +316,51 @@ class TestSourceCitationsAreNeverSpoken:
         assert "Source" not in cleaned
         assert "renanzai" not in cleaned
         assert "  " not in cleaned
+
+
+class TestScriptMetadataLinesAreNeverSpoken:
+    """脚本尾部元信息行不是口播内容（#816）.
+
+    V5 ``structure_label_residue`` 红：draft 尾部的
+    ``**口播文案字数：约 230 字**`` / ``**分镜数量：8 个镜头**`` 被 TTS 念出，
+    ASR 又写回 SRT。批量证据里的同族变体（``口播总字数`` / ``分镜数`` /
+    ``建议标签： #…`` / 括号里的语速）一并覆盖。
+    """
+
+    METADATA_LINES: ClassVar[list[str]] = [
+        # issue 原文（第一批证据，含行尾双空格）
+        "**口播文案字数：约 230 字**  ",
+        "**分镜数量：8 个镜头**",
+        # 第二批证据：真实短剧 draft 的变体
+        "**口播文案字数：** 约 240 字（约 50 秒，语速中等偏快）",
+        "**建议标签：** #AI智能体 #内容团队 #内容创作 #工作流 #打工人日常",
+        "**口播总字数**：约 250 字 ｜ **分镜数**：8 个",
+    ]
+
+    @pytest.mark.parametrize("line", METADATA_LINES)
+    def test_metadata_line_leaves_nothing_to_speak(self, line: str) -> None:
+        assert strip_structure_labels(strip_emphasis_markers(line)) == ""
+        assert strip_narration_markup(line) == ""
+
+    def test_draft_tail_block_leaves_no_residue(self) -> None:
+        """issue #816 的 draft 尾部整块：元信息、cue、分隔线都不进配音."""
+        block = "[音效：轻快收尾音]\n\n---\n\n**口播文案字数：约 230 字**  \n**分镜数量：8 个镜头**"
+        cleaned = strip_narration_markup(block)
+        assert cleaned == ""
+        for token in ("口播文案字数", "分镜数量", "镜头", "音效"):
+            assert token not in cleaned
+
+    @pytest.mark.parametrize(
+        "prose",
+        [
+            # ``字数`` 只在行首带冒号时才是标签；口语里的「字数」不动。
+            "字数多一点也没关系，讲清楚就行。",
+            # 正文里的「标签」「镜头」不是元信息。
+            "现在标签自己蹦出来，情绪也归好，找镜头——直接搜，离谱吧。",
+            # 没有 ``#`` 的 ``标签：`` 行可能是正文，保留。
+            "标签：这只是正文里的冒号，不是 hashtag 行。",
+        ],
+    )
+    def test_prose_with_metadata_words_is_kept(self, prose: str) -> None:
+        assert strip_structure_labels(strip_emphasis_markers(prose)) == prose
+        assert strip_narration_markup(prose) == prose
