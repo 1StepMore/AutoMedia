@@ -9,7 +9,11 @@ cd "$REPO_ROOT"
 echo "=== AutoMedia Setup ==="
 
 # ---- Python version check ----
-PYTHON=$(command -v python3 || command -v python)
+if [ -n "${PYTHON_BIN:-}" ]; then
+    PYTHON="$PYTHON_BIN"
+else
+    PYTHON=$(command -v python3 || command -v python)
+fi
 if [ -z "$PYTHON" ]; then
     echo "ERROR: Python not found. Install Python 3.11+ first."
     exit 1
@@ -24,6 +28,17 @@ if [ "$PY_MAJOR" -lt 3 ] || { [ "$PY_MAJOR" -eq 3 ] && [ "$PY_MINOR" -lt 11 ]; }
     exit 1
 fi
 echo "✓ Python $PY_VER"
+
+# ---- venv capability check ----
+# Debian/Ubuntu ship venv separately (python3-venv); without it `python -m venv`
+# dies with a raw ensurepip traceback. Probe first so we can give the fix.
+if ! "$PYTHON" -m venv --help >/dev/null 2>&1 || ! "$PYTHON" -c "import ensurepip" >/dev/null 2>&1; then
+    echo "ERROR: $PYTHON ($PY_VER) cannot create virtual environments (venv/ensurepip missing)."
+    echo "Fix one of:"
+    echo "  - Debian/Ubuntu: sudo apt install python3-venv"
+    echo "  - Use another interpreter: PYTHON_BIN=python3.13 bash scripts/setup.sh"
+    exit 1
+fi
 
 # ---- Virtual environment ----
 if [ ! -d .venv ]; then
