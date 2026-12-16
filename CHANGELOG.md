@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.18.4](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.3...automedia-v1.18.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **demo:** fail closed when the demo pipeline did not succeed ([#813](https://github.com/1StepMore/AutoMedia/issues/813)) ([#814](https://github.com/1StepMore/AutoMedia/issues/814)) ([577d0a8](https://github.com/1StepMore/AutoMedia/commit/577d0a85df78f1d4a9711b106bb957a95d8bba4b))
+* **omni:** derive a minimal OL config from AUTOMEDIA_LLM_* when none is configured ([#818](https://github.com/1StepMore/AutoMedia/issues/818)) ([#823](https://github.com/1StepMore/AutoMedia/issues/823)) ([af4f879](https://github.com/1StepMore/AutoMedia/commit/af4f8791a978e80e637b18b70dd4982812867b06))
+* **pipelines:** re-produce media after level-2 content rewrite ([#825](https://github.com/1StepMore/AutoMedia/issues/825)) ([#827](https://github.com/1StepMore/AutoMedia/issues/827)) ([a7a0641](https://github.com/1StepMore/AutoMedia/commit/a7a0641fe2386d363f91eb8ea8d2f7182e15563d))
+* **scenarios:** doctor step allows its documented non-zero exit ([#817](https://github.com/1StepMore/AutoMedia/issues/817)) ([#821](https://github.com/1StepMore/AutoMedia/issues/821)) ([3c7e559](https://github.com/1StepMore/AutoMedia/commit/3c7e5596a2e0ab37216fa318dad5a27909849cf5))
+* **text-cleaning:** strip script metadata lines (口播文案字数/分镜数量) ([#816](https://github.com/1StepMore/AutoMedia/issues/816)) ([#822](https://github.com/1StepMore/AutoMedia/issues/822)) ([24019b1](https://github.com/1StepMore/AutoMedia/commit/24019b18b4ce59dedb5369a164f8203a8fdba4b7))
+* **text-cleaning:** strip 备注 rows and 选题标签 hashtag lines ([#824](https://github.com/1StepMore/AutoMedia/issues/824)) ([#826](https://github.com/1StepMore/AutoMedia/issues/826)) ([308a37b](https://github.com/1StepMore/AutoMedia/commit/308a37bcf10d77af18312aef8dbd9ef7797ef009))
+* **validation:** keyword_coverage falls back to file-step command ([#819](https://github.com/1StepMore/AutoMedia/issues/819)) ([#820](https://github.com/1StepMore/AutoMedia/issues/820)) ([2769fc4](https://github.com/1StepMore/AutoMedia/commit/2769fc4b5b7c8a0f87c09aa70e80d0385ff907d4))
+
 ## [1.18.3](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.2...automedia-v1.18.3) (2026-12-14)
 
 
