@@ -124,15 +124,23 @@ _STRUCTURE_RESIDUE_RES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
-#: 舞台指示关键词（#654）。SRT 的**任意一条 cue 文本**命中即 fail，判据刻意
-#: 从严：快切/贴纸/语速/空镜/推近这些词只出现在分镜说明里，不该出现在观众
+#: 舞台指示关键词（#654/#833）。SRT 的**任意一条 cue 文本**命中即 fail，判据
+#: 刻意从严：快切/贴纸/语速/空镜/推近这些词只出现在分镜说明里，不该出现在观众
 #: 可见的字幕中——命中即说明结构化抽取（``extract_spoken_lines``）没跑到或
-#: 漏了。只扫 SRT cue 文本，不扫 whisper（ASR 转写无此约束，普通叙述里出现
-#: 「镜头」不构成缺陷）。
+#: 漏了。只扫 SRT cue 文本，不扫 whisper（ASR 转写无此约束）。
+#:
+#: 裸词只在**结构化形态**下才算舞台指示（#833）：后跟冒号（``语速：慢``）、
+#: 整行独立标签（``空镜``）、或编号/时间码标题（``镜头 2（0:03-0:09）``）。
+#: 普通叙述里的同名词（``站在镜头前`` / ``给个特写就行`` / ``语速放慢一点``）
+#: 是口播，不能误伤。
 _STAGE_MARKER_RE = re.compile(
     r"\[(?:画面|音效|转场|切|镜头|特写|字幕|花字|旁白|视觉|bgm|sfx)\s*[:：\]]"
-    r"|口播\s*[:：]|镜头|语速|贴纸|快切|特写|推近|空镜",
-    re.IGNORECASE,
+    r"|口播\s*[:：]"
+    r"|(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*[:：]"
+    r"|^\s*(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*$"
+    r"|(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*\d+\s*(?:[（(]\s*\d{1,2}:\d{2}|[｜|]|$)"
+    r"|(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*[（(]\s*\d{1,2}:\d{2}",
+    re.IGNORECASE | re.MULTILINE,
 )
 
 #: Everything that is not a word character or a CJK ideograph — dropped before
@@ -477,9 +485,10 @@ def _check_structure_label_residue(
     a perfect anchor coverage cannot green a polluted film.
 
     #654 adds one more fail path to the same check: any *cue* whose text hits
-    the stage-direction regex (``快切`` / ``贴纸`` / ``语速`` / bare ``镜头`` /
-    ``[画面：…]`` outside brackets…) fails the gate with the offending cue
-    named.  The existing skipped/review semantics are untouched.
+    the stage-direction regex (``快切：`` / ``语速：`` / ``[画面：…]`` outside
+    brackets…) fails the gate with the offending cue named.  Bare marker words
+    in ordinary narration (``站在镜头前``) are prose, not stage directions
+    (#833).  The existing skipped/review semantics are untouched.
     """
     name = "structure_label_residue"
     # metadata_label 只在 cue 开头命中（#671）；扁平化后的 SRT 丢掉行首，

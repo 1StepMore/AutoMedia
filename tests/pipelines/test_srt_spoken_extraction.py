@@ -36,8 +36,12 @@ DRAFT = """\
 #: here on purpose so this test keeps biting even if the gate's copy drifts.
 _STAGE_MARKER_RE = re.compile(
     r"\[(?:画面|音效|转场|切|镜头|特写|字幕|花字|旁白|视觉|bgm|sfx)\s*[:：\]]"
-    r"|口播\s*[:：]|镜头|语速|贴纸|快切|特写|推近|空镜",
-    re.IGNORECASE,
+    r"|口播\s*[:：]"
+    r"|(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*[:：]"
+    r"|^\s*(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*$"
+    r"|(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*\d+\s*(?:[（(]\s*\d{1,2}:\d{2}|[｜|]|$)"
+    r"|(?:镜头|特写|语速|推近|空镜|快切|贴纸)\s*[（(]\s*\d{1,2}:\d{2}",
+    re.IGNORECASE | re.MULTILINE,
 )
 
 
@@ -94,7 +98,7 @@ class TestGateStageMarkerAssertion:
     def test_gate_rejects_stage_marker_in_srt(self) -> None:
         """命中舞台指示正则的 cue 必须把 V5 判红，并写明 cue 序号与片段。"""
         srt = (
-            "1\n00:00:00,000 --> 00:00:02,000\n「播客≠硬广！」+ 快切手机播客页面\n\n"
+            "1\n00:00:00,000 --> 00:00:02,000\n「播客≠硬广！」+ 快切：手机播客页面\n\n"
             "2\n00:00:02,000 --> 00:00:04,000\n你懂吧，播客这玩意儿，核心就靠声音。\n"
         )
         ctx: dict[str, Any] = {

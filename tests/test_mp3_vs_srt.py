@@ -284,6 +284,39 @@ class TestV5StructuralFailures:
         assert residue["passed"] is True
 
 
+class TestV5StageMarkerStructuredForms:
+    """#833: bare marker words count only in a structured shape, never as prose."""
+
+    @pytest.mark.parametrize(
+        "cue_text",
+        [
+            "镜头 2（0:03-0:09）",  # numbered heading + timecode
+            "[镜头：推近]",  # bracketed label
+            "语速：慢",  # label with colon
+        ],
+    )
+    def test_structured_marker_is_stage_direction(self, cue_text: str) -> None:
+        srt = f"1\n00:00:00,000 --> 00:00:04,000\n{cue_text}\n"
+        result = V5Mp3VsSrt().execute(_make_context(whisper_text=cue_text, srt_text=srt))
+        residue = _check(result, "structure_label_residue")
+        assert residue["passed"] is False, residue["detail"]
+        assert "混入舞台指示" in residue["detail"]
+
+    @pytest.mark.parametrize(
+        "cue_text",
+        [
+            "观众愿意为“一个人真实地站在镜头前”",
+            "给个特写就行",
+            "语速放慢一点",
+        ],
+    )
+    def test_marker_word_in_prose_is_not_stage_direction(self, cue_text: str) -> None:
+        srt = f"1\n00:00:00,000 --> 00:00:04,000\n{cue_text}\n"
+        result = V5Mp3VsSrt().execute(_make_context(whisper_text=cue_text, srt_text=srt))
+        residue = _check(result, "structure_label_residue")
+        assert residue["passed"] is True, residue["detail"]
+
+
 class TestV5MetadataLabelAnchoring:
     """``场景：`` mid-sentence is prose; only a cue-leading label is residue (#671)."""
 
@@ -426,9 +459,7 @@ class TestV5SemanticLayer:
         def _must_not_run(whisper_text: str, srt_text: str) -> dict[str, Any]:
             raise AssertionError("judge must not run on empty texts")
 
-        monkeypatch.setattr(
-            "automedia.gates.mp3_vs_srt._llm_semantic_consistency", _must_not_run
-        )
+        monkeypatch.setattr("automedia.gates.mp3_vs_srt._llm_semantic_consistency", _must_not_run)
         result = V5Mp3VsSrt().execute(_make_context(whisper_text=""))
         semantic = _check(result, "semantic_consistency_skipped")
         assert semantic["passed"] is True
