@@ -1,3 +1,3 @@
 """Package version string."""
 
-__version__ = "1.18.4"  # x-release-please-version
+__version__ = "1.18.5"  # x-release-please-version
