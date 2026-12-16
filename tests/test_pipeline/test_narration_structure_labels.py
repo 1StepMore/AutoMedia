@@ -144,3 +144,60 @@ class TestWriterModelFormatVariants:
         }
         assert counts == dict.fromkeys(_STRUCTURE_TOKENS, 0)
         assert "壹目贯维告诉你真相" in narration
+
+
+class TestShotHeadingVariants:
+    """#829: every shot-heading dialect must leave nothing to speak.
+
+    The real 2026-12-16 draft wrote headings as ``**镜头 2（0:03-0:09）**`` and
+    ``**镜头 3（0:09-0:16）——绿幕讲解**``.  The bracket sits between the shot
+    number and the timecode, so the older ``镜头1｜0:03-0:09`` header rule
+    missed it; the timecode was peeled separately and the bare ``镜头 2`` was
+    narrated (and landed in the SRT).  The ``分镜`` / ``SHOT`` synonyms and the
+    ``__`` emphasis style are the same line family.
+    """
+
+    @pytest.mark.parametrize(
+        "heading",
+        [
+            "**镜头 2（0:03-0:09）**",
+            "**镜头3(0:03-0:09)——绿幕讲解**",
+            "镜头 1｜0:03-0:09",
+            "**分镜 2（0:03-0:09）**",
+            "**SHOT 2 (0:03-0:09)**",
+            "__镜头 4（0:16-0:23）__",
+        ],
+    )
+    def test_shot_heading_leaves_nothing_to_speak(self, heading: str) -> None:
+        assert strip_narration_markup(heading) == ""
+
+    @pytest.mark.parametrize(
+        "prose",
+        [
+            # 「镜头」只是正文用词，不是编号标题。
+            "这个镜头很美，观众一眼就记住了。",
+            "镜头拉近，细节才看得清。",
+            # 行首有编号但后面是正文，不是标题行。
+            "镜头 2 次切换之后，节奏就乱了。",
+        ],
+    )
+    def test_prose_mentioning_a_shot_is_kept(self, prose: str) -> None:
+        assert strip_narration_markup(prose) == prose
+
+    def test_real_draft_shape_keeps_every_prose_line(self) -> None:
+        """#829 真稿形态回归：分镜行清零，口播正文一行不少。"""
+        draft = """**镜头 2（0:03-0:09）**
+**旁白**：第一句正文。
+[画面：分屏三格]
+**镜头 3（0:09-0:16）——绿幕讲解**
+**旁白**：第二句正文。
+**镜头 4（0:16-0:23）**
+**旁白**：第三句正文。
+"""
+        cleaned = strip_narration_markup(draft)
+        assert re.search(r"镜头\s*\d+", cleaned) is None
+        assert cleaned.splitlines() == [
+            "旁白：第一句正文。",
+            "旁白：第二句正文。",
+            "旁白：第三句正文。",
+        ]
