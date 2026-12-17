@@ -53,7 +53,9 @@ def main(argv: list[str]) -> int:
         print("raw json must be a list", file=sys.stderr)
         return 1
 
-    scorer = TopicScorer()
+    # Deterministic grouping: explicitly disable LLM semantic scoring so the
+    # scenario's "no LLM required" contract holds (one call per item otherwise).
+    scorer = TopicScorer(config={"enable_llm_scoring": False})
     buckets: dict[str, list[dict]] = {}
     for item in items:
         title = str(item.get("标题") or item.get("title") or "").strip()
