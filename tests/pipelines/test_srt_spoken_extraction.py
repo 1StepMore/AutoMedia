@@ -19,7 +19,11 @@ from pathlib import Path
 from typing import Any
 
 from automedia.gates.mp3_vs_srt import V5Mp3VsSrt
-from automedia.pipelines.audio_pipeline import AudioPipeline, extract_spoken_lines
+from automedia.pipelines.audio_pipeline import (
+    AudioPipeline,
+    extract_spoken_lines,
+    has_spoken_labels,
+)
 
 DRAFT = """\
 **0:00-0:03 黄金开头**
@@ -78,6 +82,19 @@ class TestExtractSpokenLines:
         assert extract_spoken_lines(freeform) == ["三个人管六个账号。", "第二句。"]
         cues = AudioPipeline().split_caption_cues(freeform)
         assert "".join(cues) == "三个人管六个账号。第二句。"
+
+    def test_copy_appendix_heading_is_not_a_spoken_label(self) -> None:
+        """#836：``**口播文案**（可复制）：`` 不是标签，附录整段不得再收一遍。"""
+        draft = DRAFT + "\n**口播文案**（可复制）：\n你发现没？你懂吧。\n"
+        assert extract_spoken_lines(draft) == [
+            "你发现没？现在扎进播客的品牌一抓一大把，但真做起来的，真没几个。",
+            "你懂吧，播客这玩意儿，核心就靠声音。",
+        ]
+
+    def test_has_spoken_labels_distinguishes_storyboard_from_freeform(self) -> None:
+        """标签存在与否决定走结构抽取还是整段清洗（runner 据此分流）。"""
+        assert has_spoken_labels(DRAFT) is True
+        assert has_spoken_labels("## 标题\n[画面：叹气]三个人管六个账号。") is False
 
 
 class TestSrtEndToEnd:

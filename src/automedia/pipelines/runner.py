@@ -2163,6 +2163,27 @@ def _strip_narration_markup(text: str) -> str:
     return strip_narration_markup(text)
 
 
+def _narration_text(text: str) -> str:
+    """旁白正文：带口播标签的稿件只取标签后的口播行，否则整段清洗（#836）。
+
+    中文说明：分镜稿里 ``**口播**：`` 之外还有画面/音效/转场提示，稿尾的
+    「口播文案（可复制）」附录又是整段的复读。整稿走
+    ``strip_narration_markup`` 会把「竖屏 9:16」和附录一起念出来，SRT 因此
+    前后重复（#836）。有口播标签时交给结构抽取（#654），自由格式才退回
+    词表层清洗。
+    """
+    if not text:
+        return ""
+    from automedia.pipelines.audio_pipeline import (
+        extract_spoken_lines,
+        has_spoken_labels,
+    )
+
+    if has_spoken_labels(text):
+        return "\n".join(extract_spoken_lines(text))
+    return _strip_narration_markup(text)
+
+
 def _media_narration_text(gate_context: GateContext | dict[str, Any]) -> str:
     """媒体旁白文本：CW 产出的内容 → 源材料 → 空字符串（表示"无从产出"）。
 
@@ -2179,8 +2200,8 @@ def _media_narration_text(gate_context: GateContext | dict[str, Any]) -> str:
     """
     content = str(gate_context.get("content", "") or "").strip()
     if content and not content.startswith(_CONTENT_PLACEHOLDER_PREFIX):
-        return _strip_narration_markup(content)
-    return _strip_narration_markup(str(gate_context.get("source_content", "") or "").strip())
+        return _narration_text(content)
+    return _narration_text(str(gate_context.get("source_content", "") or "").strip())
 
 
 def _note_media_stage(

@@ -52,6 +52,46 @@ _SPOKEN_LABEL_RE = re.compile(r"(?:口播|旁白|画外音)(?:文案)?\s*[:：]"
 # ---------------------------------------------------------------------------
 
 
+def _labelled_spoken_segments(text: str) -> list[str]:
+    """口播标签之后到行尾（或下一个标签之前）的文本，按原顺序。
+
+    无标签时返回空列表。舞台指示在标签搜索**之前**剥掉：``[音效：口播：大声]``
+    这类括号内的「口播：」不是标签，``[切]`` 后面的说明文字也不是口播（#654）。
+    """
+    from automedia.core.text_cleaning import (
+        strip_emoji,
+        strip_emphasis_markers,
+        strip_stage_directions,
+        trim_line_edges,
+    )
+
+    spoken: list[str] = []
+    for raw in (text or "").splitlines():
+        line = strip_stage_directions(strip_emphasis_markers(raw.strip()))
+        if not line:
+            continue
+        labels = list(_SPOKEN_LABEL_RE.finditer(line))
+        if not labels:
+            continue
+        for position, match in enumerate(labels):
+            end = match.end()
+            stop = labels[position + 1].start() if position + 1 < len(labels) else len(line)
+            segment = trim_line_edges(strip_emoji(line[end:stop]))
+            if segment:
+                spoken.append(segment)
+    return spoken
+
+
+def has_spoken_labels(text: str) -> bool:
+    """稿件是否带口播标签（``口播：`` / ``旁白：`` / ``画外音：`` / ``口播文案：``）。
+
+    用来区分「结构化分镜稿」（只念标签后的口播）与自由格式稿（整段走
+    ``strip_narration_markup``）。附录标题 ``**口播文案**（可复制）：`` 中间
+    夹着「（可复制）」，不是标签，因此不会把整段复读再收一遍（#836）。
+    """
+    return bool(_labelled_spoken_segments(text))
+
+
 def extract_spoken_lines(text: str) -> list[str]:
     """只返回真正被念出来的行。
 
@@ -68,35 +108,13 @@ def extract_spoken_lines(text: str) -> list[str]:
        ``strip_narration_markup(整段)``。
     3. 两条路径产出的每一行再过一道行尾修剪（:func:`trim_line_edges`）。
     """
-    from automedia.core.text_cleaning import (
-        strip_emoji,
-        strip_emphasis_markers,
-        strip_narration_markup,
-        strip_stage_directions,
-        trim_line_edges,
-    )
+    from automedia.core.text_cleaning import strip_narration_markup, trim_line_edges
 
     source = text or ""
     if not source.strip():
         return []
 
-    spoken: list[str] = []
-    for raw in source.splitlines():
-        line = strip_emphasis_markers(raw.strip())
-        # 舞台指示先剥：``[音效：口播：大声]`` 这类括号内的「口播：」不是标签。
-        line = strip_stage_directions(line)
-        if not line:
-            continue
-        labels = list(_SPOKEN_LABEL_RE.finditer(line))
-        if not labels:
-            continue
-        for position, match in enumerate(labels):
-            end = match.end()
-            stop = labels[position + 1].start() if position + 1 < len(labels) else len(line)
-            segment = trim_line_edges(strip_emoji(line[end:stop]))
-            if segment:
-                spoken.append(segment)
-
+    spoken = _labelled_spoken_segments(source)
     if spoken:
         return spoken
 
