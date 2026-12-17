@@ -91,7 +91,11 @@ steps:
     standard: founder-expectations.true-test
     # Issue #100: unattended run — H0 would block its 86400s timeout with no CLI approval path, so skip review.
     command: automedia run --topic "Automated content pipelines for solo founders" --brand my-brand --mode auto --skip-review
-    timeout_seconds: 1500
+    # #830: auto mode attempts the video stage when an engine is present; with
+    # G2 retries + HyperFrames rendering a full run takes >1500s on a loaded
+    # box (run 20261216-142210-061385 died at the video stage at 1500.2s with
+    # no gate red). 2700 matches produce-video/produce-subtitle.
+    timeout_seconds: 2700
     expect:
       exit_code: 0
       stdout_has:

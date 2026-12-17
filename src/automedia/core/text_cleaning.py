@@ -106,9 +106,31 @@ _STRUCTURE_SEGMENT_RE = re.compile(rf"^{_STRUCTURE_LABEL}\s*[:：｜|]", re.IGNO
 #: (``现在标签自己蹦出来``) is not at line start and stays untouched.
 _TAG_ROW_RE = re.compile(r"^(?:建议|选题)?标签\s*[:：].*#")
 
-#: ``镜头1｜0:03-0:09`` — a shot header with its timecode (#455).
+#: Shot-header label family: the writer's ``镜头`` plus the synonyms that
+#: head the same kind of line (``分镜`` / ``镜号`` / ``SHOT``) (#829).
+_SHOT_LABEL = r"(?:镜头|分镜|镜号|shot)"
+
+#: ``镜头1｜0:03-0:09`` / ``镜头 2（0:03-0:09）`` / ``SHOT 2 (0:03-0:09)``
+#: / ``分镜3(0:03-0:09)`` — a shot header with its timecode (#455, #829).
+#: The timecode follows a ``｜``/``:`` separator bare or sits inside a
+#: bracket pair; writers mix full-width and ASCII brackets.
 _SHOT_HEADER_RE = re.compile(
-    r"镜头\s*\d+\s*(?:[｜|:：]\s*)?\d{1,2}:\d{2}\s*[-–—~至]\s*\d{1,2}:\d{2}\s*"
+    rf"{_SHOT_LABEL}\s*\d+\s*(?:[｜|:：]\s*)?[（(]?\s*"
+    r"\d{1,2}:\d{2}\s*[-–—~至]\s*\d{1,2}:\d{2}\s*[）)]?\s*",
+    re.IGNORECASE,
+)
+
+#: A shot heading occupying the whole line: ``镜头 2（0:03-0:09）`` /
+#: ``镜头3(0:03-0:09)——绿幕讲解`` / ``镜头 4`` / ``分镜 2`` / ``SHOT 2`` (#829).
+#: The ``——绿幕讲解`` descriptor annotates the shot, it is not narration; it
+#: is accepted only directly after a dash run and bounded to a short phrase
+#: without sentence-ending punctuation, so ordinary prose that merely starts
+#: with a shot number (``镜头 2 次切换，观众就晕了。``) survives untouched.
+_SHOT_HEADING_LINE_RE = re.compile(
+    rf"^{_SHOT_LABEL}\s*\d+\s*(?:[｜|:：]\s*)?"
+    r"(?:[（(]?\s*\d{1,2}:\d{2}\s*[-–—~至]\s*\d{1,2}:\d{2}\s*[）)]?)?"
+    r"(?:\s*(?:--+|[–—]+)\s*[^。！？!?\n]{0,20})?$",
+    re.IGNORECASE,
 )
 
 #: ``口播：`` / ``口播文案：`` mark the spoken part of the script; the label
@@ -316,9 +338,15 @@ def strip_structure_labels(text: str) -> str:
     """
     kept_lines: list[str] = []
     for line in (text or "").splitlines():
+        stripped = line.strip()
+        # #829：整行是一条分镜标题（``镜头 2（0:03-0:09）`` /
+        # ``镜头3(0:03-0:09)——绿幕讲解`` / ``SHOT 2``）→ 整行丢弃。
+        # 只认标题行形态；正文里出现「镜头」二字的句子不命中。
+        if _SHOT_HEADING_LINE_RE.match(stripped):
+            continue
         # #693：整行就是一个 ``【…】`` 短标签（``【黄金开头（0:00-0:03）】``）
         # 是章节标题，整行丢弃；行内标签不命中这条规则。
-        if _LINE_LEVEL_TAG_RE.match(line.strip()):
+        if _LINE_LEVEL_TAG_RE.match(stripped):
             continue
         # #816：hashtag 标签行（建议标签： #a #b）是分发元信息，不是口播；
         # 不带 ``#`` 的 ``标签：`` 可能是正文，保留。
