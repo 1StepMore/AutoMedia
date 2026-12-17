@@ -6,7 +6,8 @@
 #
 # HONESTY NOTES:
 #   - Grouping uses deterministic keyword bucketing plus real TopicScorer
-#     scoring (automedia.pool.scorer) to attach relevance scores.
+#     scoring (automedia.pool.scorer) to attach relevance scores; LLM semantic
+#     scoring is explicitly disabled, so no model is needed.
 #   - L1: groups/topic.json exists and is non-empty. L2: each group has label;
 #     group count 3-15; no empty group.
 
