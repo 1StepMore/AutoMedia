@@ -334,6 +334,8 @@ Or use the setup script:
 bash scripts/setup.sh
 ```
 
+On Debian/Ubuntu, install `python3-venv` first (`sudo apt install python3-venv`) — otherwise `setup.sh` stops before creating the venv and prints the fix.
+
 **Windows setup:**
 
 ```powershell
