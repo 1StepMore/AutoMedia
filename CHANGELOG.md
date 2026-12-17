@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.18.6](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.5...automedia-v1.18.6) (2026-12-17)
+
+
+### Bug Fixes
+
+* **pipelines:** narrate only spoken lines from storyboard drafts ([#836](https://github.com/1StepMore/AutoMedia/issues/836)) ([#838](https://github.com/1StepMore/AutoMedia/issues/838)) ([1c2d171](https://github.com/1StepMore/AutoMedia/commit/1c2d171950bc640225492c19f536c6799afe6294))
+* **setup:** probe venv capability before creating .venv ([#754](https://github.com/1StepMore/AutoMedia/issues/754)) ([#828](https://github.com/1StepMore/AutoMedia/issues/828)) ([b8a166c](https://github.com/1StepMore/AutoMedia/commit/b8a166c1746148937f3aba5be2b3161a9efeacb1))
+* **validation:** compare produce-subtitle SRT against spoken lines ([#836](https://github.com/1StepMore/AutoMedia/issues/836)) ([#840](https://github.com/1StepMore/AutoMedia/issues/840)) ([143cc9c](https://github.com/1StepMore/AutoMedia/commit/143cc9c1c0cf4a56a1ed77aaf1d99932fce44500))
+* **validation:** disable LLM scoring in group-topics grouper ([#839](https://github.com/1StepMore/AutoMedia/issues/839)) ([#841](https://github.com/1StepMore/AutoMedia/issues/841)) ([79bf2dc](https://github.com/1StepMore/AutoMedia/commit/79bf2dce5a2932ea99d0e1168ce2e780d22b6d5f))
+
 ## [1.18.5](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.4...automedia-v1.18.5) (2026-12-16)
 
 
