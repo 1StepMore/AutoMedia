@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.18.5](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.4...automedia-v1.18.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* **gates:** only flag structured stage markers in V5 residue ([#833](https://github.com/1StepMore/AutoMedia/issues/833)) ([#834](https://github.com/1StepMore/AutoMedia/issues/834)) ([4cf6bf1](https://github.com/1StepMore/AutoMedia/commit/4cf6bf124103e1a1736a9b4737922be9f3c28bac))
+* **text-cleaning:** strip shot-heading lines such as 镜头 2（0:03-0:09） ([#829](https://github.com/1StepMore/AutoMedia/issues/829)) ([#831](https://github.com/1StepMore/AutoMedia/issues/831)) ([46e29e8](https://github.com/1StepMore/AutoMedia/commit/46e29e8c48ce1330eafdea8de5969c215c841a67))
+* **validation:** give auto-journey step1 the 2700s video budget ([#830](https://github.com/1StepMore/AutoMedia/issues/830)) ([#835](https://github.com/1StepMore/AutoMedia/issues/835)) ([d8d2d0d](https://github.com/1StepMore/AutoMedia/commit/d8d2d0d973179b27ed5e6eacbeaac5d31731a017))
+
 ## [1.18.4](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.3...automedia-v1.18.4) (2026-12-15)
 
 
