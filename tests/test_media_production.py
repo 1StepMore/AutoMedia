@@ -258,6 +258,27 @@ class TestNarrationText:
         ctx = _video_context(Path("."), content="## 只有标题\n\n### 还是标题")
         assert _media_narration_text(ctx) == ""
 
+    def test_storyboard_with_copy_appendix_narrates_spoken_lines_once(self) -> None:
+        """#836：口播附录是整段复读，旁白不能念两遍，也不能带镜头规格。"""
+        script = (
+            "**时长**：约 45 秒｜竖屏 9:16\n\n"
+            "## 镜头 1｜0:00-0:03 开场\n"
+            "**口播**：第一句。\n"
+            "[画面：手机怼脸]\n"
+            "[切]\n\n"
+            "## 镜头 2｜0:03-0:09\n"
+            "**口播**：第二句。\n"
+            "[音效：叮]\n\n"
+            "---\n\n"
+            "**口播文案**（可复制）：\n"
+            "第一句。第二句。\n"
+        )
+        narration = _media_narration_text(_video_context(Path("."), content=script))
+        assert narration == "第一句。\n第二句。"
+        assert "竖屏 9:16" not in narration
+        assert "口播文案" not in narration
+        assert narration.count("第一句。") == 1
+
 
 class TestNothingProducedPaths:
     """缺内容或缺命令 ⇒ 不写任何 V 门输入键（诚实跳过）。"""
