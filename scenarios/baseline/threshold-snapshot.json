@@ -75,10 +75,10 @@
     },
     "produce-subtitle": {
       "steps": {
-        "05:subtitle timing": {
+        "06:subtitle timing": {
           "expect.subtitle.min_cues": 11
         },
-        "06:subtitle text matches the narrated script": {
+        "07:subtitle text matches the narrated script": {
           "expect.text_similarity.min_ratio": 0.6
         }
       }

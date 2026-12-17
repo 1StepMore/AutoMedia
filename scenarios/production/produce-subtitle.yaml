@@ -16,10 +16,14 @@
 #     the audio it transcribes.
 #   - monotonic and cue count come from parsing the SRT; `within` re-probes the
 #     mp3 so a subtitle track that overruns its audio fails.
-#   - text_fidelity (issue #336): the SRT text is compared with the script the
-#     pipeline actually narrated (`01_content/drafts/*_draft.md`) by normalized
-#     character-bigram similarity. Structural assertions alone passed a subtitle
-#     full of ASR substitutions; this cell asserts the words, not just timing.
+#   - text_fidelity (issue #336): the SRT text is compared with the spoken
+#     lines the pipeline actually narrated, not the whole draft: since #836 the
+#     narrator reads only labelled spoken lines (`旁白：`/`口播：`/`画外音：`),
+#     so the reference is `extract_spoken_lines(01_content/drafts/*_draft.md)`
+#     and stage directions (`[画面：…]`, `**镜2（…）**`) are excluded. Comparison
+#     is normalized character-bigram similarity. Structural assertions alone
+#     passed a subtitle full of ASR substitutions; this cell asserts the words,
+#     not just timing.
 #   - the narrated draft is pinned from `04_audio/narration.provenance.json`
 #     (issue #599) when present; the mtime glob is only a fallback because it
 #     silently picks the newest draft, which may be a later rewrite.
@@ -72,6 +76,14 @@ steps:
     timeout_seconds: 120
     expect:
       exit_code: 0
+  - name: extract the spoken lines the narration reads
+    kind: cli
+    check: The comparison reference is the part of the draft the narrator actually reads (extract_spoken_lines), not the whole draft with its stage directions.
+    standard: text.similarity
+    command: python3 scripts/production_spoken_text.py /tmp/automedia/prod-subtitle/script.md /tmp/automedia/prod-subtitle/spoken.txt
+    timeout_seconds: 120
+    expect:
+      exit_code: 0
   - name: locate the narration the subtitle describes
     kind: cli
     check: The narration produced by the same run is pinned so the subtitle can be checked against it.
@@ -94,12 +106,12 @@ steps:
         within: /tmp/automedia/prod-subtitle/narration.mp3
   - name: subtitle text matches the narrated script
     kind: file
-    check: The SRT's words track the draft that was narrated (normalized character-bigram similarity ≥ 0.60), so an ASR pass full of substitutions fails even when its cue count and timing are valid.
+    check: The SRT's words track the spoken lines the narration read (normalized character-bigram similarity ≥ 0.60; since #836 the narrator speaks only labelled spoken lines, so stage directions are not part of the reference), so an ASR pass full of substitutions fails even when its cue count and timing are valid.
     standard: text.similarity
     command: /tmp/automedia/prod-subtitle/narration.srt
     timeout_seconds: 120
     expect:
       artifact_exists: /tmp/automedia/prod-subtitle/narration.srt
       text_similarity:
-        reference: /tmp/automedia/prod-subtitle/script.md
+        reference: /tmp/automedia/prod-subtitle/spoken.txt
         min_ratio: 0.60
