@@ -6,10 +6,12 @@ on ``$PATH`` (or reachable via HTTP in the case of ComfyUI).
 
 from __future__ import annotations
 
+import concurrent.futures
 import os
 import platform
 import shutil
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -441,6 +443,43 @@ class Doctor:
 
     @staticmethod
     def _check_llm_api() -> tuple[bool, str | None]:
+        """Run the LLM connectivity probe under a hard wall-clock cap.
+
+        :meth:`_probe_llm_api` does the actual work; this wrapper executes it
+        on a daemon thread and waits at most ``_LLM_PROBE_TIMEOUT_S`` for the
+        result.  The per-request socket timeout alone is not a wall-clock
+        guarantee: SDK-side retries, lazy imports, and provider-chain walks can
+        each add time on top of it (#757, #782).  A daemon thread is used on
+        purpose — a non-daemon worker (or a joined ``ThreadPoolExecutor``)
+        would keep the ``doctor`` process alive after the budget expired.
+        """
+        outcome: concurrent.futures.Future[tuple[bool, str | None]] = concurrent.futures.Future()
+
+        def _run() -> None:
+            if not outcome.set_running_or_notify_cancel():
+                return
+            try:
+                outcome.set_result(Doctor._probe_llm_api())
+            except Exception as exc:
+                # Forwarded to the caller thread by ``outcome.result()``.
+                outcome.set_exception(exc)
+
+        threading.Thread(target=_run, name="doctor-llm-probe", daemon=True).start()
+        try:
+            return outcome.result(timeout=_LLM_PROBE_TIMEOUT_S)
+        except concurrent.futures.TimeoutError:
+            if outcome.done():
+                # The worker itself raised TimeoutError: a real failure result,
+                # not the probe budget expiring.
+                raise
+            outcome.cancel()
+            return False, (
+                f"LLM API probe timed out after {_LLM_PROBE_TIMEOUT_S:.0f}s "
+                "(wall-clock cap; the provider did not answer)"
+            )
+
+    @staticmethod
+    def _probe_llm_api() -> tuple[bool, str | None]:
         """Check LLM API connectivity by sending a minimal completion.
 
         Gracefully degrades when the ``openai`` package is not installed.

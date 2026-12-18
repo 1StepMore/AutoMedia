@@ -91,7 +91,7 @@ def blackhole_base_url() -> Iterator[str]:
 
 
 _PROBE_TIMEOUT_S = 15.0
-_SINGLE_SPEC_SLACK_S = 5.0
+_SINGLE_SPEC_SLACK_S = 2.0
 
 
 def _config(*, specs: int = 1, fake_mode: bool = False, base_url: str) -> dict[str, Any]:
@@ -184,17 +184,11 @@ class _RaisingClient:
 class TestProbeTimingBound:
     """A blackholing host must not hang the probe."""
 
-    # The bound is asserted for real; the marker records that the product does
-    # not currently honour it everywhere. Against this local-socket hang CI
-    # spends 15 s (passes) while a dev box spends 35.7 s (fails) - the openai
-    # SDK retries under a budget the probe does not control (#782). Non-strict
-    # on purpose: strict would paint CI red for a defect whose severity depends
-    # on the machine, and #782 carries both measurements.
-    @pytest.mark.xfail(
-        strict=False,
-        reason="probe timeout is multiplied by openai-SDK retries on some "
-        "hosts: 15s asked, 35.7s observed (#782)",
-    )
+    # Regression for #757/#782: the probe used to take 35.7 s on a dev box
+    # (15 s asked) because the per-request socket timeout was not a wall-clock
+    # bound. ``_check_llm_api`` now runs the whole probe under a hard
+    # wall-clock cap, so the elapsed assertion holds regardless of what the
+    # SDK/import layer does inside it.
     def test_single_spec_blackhole_is_bounded_and_unreachable(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -219,7 +213,65 @@ class TestProbeTimingBound:
         # The connect genuinely blocked (not an instant refusal), so the
         # configured timeout is what bounded the call.
         assert elapsed >= _PROBE_TIMEOUT_S - 1.0
-        assert elapsed < _PROBE_TIMEOUT_S + _SINGLE_SPEC_SLACK_S  # < 20 s
+        assert elapsed < _PROBE_TIMEOUT_S + _SINGLE_SPEC_SLACK_S  # < 17 s
+        assert "timed out" in (status or "").lower()
+
+    def test_wall_clock_cap_fires_even_when_the_call_never_returns(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Given a provider call that hangs past the budget, when the probe
+        runs, then it returns at the budget with a timeout message.
+
+        The blackhole test above exercises the real SDK; this one removes the
+        SDK entirely (``llm_complete`` blocks on an Event) so the cap is proven
+        to be the thing that bounds the probe, not a cooperative socket
+        timeout (#757/#782).
+        """
+        release = threading.Event()
+
+        def _hang(*args: object, **kwargs: object) -> str:
+            release.wait(60)
+            return "OK"
+
+        monkeypatch.setattr(llm_client, "llm_complete", _hang)
+        monkeypatch.setattr(
+            llm_client,
+            "_build_client",
+            lambda config, task_type="text_generation", provider_spec=None: object(),
+        )
+        monkeypatch.setattr("automedia.core.doctor._LLM_PROBE_TIMEOUT_S", 0.5)
+        _patch_load_config(monkeypatch, _config(specs=1, base_url="http://127.0.0.1:9/v1"))
+        monkeypatch.delenv("AUTOMEDIA_FAKE_LLM", raising=False)
+
+        start = time.monotonic()
+        installed, status = Doctor._check_llm_api()
+        elapsed = time.monotonic() - start
+        release.set()
+
+        assert installed is False
+        assert "timed out" in (status or "").lower()
+        assert elapsed < 5.0
+
+    def test_immediate_success_is_reported_reachable(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Given a provider that answers immediately, when the probe runs,
+        then it reports reachable (the cap must not break the happy path)."""
+        monkeypatch.setattr(llm_client, "llm_complete", lambda *args, **kwargs: "OK")
+        monkeypatch.setattr(
+            llm_client,
+            "_build_client",
+            lambda config, task_type="text_generation", provider_spec=None: object(),
+        )
+        _patch_load_config(monkeypatch, _config(specs=1, base_url="http://127.0.0.1:9/v1"))
+        monkeypatch.delenv("AUTOMEDIA_FAKE_LLM", raising=False)
+
+        installed, status = Doctor._check_llm_api()
+
+        assert installed is True
+        assert status == "API reachable"
 
 
 class TestProbeAttempts:
@@ -296,6 +348,25 @@ class TestProbeAttempts:
             llm_complete(prompt="hi", config=config, timeout=None)
 
         assert option_calls == []
+
+
+class TestSdkRetriesDisabled:
+    """The SDK's own transparent retries must be off at the source."""
+
+    def test_build_client_constructs_sdk_with_zero_retries(self) -> None:
+        """Given a resolvable provider config, when ``_build_client`` runs,
+        then the real OpenAI client carries ``max_retries=0``.
+
+        The probe's timeout can only bound the call if the SDK is not retrying
+        underneath it (#782).  The spy test above checks the ``with_options``
+        call; this one checks the object that actually issues requests.
+        """
+        client = llm_client._build_client(
+            _config(specs=1, base_url="http://127.0.0.1:9/v1"),
+            task_type="text_generation",
+        )
+
+        assert client.max_retries == 0
 
 
 class TestFakeModeNotReportedReachable:
