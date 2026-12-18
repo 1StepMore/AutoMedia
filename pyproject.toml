@@ -215,4 +215,7 @@ exclude = ["tests", "scripts", ".venv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Put the repo root on sys.path so the bare `pytest` console script resolves
+# `tests.*` / `scripts.*` imports exactly like `python -m pytest` does (#756).
+pythonpath = ["."]
 addopts = "-q --tb=short -m 'not e2e' --timeout=120 --timeout-method=thread --strict-markers"
