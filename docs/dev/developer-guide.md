@@ -108,13 +108,12 @@ Verify: `http://localhost:8188` is reachable after starting the server.
 # Clone the repository
 git clone <repo-url> && cd AutoMedia
 
-# Editable mode install
-pip install -e .
+# Editable mode install (openai = the LLM client SDK, required for any LLM call)
+pip install -e ".[openai]"
 
 # Install optional dependencies
 pip install -e ".[mcp]"     # MCP server support
-pip install -e ".[openai]"  # OpenAI provider
-pip install -e ".[anthropic]" # Anthropic provider
+pip install -e ".[anthropic]" # Anthropic provider (in addition to [openai])
 pip install -e ".[rich]"    # Rich text CLI output
 ```
 

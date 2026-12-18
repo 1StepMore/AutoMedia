@@ -497,9 +497,11 @@ class Doctor:
         reported instead of silently dropped.
         """
         try:
+            import openai  # noqa: F401  # LLM client SDK from the [openai] extra
+
             from automedia.core.llm_client import _is_fake_mode, llm_complete
         except ImportError:
-            return False, "openai package not installed"
+            return False, 'openai SDK not installed: pip install -e ".[openai]"'
 
         from automedia.core.config_loader import (
             explicitly_empty_llm_provider_slot,

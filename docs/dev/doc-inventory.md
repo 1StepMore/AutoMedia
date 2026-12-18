@@ -5,7 +5,7 @@
 | Path | Size (bytes) | Type |
 |------|-------------:|------|
 | AGENTS.md | 15721 | file |
-| README.md | 38582 | file |
+| README.md | 38845 | file |
 | docs/AGENTS.md | 827 | file |
 | docs/adr | — | dir |
 | docs/adr/ADR-001-singleton-registry-unification.md | 4740 | file |
@@ -26,7 +26,7 @@
 | docs/dev/adapter-credentials-matrix.md | 4425 | file |
 | docs/dev/agent-era-doc-architecture.md | 18625 | file |
 | docs/dev/agent-reference.md | 27423 | file |
-| docs/dev/agent-troubleshooting.md | 29007 | file |
+| docs/dev/agent-troubleshooting.md | 29017 | file |
 | docs/dev/api-gotchas.md | 10981 | file |
 | docs/dev/autonomy.md | 8199 | file |
 | docs/dev/capability-gap-assessment-20260915.md | 13124 | file |
@@ -35,7 +35,7 @@
 | docs/dev/cron-troubleshooting.md | 5174 | file |
 | docs/dev/cross-audit-evidence.md | 1710 | file |
 | docs/dev/deep-module-rfc-001.md | 16703 | file |
-| docs/dev/developer-guide.md | 25450 | file |
+| docs/dev/developer-guide.md | 25497 | file |
 | docs/dev/doc-update-audit-20261029.md | 17929 | file |
 | docs/dev/evaluation-matrix-principles.md | 39285 | file |
 | docs/dev/forward-compat.md | 12913 | file |
@@ -100,7 +100,7 @@
 | docs/dev/validation-loop-log.md | 9998 | file |
 | docs/dev/七阶段AI开发流程-用CodingAgent交付成品的方法论.md | 11945 | file |
 | docs/glossary.md | 13315 | file |
-| docs/index.md | 6871 | file |
+| docs/index.md | 6944 | file |
 | docs/rules | — | dir |
 | docs/rules/publish-contract.md | 18736 | file |
 | docs/skills | — | dir |

@@ -174,7 +174,7 @@ sudo apt-get install chromium-browser
 
 If `python -m automedia.mcp.server` fails silently or with an import error:
 
-1. Make sure the package is installed: `pip install -e .`
+1. Make sure the package is installed: `pip install -e ".[openai]"`
 2. Verify Python version is 3.11+: `python --version`
 3. Check for missing dependencies: the MCP server requires the `mcp` Python package (install with `pip install -e ".[mcp]"`)
 
