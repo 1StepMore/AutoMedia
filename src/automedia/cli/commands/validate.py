@@ -29,13 +29,16 @@ CLI surface for the validation framework: seven sub-commands.
   ``<timestamp> <signer> <verdict>`` line to the run's ``signed.txt``.  A
   missing or empty run name exits 1 (gap Tr-07).
 
-Exit-code contract (typer conventions per ``doctor.py``): ``run`` exits 1
-when the scenario status is ``failed``, 0 otherwise (passed / unconfigured /
-partial-pass / recovered) with a clear status line; ``coverage`` is
-evidence-backed (gap T-01) and exits 1 while any non-allowlisted surface is
-``unproven`` or ``missing``; usage errors exit 2
-(typer/click default).  ``--json`` switches every command to machine-readable
-JSON via the shared ``--json`` global flag (``automedia.cli.output``).
+Exit-code contract (typer conventions per ``doctor.py``): ``run`` exits
+0 for ``passed`` / ``recovered`` (and other non-blocking statuses), 1 for
+``failed`` or a hard-safety violation, and 3 for ``unconfigured`` (a
+required env var is missing, so nothing ran) with a clear status line;
+``run --all`` aggregates the same way (any failed/blocked => 1, else any
+unconfigured => 3, else 0); ``coverage`` is evidence-backed (gap T-01) and
+exits 1 while any non-allowlisted surface is ``unproven`` or ``missing``;
+usage errors exit 2 (typer/click default).  ``--json`` switches every
+command to machine-readable JSON via the shared ``--json`` global flag
+(``automedia.cli.output``).
 """
 
 from __future__ import annotations
@@ -176,12 +179,14 @@ def validate_run(
     ``--category`` narrows ``--all`` to one scenario category (mutually
     exclusive with ``--scenario``, and rejected without ``--all``).
 
-    Exit codes for a single run: 1 when the scenario status is ``failed`` OR
-    the scenario is a hard-safety violation (``hard: true`` and not
-    ``passed``); 0 otherwise.  ``--all`` exits 1 when any scenario ``failed``
-    or the suite is hard-safety blocked.  Scenario steps and relative artifact
-    paths always resolve against the repository root, so results do not depend
-    on the caller's cwd.
+    Exit codes for a single run: 0 when the status is ``passed`` or
+    ``recovered``; 1 when it is ``failed`` OR the scenario is a hard-safety
+    violation (``hard: true`` and not ``passed``); 3 when it is
+    ``unconfigured`` (a required env var is missing, so nothing ran); 2 for
+    usage errors.  ``--all`` aggregates the same way: any failed/blocked
+    scenario => 1, else any unconfigured => 3, else 0.  Scenario steps and
+    relative artifact paths always resolve against the repository root, so
+    results do not depend on the caller's cwd.
     """
     if env_gate not in _ENV_GATE_CHOICES:
         raise typer.BadParameter(f"must be one of {', '.join(_ENV_GATE_CHOICES)}") from None
@@ -293,6 +298,8 @@ def validate_run(
 
     if status == "failed" or hard_violation:
         raise typer.Exit(code=1)
+    if status == "unconfigured":
+        raise typer.Exit(code=3)
 
 
 def _run_suite(root: Path, *, category: str | None = None) -> None:
@@ -303,7 +310,8 @@ def _run_suite(root: Path, *, category: str | None = None) -> None:
     ``latest.txt`` is refreshed.  ``category`` restricts the run to matching
     scenarios (the engine filters after loading, so the record reflects only
     that subset).  Exit 1 when any scenario ``failed`` or the suite carries a
-    hard-safety violation.
+    hard-safety violation; otherwise exit 3 when any scenario is
+    ``unconfigured``; otherwise 0.
     """
     from automedia.mcp.server import create_server
 
@@ -361,6 +369,8 @@ def _run_suite(root: Path, *, category: str | None = None) -> None:
 
     if failed or blocked:
         raise typer.Exit(code=1)
+    if statuses.get("unconfigured", 0):
+        raise typer.Exit(code=3)
 
 
 # ---------------------------------------------------------------------------

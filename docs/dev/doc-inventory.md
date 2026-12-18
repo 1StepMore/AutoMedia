@@ -25,7 +25,7 @@
 | docs/dev/KNOWN_ISSUES.md | 6797 | file |
 | docs/dev/adapter-credentials-matrix.md | 4425 | file |
 | docs/dev/agent-era-doc-architecture.md | 18625 | file |
-| docs/dev/agent-reference.md | 27347 | file |
+| docs/dev/agent-reference.md | 27423 | file |
 | docs/dev/agent-troubleshooting.md | 29007 | file |
 | docs/dev/api-gotchas.md | 10981 | file |
 | docs/dev/autonomy.md | 8199 | file |
@@ -112,7 +112,7 @@
 | docs/user/account-management.md | 3314 | file |
 | docs/user/api-reference.md | 21255 | file |
 | docs/user/asset-library.md | 11894 | file |
-| docs/user/cli-reference.md | 34760 | file |
+| docs/user/cli-reference.md | 34836 | file |
 | docs/user/deployment.md | 8996 | file |
 | docs/user/hardware-and-remote-engines.md | 8486 | file |
 | docs/user/hitl-framework.md | 10052 | file |

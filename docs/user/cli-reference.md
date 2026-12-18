@@ -922,7 +922,7 @@ automedia validate matrix
 | Subcommand | Description |
 |--------|------|
 | `list` | Load and list the scenario library (load only, no engine run) |
-| `run` | Run ONE named scenario via the engine; `--scenario` is required (the recursion bound); exits 1 on failed or hard-safety violations |
+| `run` | Run ONE named scenario via the engine; `--scenario` is required (the recursion bound); exits 0 on passed/recovered, 1 on failed or hard-safety violations, 3 on unconfigured (`--all` aggregates the same way) |
 | `report` | Render a run record (verdicts table + per-scenario status lines) |
 | `diff` | Diff the latest two runs, or against an explicit baseline |
 | `coverage` | Run the coverage audit over the scenario library; exits 1 when `missing` is non-empty on any surface |

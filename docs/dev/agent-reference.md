@@ -78,7 +78,7 @@ agent decides alone is final, nothing the director has not seen is accepted.
 
 CLI (run from the repo root so relative artifact paths resolve):
 - `automedia validate list`: load and list the scenario library
-- `automedia validate run --scenario <name>`: run ONE named scenario; `--scenario` is required (the recursion bound); exits 1 on failed or hard-safety violations
+- `automedia validate run --scenario <name>`: run ONE named scenario; `--scenario` is required (the recursion bound); exits 0 on passed/recovered, 1 on failed or hard-safety violations, 3 on unconfigured (`--all` aggregates the same way)
 - `automedia validate report [--run <name|latest>]`: render a run record
 - `automedia validate diff [--baseline <path>]`: diff the latest two runs or a baseline
 - `automedia validate coverage`: static coverage audit (CLI, MCP, gates, modes); exits 1 on declared-but-missing
