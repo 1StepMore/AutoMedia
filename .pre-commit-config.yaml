@@ -54,9 +54,9 @@ repos:
     hooks:
       - id: pytest
         name: pytest
-        # python3 -m pytest puts the repo root on sys.path — required for
-        # `from tests.mock_llm import ...` (bare pytest lacks it). Runs in the
-        # system interpreter (dev env has pytest; the isolated pre-commit venv
+        # Entry stays `python3 -m pytest` (bare pytest now also works via
+        # `pythonpath = ["."]` in pyproject, #756). Runs in the system
+        # interpreter (dev env has pytest; the isolated pre-commit venv
         # only installs the package itself).
         entry: python3 -m pytest tests/ -x -q
         language: system
