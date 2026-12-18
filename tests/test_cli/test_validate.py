@@ -201,15 +201,20 @@ steps:
 """
 
 
-@pytest.fixture()
-def scenarios_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A synthetic scenario library (STANDARDS.md + 4 scenarios), wired via
-    the ``AUTOMEDIA_VALIDATION_SCENARIOS_DIR`` env override."""
-    library = tmp_path / "scenarios"
+def _write_library(library: Path, scenarios: dict[str, str]) -> Path:
+    """Write a synthetic scenario library (STANDARDS.md + the given scenarios)."""
     library.mkdir()
     shutil.copy(STANDARDS_FIXTURE, library / "STANDARDS.md")
-    for filename, content in _SCENARIOS.items():
+    for filename, content in scenarios.items():
         (library / filename).write_text(content, encoding="utf-8")
+    return library
+
+
+@pytest.fixture()
+def scenarios_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A synthetic scenario library (STANDARDS.md + 7 scenarios), wired via
+    the ``AUTOMEDIA_VALIDATION_SCENARIOS_DIR`` env override."""
+    library = _write_library(tmp_path / "scenarios", _SCENARIOS)
     monkeypatch.setenv("AUTOMEDIA_VALIDATION_SCENARIOS_DIR", str(library))
     return library
 
@@ -319,7 +324,8 @@ class TestValidateList:
 
 
 class TestValidateRun:
-    """``validate run`` — one named scenario, exit 1 only on status failed."""
+    """``validate run`` — one named scenario: 0 passed/recovered, 1 failed or
+    hard-safety violation, 3 unconfigured."""
 
     def test_run_passing_scenario_exits_0(self, scenarios_dir: Path, tmp_path: Path) -> None:
         result = runner.invoke(
@@ -355,7 +361,8 @@ class TestValidateRun:
         assert result.exit_code == 0
         assert "Status: passed" in result.output
 
-    def test_run_unconfigured_exits_0(self, scenarios_dir: Path, tmp_path: Path) -> None:
+    def test_run_unconfigured_exits_3(self, scenarios_dir: Path, tmp_path: Path) -> None:
+        """#784: a missing env var is not a pass — unconfigured exits 3."""
         result = runner.invoke(
             app,
             [
@@ -367,7 +374,7 @@ class TestValidateRun:
                 str(tmp_path / "runs"),
             ],
         )
-        assert result.exit_code == 0
+        assert result.exit_code == 3
         assert "unconfigured" in result.output
         assert "SYNTH_REQUIRED_ENV" in result.output
 
@@ -517,7 +524,7 @@ class TestValidateRun:
 
     def test_run_hard_unconfigured_exits_1(self, scenarios_dir: Path, tmp_path: Path) -> None:
         """A hard env-gated scenario that is unconfigured is a violation →
-        exit 1 (NEW: plain unconfigured alone exits 0, hard does not)."""
+        exit 1 (hard safety outranks the plain unconfigured exit 3)."""
         result = runner.invoke(
             app,
             [
@@ -627,6 +634,40 @@ class TestValidateRunAll:
         assert data["run_dir"]
         assert len(data["scenarios"]) == 7
         assert data["counts"]["failed"] >= 1
+
+    def test_run_all_unconfigured_only_exits_3(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """#784: a suite with no failures but unconfigured scenarios is not green."""
+        library = _write_library(
+            tmp_path / "unconfigured-only",
+            {"synth-env-gated.yaml": _SCENARIOS["synth-env-gated.yaml"]},
+        )
+        monkeypatch.setenv("AUTOMEDIA_VALIDATION_SCENARIOS_DIR", str(library))
+        result = runner.invoke(
+            app, ["validate", "run", "--all", "--runs-root", str(tmp_path / "runs")]
+        )
+        assert result.exit_code == 3
+        assert "unconfigured: 1" in result.output
+
+    def test_run_all_failed_outranks_unconfigured(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """#784 aggregation: any failed => 1 even when unconfigured is also present."""
+        library = _write_library(
+            tmp_path / "mixed",
+            {
+                "synth-failing.yaml": _SCENARIOS["synth-failing.yaml"],
+                "synth-env-gated.yaml": _SCENARIOS["synth-env-gated.yaml"],
+            },
+        )
+        monkeypatch.setenv("AUTOMEDIA_VALIDATION_SCENARIOS_DIR", str(library))
+        result = runner.invoke(
+            app, ["validate", "run", "--all", "--runs-root", str(tmp_path / "runs")]
+        )
+        assert result.exit_code == 1
+        assert "failed: 1" in result.output
+        assert "unconfigured: 1" in result.output
 
     def test_run_all_with_scenario_is_usage_error(
         self, scenarios_dir: Path, tmp_path: Path
