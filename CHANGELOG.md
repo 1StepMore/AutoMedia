@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.18.7](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.6...automedia-v1.18.7) (2026-12-18)
+
+
+### Bug Fixes
+
+* **docs:** install with the [openai] extra so LLM calls work ([#759](https://github.com/1StepMore/AutoMedia/issues/759)) ([#845](https://github.com/1StepMore/AutoMedia/issues/845)) ([fd92f98](https://github.com/1StepMore/AutoMedia/commit/fd92f984e055cef237b7fa52b1b897c03396fd6d))
+* **doctor:** enforce a real 15s wall clock on the LLM probe ([#757](https://github.com/1StepMore/AutoMedia/issues/757), [#782](https://github.com/1StepMore/AutoMedia/issues/782)) ([#844](https://github.com/1StepMore/AutoMedia/issues/844)) ([55739db](https://github.com/1StepMore/AutoMedia/commit/55739dbaf0b663fef35950e2d5d6cd7d1aa95860))
+* **tests:** put repo root on sys.path for bare pytest console script ([#756](https://github.com/1StepMore/AutoMedia/issues/756)) ([#846](https://github.com/1StepMore/AutoMedia/issues/846)) ([2ba3b4e](https://github.com/1StepMore/AutoMedia/commit/2ba3b4e628e482937c6b02247518f764174fb4e4))
+* **validate:** exit 3 for unconfigured scenarios ([#784](https://github.com/1StepMore/AutoMedia/issues/784)) ([#842](https://github.com/1StepMore/AutoMedia/issues/842)) ([aa5a505](https://github.com/1StepMore/AutoMedia/commit/aa5a5057d610c7d093eb5d145aeac55daca33bd9))
+
 ## [1.18.6](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.5...automedia-v1.18.6) (2026-12-17)
 
 
