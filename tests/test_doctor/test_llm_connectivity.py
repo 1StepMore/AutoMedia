@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -88,6 +89,18 @@ class TestDoctorLlmConnectivity:
         results = d.check_dependencies()
         llm_result = next(r for r in results if r["name"] == "llm_api")
         assert llm_result["installed"] is False
+
+    def test_missing_openai_extra_names_the_install_command(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given the openai SDK is absent, when the probe runs, then the status
+        names the exact install command instead of a truncated exception."""
+        monkeypatch.setitem(sys.modules, "openai", None)
+
+        installed, status = Doctor._check_llm_api()
+
+        assert installed is False
+        assert 'pip install -e ".[openai]"' in (status or "")
 
     @patch("automedia.core.llm_client.llm_complete")
     def test_llm_connectivity_does_not_block_other_checks(self, mock_llm: MagicMock) -> None:

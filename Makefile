@@ -32,7 +32,7 @@ endef
 # ---- Installation ----------------------------------------------------------
 
 install:
-	$(PYTHON) -m pip install -e .
+	$(PYTHON) -m pip install -e ".[openai]"
 
 install-dev:
 	$(PYTHON) -m pip install -e ".[dev]"

@@ -291,7 +291,9 @@ Verify: Start the server (`python main.py`), check `http://localhost:8188` is re
 > **Docker alternative:** All external dependencies are pre-installed in the Docker image. See [Quick start with Docker](#quick-start-with-docker).
 
 ```bash
-pip install -e .
+# The openai extra is required for every LLM call (it provides the client SDK,
+# also for OpenAI-compatible providers such as DeepSeek or Ollama).
+pip install -e ".[openai]"
 ```
 
 All extras (`pyproject.toml` → `[project.optional-dependencies]`):
@@ -302,8 +304,8 @@ All extras (`pyproject.toml` → `[project.optional-dependencies]`):
 | `.[dev]` | `[openai]`, `[anthropic]`, `[rich]`, `[mcp]` + http client + pytest/ruff/mypy/pre-commit | Working on AutoMedia itself |
 | `.[mcp]` | `mcp` Python SDK | MCP server only |
 | `.[webui]` | fastapi + uvicorn | `automedia ui` (local web UI) |
-| `.[openai]` | OpenAI provider | Using OpenAI models |
-| `.[anthropic]` | Anthropic provider | Using Claude models |
+| `.[openai]` | OpenAI SDK (the LLM client for all providers) | **Required for any LLM call** — OpenAI, DeepSeek, Ollama, … |
+| `.[anthropic]` | Anthropic SDK | Calling Claude models (combine: `".[openai,anthropic]"`) |
 | `.[rich]` | Rich terminal rendering | Prettier CLI output |
 | `.[tts-piper]` | `piper-tts` | Local offline TTS |
 | `.[asr-faster]` | `faster-whisper` + `av<19` | Local offline ASR (see the Whisper note above) |

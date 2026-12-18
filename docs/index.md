@@ -39,8 +39,8 @@ AutoMedia automates content production from **topic selection** through **draft 
 > Full onboarding walkthrough (agent + human): [ONBOARDING](https://github.com/1StepMore/AutoMedia/blob/main/ONBOARDING.md)
 
 ```bash
-# Install
-pip install -e .
+# Install (openai extra = the LLM client SDK, required for any LLM call)
+pip install -e ".[openai]"
 
 # Initialize configuration
 automedia init
