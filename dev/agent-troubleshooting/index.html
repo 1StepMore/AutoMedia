@@ -2995,7 +2995,7 @@ sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w
 <h3 id="server-not-starting">Server not starting<a class="headerlink" href="#server-not-starting" title="Permanent link">&para;</a></h3>
 <p>If <code>python -m automedia.mcp.server</code> fails silently or with an import error:</p>
 <ol>
-<li>Make sure the package is installed: <code>pip install -e .</code></li>
+<li>Make sure the package is installed: <code>pip install -e ".[openai]"</code></li>
 <li>Verify Python version is 3.11+: <code>python --version</code></li>
 <li>Check for missing dependencies: the MCP server requires the <code>mcp</code> Python package (install with <code>pip install -e ".[mcp]"</code>)</li>
 </ol>

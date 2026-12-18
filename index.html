@@ -2240,8 +2240,8 @@
 <blockquote>
 <p>Full onboarding walkthrough (agent + human): <a href="https://github.com/1StepMore/AutoMedia/blob/main/ONBOARDING.md">ONBOARDING</a></p>
 </blockquote>
-<div class="highlight"><pre><span></span><code><span class="c1"># Install</span>
-pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+<div class="highlight"><pre><span></span><code><span class="c1"># Install (openai extra = the LLM client SDK, required for any LLM call)</span>
+pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[openai]"</span>
 
 <span class="c1"># Initialize configuration</span>
 automedia<span class="w"> </span>init
