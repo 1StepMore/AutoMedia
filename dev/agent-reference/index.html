@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2424,7 +2424,7 @@ agent decides alone is final, nothing the director has not seen is accepted.</p>
 <h3 id="driving-surface">Driving surface<a class="headerlink" href="#driving-surface" title="Permanent link">&para;</a></h3>
 <p>CLI (run from the repo root so relative artifact paths resolve):
 - <code>automedia validate list</code>: load and list the scenario library
-- <code>automedia validate run --scenario &lt;name&gt;</code>: run ONE named scenario; <code>--scenario</code> is required (the recursion bound); exits 1 on failed or hard-safety violations
+- <code>automedia validate run --scenario &lt;name&gt;</code>: run ONE named scenario; <code>--scenario</code> is required (the recursion bound); exits 0 on passed/recovered, 1 on failed or hard-safety violations, 3 on unconfigured (<code>--all</code> aggregates the same way)
 - <code>automedia validate report [--run &lt;name|latest&gt;]</code>: render a run record
 - <code>automedia validate diff [--baseline &lt;path&gt;]</code>: diff the latest two runs or a baseline
 - <code>automedia validate coverage</code>: static coverage audit (CLI, MCP, gates, modes); exits 1 on declared-but-missing
