@@ -7,6 +7,7 @@ on ``$PATH`` (or reachable via HTTP in the case of ComfyUI).
 from __future__ import annotations
 
 import concurrent.futures
+import contextlib
 import os
 import platform
 import shutil
@@ -453,6 +454,13 @@ class Doctor:
         purpose — a non-daemon worker (or a joined ``ThreadPoolExecutor``)
         would keep the ``doctor`` process alive after the budget expired.
         """
+        # Pre-warm the SDK import before starting the clock (#847): a cold
+        # ``import openai`` can take >10 s on a slow filesystem, which would
+        # otherwise eat most of the budget and make the probe time out even
+        # when the provider answers quickly.  The import inside
+        # ``_probe_llm_api`` then hits ``sys.modules`` and is cheap.
+        with contextlib.suppress(ImportError):
+            import openai  # noqa: F401  # pre-warm: cold import can be very slow
         outcome: concurrent.futures.Future[tuple[bool, str | None]] = concurrent.futures.Future()
 
         def _run() -> None:
