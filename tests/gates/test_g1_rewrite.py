@@ -45,10 +45,10 @@ def test_judge_fail_with_rewrite_is_retryable(
 ) -> None:
     seen: dict[str, Any] = {}
 
-    def _fake_rewrite(content: str, reason: str) -> str | None:
+    def _fake_rewrite(content: str, reason: str) -> tuple[str | None, str | None]:
         seen["content"] = content
         seen["reason"] = reason
-        return _REWRITTEN
+        return _REWRITTEN, None
 
     _judge_fail(monkeypatch, ["三段式结构", "节奏均匀"])
     monkeypatch.setattr(_RewriteMockKey, _fake_rewrite)
@@ -74,7 +74,7 @@ def test_judge_fail_without_rewrite_stays_non_retryable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _judge_fail(monkeypatch, ["三段式结构"])
-    monkeypatch.setattr(_RewriteMockKey, lambda content, reason: None)
+    monkeypatch.setattr(_RewriteMockKey, lambda content, reason: (None, "rewrite returned no usable content"))
 
     result = G1Humanizer().execute({"content": _CONTENT, "config": {"enable_llm": True}})
 
@@ -96,10 +96,14 @@ def test_rewrite_exception_is_fail_closed(monkeypatch: pytest.MonkeyPatch) -> No
         raise RuntimeError("rewrite provider failed (simulated)")
 
     monkeypatch.setattr("automedia.gates.humanizer.load_prompt", _boom)
-    assert humanizer_module._attempt_g1_rewrite(content, "reason") is None
+    rewritten, failure = humanizer_module._attempt_g1_rewrite(content, "reason")
+    assert rewritten is None
+    assert "RuntimeError" in (failure or "")
 
     monkeypatch.setattr("automedia.gates.humanizer.llm_complete_structured_safe", _boom)
-    assert humanizer_module._attempt_g1_rewrite(content, "reason") is None
+    rewritten, failure = humanizer_module._attempt_g1_rewrite(content, "reason")
+    assert rewritten is None
+    assert "RuntimeError" in (failure or "")
 
 
 # ---------------------------------------------------------------------------
@@ -117,7 +121,77 @@ def test_rewrite_identical_to_original_is_rejected(monkeypatch: pytest.MonkeyPat
         lambda _prompt, **_kwargs: G1RewriteResult(rewritten_content=same),
     )
 
-    assert humanizer_module._attempt_g1_rewrite(content, "reason") is None
+    rewritten, failure = humanizer_module._attempt_g1_rewrite(content, "reason")
+    assert rewritten is None
+    assert failure == "rewrite returned unchanged content"
+
+
+# ---------------------------------------------------------------------------
+# (4b) The rewrite asks the client to disable thinking (#851)
+# ---------------------------------------------------------------------------
+
+
+def test_rewrite_requests_thinking_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A reasoning model must not spend the rewrite budget on its thinking.
+
+    #851: the structured rewrite emitted the whole document and the model
+    burned all 16000 tokens on hidden reasoning, so the JSON was truncated and
+    the rewrite was lost.  The call site opts into the #525 disable body.
+    """
+    seen: dict[str, Any] = {}
+
+    def _fake_structured(_prompt: str, **kwargs: Any) -> G1RewriteResult:
+        seen.update(kwargs)
+        return G1RewriteResult(rewritten_content="完全不同的改写稿。")
+
+    monkeypatch.setattr("automedia.gates.humanizer.llm_complete_structured_safe", _fake_structured)
+
+    rewritten, failure = humanizer_module._attempt_g1_rewrite("原稿内容。", "理由")
+    assert rewritten == "完全不同的改写稿。"
+    assert failure is None
+    assert seen["response_format"] is G1RewriteResult
+    assert seen["disable_thinking"] is True
+
+
+# ---------------------------------------------------------------------------
+# (4c) Truncation is reported distinctly from "style-level can't be fixed" (#851)
+# ---------------------------------------------------------------------------
+
+
+def test_truncation_failure_reason_is_distinct(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A truncated rewrite must not be mislabeled as 'style-level unfixable'."""
+    _judge_fail(monkeypatch, ["贴纸标题感", "分类罗列"])
+
+    def _truncated(_content: str, _reason: str) -> tuple[None, str]:
+        return None, "rewrite truncated by max_tokens (structured output incomplete)"
+
+    monkeypatch.setattr(_RewriteMockKey, _truncated)
+
+    result = G1Humanizer().execute({"content": _CONTENT, "config": {"enable_llm": True}})
+
+    assert result["passed"] is False
+    assert result["non_retryable"] is True
+    reason = result["non_retryable_reason"]
+    assert "truncated" in reason
+    assert "cut off" in reason
+    assert "regex rewrite cannot address them" not in reason
+
+
+def test_rewrite_truncation_llmerror_returns_truncated_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The rewrite seam maps a truncated LLMError to a truncation reason."""
+    from automedia.core.llm_client import LLMError
+
+    def _boom(_prompt: str, **_kwargs: Any) -> G1RewriteResult:
+        err = LLMError("structured output truncated by max_tokens")
+        err.truncated = True
+        raise err
+
+    monkeypatch.setattr("automedia.gates.humanizer.llm_complete_structured_safe", _boom)
+    rewritten, failure = humanizer_module._attempt_g1_rewrite("原稿内容。", "理由")
+    assert rewritten is None
+    assert failure == "rewrite truncated by max_tokens (structured output incomplete)"
 
 
 # ---------------------------------------------------------------------------
@@ -127,7 +201,7 @@ def test_rewrite_identical_to_original_is_rejected(monkeypatch: pytest.MonkeyPat
 
 def test_passed_semantics_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
     _judge_fail(monkeypatch, ["贴纸标题感"])
-    monkeypatch.setattr(_RewriteMockKey, lambda content, reason: _REWRITTEN)
+    monkeypatch.setattr(_RewriteMockKey, lambda content, reason: (_REWRITTEN, None))
 
     result = G1Humanizer().execute({"content": _CONTENT, "config": {"enable_llm": True}})
 

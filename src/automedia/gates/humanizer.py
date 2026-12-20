@@ -42,7 +42,7 @@ from pydantic import BaseModel, Field
 from structlog import get_logger
 
 from automedia.core.env_overlay import env_lookup
-from automedia.core.llm_client import llm_complete_structured_safe
+from automedia.core.llm_client import LLMError, llm_complete_structured_safe
 from automedia.gates._context import GateContext
 from automedia.gates._result import CheckResult, build_gate_result
 from automedia.gates.base import BaseGate
@@ -742,7 +742,10 @@ def _rewrite_content(content: str) -> str:
 #: hung provider burned the whole scenario budget.  Same mechanism as
 #: :func:`llm_check_with_fallback`: a worker thread plus
 #: ``future.result(timeout=...)`` — no new threading/signal machinery.
-_G1_REWRITE_TIMEOUT_S = 180
+#: Raised from 180s for #851: a truncated structured rewrite may need one
+#: escalated retry (the structured cap is now 32000), and the first attempt
+#: alone can spend ~165s when a reasoning model burns 16000 tokens thinking.
+_G1_REWRITE_TIMEOUT_S = 300
 
 #: Default rewrite-attempt budget for the LLM-judge path (issue #651).
 #: ``llm.text_generation.max_rewrite_attempts`` overrides it; users need not
@@ -771,20 +774,16 @@ class G1RewriteResult(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
-def _attempt_g1_rewrite(content: str, reason: str) -> str | None:
-    """Request one structured rewrite; return content or ``None`` (fail-closed).
+def _attempt_g1_rewrite(content: str, reason: str) -> tuple[str | None, str | None]:
+    """Request one structured rewrite; return ``(content, failure_reason)``.
 
-    Any provider/parse exception, an empty result, or a call exceeding
-    ``_G1_REWRITE_TIMEOUT_S`` yields ``None`` so the caller keeps the #642
-    stop-the-bleeding behavior instead of emitting a half-product.  The
-    timeout reuses the shared :func:`submit_bounded` mechanism (worker
-    thread + ``future.result(timeout=...)``, shutdown WITHOUT waiting so a
-    still-running provider call cannot re-block the pipeline after the
-    result was already abandoned — that would defeat the
-    180s bound the budget exists to enforce.  A result that is identical to
-    the original once whitespace is stripped is also rejected — that is
-    exactly the ``before == after`` idle retry the plan-A rewrite exists to
-    prevent.
+    On success returns ``(rewritten_text, None)``.  Any provider/parse
+    exception, an empty/identical result, or a call exceeding
+    ``_G1_REWRITE_TIMEOUT_S`` is caught, logged and collapsed to
+    ``(None, reason)`` (issue #640 / #651 / #851) — never propagated.  The
+    reason distinguishes truncation/timeout from "no usable content" so the
+    gate can report it honestly instead of conflating it with style-level
+    findings that regex cannot address.
     """
     try:
         prompt = load_prompt(
@@ -792,21 +791,36 @@ def _attempt_g1_rewrite(content: str, reason: str) -> str | None:
             content=content,
             failure_reason=reason,
         )
+        # #851: the rewrite emits the whole document, so a reasoning model can
+        # spend the entire max_tokens budget on its thinking trace and truncate
+        # the JSON (→ nothing usable).  Ask the LLM client to force the #525
+        # thinking-disable body on gateways known to accept it; the structured
+        # path also keeps one escalated retry as a safety net.
         rewrite = submit_bounded(
-            lambda: llm_complete_structured_safe(prompt, response_format=G1RewriteResult),
+            lambda: llm_complete_structured_safe(
+                prompt,
+                response_format=G1RewriteResult,
+                disable_thinking=True,
+            ),
             _G1_REWRITE_TIMEOUT_S,
         )
-    except Exception:
-        log.warning("G1 rewrite attempt failed (fail-closed)", exc_info=True)
-        return None
+    except Exception as exc:
+        if isinstance(exc, LLMError) and getattr(exc, "truncated", False):
+            failure = "rewrite truncated by max_tokens (structured output incomplete)"
+        elif isinstance(exc, TimeoutError):
+            failure = "rewrite timed out"
+        else:
+            failure = f"rewrite failed ({type(exc).__name__})"
+        log.warning("G1 rewrite attempt failed (fail-closed)", failure=failure, exc_info=True)
+        return None, failure
     rewritten = getattr(rewrite, "rewritten_content", None)
     if not isinstance(rewritten, str) or not rewritten.strip():
         log.warning("G1 rewrite returned empty content (fail-closed)")
-        return None
+        return None, "rewrite returned empty content"
     if "".join(rewritten.split()) == "".join(content.split()):
         log.warning("G1 rewrite identical to original (fail-closed)")
-        return None
-    return rewritten
+        return None, "rewrite returned unchanged content"
+    return rewritten, None
 
 
 def _rewrite_state(gate_context: GateContext | dict[str, Any]) -> dict[str, Any]:
@@ -1020,13 +1034,14 @@ class G1Humanizer(BaseGate):
 
                 rejected: str | None = None
                 rewritten: str | None = None
+                rewrite_failure: str | None = None
                 if attempts >= max_attempts:
                     # Budget spent in earlier rounds — do not call the LLM
                     # again; the scenario timeout must not be burned here.
                     rejected = f"rewrite budget exhausted after {attempts} attempts"
                 else:
                     started = time.monotonic()
-                    rewritten = _attempt_g1_rewrite(content, reason)
+                    rewritten, rewrite_failure = _attempt_g1_rewrite(content, reason)
                     total_s += time.monotonic() - started
                     if rewritten is not None:
                         attempts += 1
@@ -1080,12 +1095,21 @@ class G1Humanizer(BaseGate):
                     # the regex-only rewrite cannot address structural
                     # findings, so retrying would burn tokens for nothing.
                     # No rewrite happened → no bookkeeping keys.
+                    # #851: report truncation/timeout distinctly from "judge
+                    # findings are style-level and regex can't fix them".
                     result["non_retryable"] = True
-                    result["non_retryable_reason"] = (
-                        "llm-judge findings are structural/style-level and the "
-                        "targeted rewrite produced no usable content; "
-                        "regex rewrite cannot address them"
-                    )
+                    detail = rewrite_failure or "rewrite produced no usable content"
+                    if rewrite_failure and "truncated" in rewrite_failure:
+                        result["non_retryable_reason"] = (
+                            f"targeted rewrite failed: {detail}; "
+                            "the model output was cut off before a usable rewrite could be parsed"
+                        )
+                    else:
+                        result["non_retryable_reason"] = (
+                            "llm-judge findings are structural/style-level and the "
+                            f"targeted rewrite produced no usable content ({detail}); "
+                            "regex rewrite cannot address them"
+                        )
             return result
 
         # ------------------------------------------------------------------
