@@ -1671,6 +1671,49 @@ class TestResolveExtraBody:
         assert explicit["thinking"]["type"] == "disabled"
 
 
+class TestResolveThinkingDisableExtraBody:
+    """Forced thinking-disable reuses the #525 shape registry (#851)."""
+
+    def test_force_on_known_gateway_host(self) -> None:
+        from automedia.core.llm_client import resolve_thinking_disable_extra_body
+
+        spec = {"provider": "openai", "base_url": "https://developer.amd.com.cn/radeon/api/v1"}
+        assert resolve_thinking_disable_extra_body(spec, force=True) == {
+            "chat_template_kwargs": {"enable_thinking": False}
+        }
+
+    def test_force_on_known_provider(self) -> None:
+        from automedia.core.llm_client import resolve_thinking_disable_extra_body
+
+        spec = {"provider": "spark", "base_url": "https://maas.example/v1"}
+        assert resolve_thinking_disable_extra_body(spec, force=True) == {
+            "chat_template_kwargs": {"enable_thinking": False}
+        }
+
+    def test_force_on_unknown_gateway_sends_nothing(self) -> None:
+        from automedia.core.llm_client import resolve_thinking_disable_extra_body
+
+        spec = {"provider": "openai", "base_url": "https://api.openai.com/v1"}
+        assert resolve_thinking_disable_extra_body(spec, force=True) is None
+
+    def test_no_force_keeps_absent_flag_byte_identical(self) -> None:
+        from automedia.core.llm_client import resolve_thinking_disable_extra_body
+
+        spec = {"provider": "openai", "base_url": "https://developer.amd.com.cn/radeon/api/v1"}
+        assert resolve_thinking_disable_extra_body(spec) is None
+
+    def test_explicit_user_body_still_wins(self) -> None:
+        from automedia.core.llm_client import resolve_thinking_disable_extra_body
+
+        explicit = {"chat_template_kwargs": {"enable_thinking": False, "top_p": 0.9}}
+        spec = {
+            "provider": "openai",
+            "base_url": "https://developer.amd.com.cn/radeon/api/v1",
+            "extra_body": explicit,
+        }
+        assert resolve_thinking_disable_extra_body(spec, force=True) == explicit
+
+
 class TestExtraBodyPassthrough:
     """The retry wrappers and public APIs carry extra_body end to end."""
 

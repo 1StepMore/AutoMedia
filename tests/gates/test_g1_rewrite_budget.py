@@ -63,11 +63,11 @@ def test_rewrite_stops_at_max_attempts(monkeypatch: pytest.MonkeyPatch) -> None:
     _judge_fail(monkeypatch)
     counter = {"n": 0}
 
-    def _fake_rewrite(_content: str, _reason: str) -> str:
+    def _fake_rewrite(_content: str, _reason: str) -> tuple[str, None]:
         counter["n"] += 1
         # Every round produces a substantively different rewrite — only the
         # round budget can stop this loop.
-        return f"改写第{counter['n']}版：人工智能正在重塑日常生活的每个角落，未来值得期待。"
+        return f"改写第{counter['n']}版：人工智能正在重塑日常生活的每个角落，未来值得期待。", None
 
     monkeypatch.setattr(_RewriteKey, _fake_rewrite)
     gate = G1Humanizer()
@@ -98,7 +98,7 @@ def test_rewrite_stops_when_output_barely_changes(monkeypatch: pytest.MonkeyPatc
 
     # Both rounds return a rewrite nearly identical to their input text
     # (whitespace-insensitive ratio > 0.95, yet not byte-identical).
-    monkeypatch.setattr(_RewriteKey, lambda content, reason: content + "微。")
+    monkeypatch.setattr(_RewriteKey, lambda content, reason: (content + "微。", None))
 
     gate = G1Humanizer()
     ctx = _make_ctx()
@@ -128,7 +128,9 @@ def test_rewrite_timeout_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr("automedia.gates.humanizer.llm_complete_structured_safe", _timeout)
 
-    assert humanizer_module._attempt_g1_rewrite(_CONTENT, "reason") is None
+    rewritten, failure = humanizer_module._attempt_g1_rewrite(_CONTENT, "reason")
+    assert rewritten is None
+    assert failure == "rewrite timed out"
 
 
 # ---------------------------------------------------------------------------
@@ -140,9 +142,9 @@ def test_bookkeeping_written(monkeypatch: pytest.MonkeyPatch) -> None:
     _judge_fail(monkeypatch)
     counter = {"n": 0}
 
-    def _fake_rewrite(_content: str, _reason: str) -> str:
+    def _fake_rewrite(_content: str, _reason: str) -> tuple[str, None]:
         counter["n"] += 1
-        return f"第{counter['n']}次实质改写：内容与上一轮明显不同。"
+        return f"第{counter['n']}次实质改写：内容与上一轮明显不同。", None
 
     monkeypatch.setattr(_RewriteKey, _fake_rewrite)
     gate = G1Humanizer()

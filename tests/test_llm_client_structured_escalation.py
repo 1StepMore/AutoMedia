@@ -285,33 +285,114 @@ class TestStructuredBudgetEscalation:
     @patch("automedia.core.llm_client._llm_chat_completion_with_retry")
     @patch("automedia.core.llm_client._llm_structured_completion_with_retry")
     @patch("automedia.core.llm_client._build_client")
+    def test_escalates_past_the_plain_text_cap(
+        self,
+        mock_build: MagicMock,
+        mock_struct: MagicMock,
+        mock_chat: MagicMock,
+    ) -> None:
+        """A 16000-token structured call still gets one rung: 16000 -> 32000.
+
+        The plain-text cap is 16000, so the old shared limit left
+        ``min(16000 * 2, 16000) == 16000``: the first truncation was fatal
+        exactly where reasoning models need the retry most (#851).
+        """
+        mock_build.return_value = MagicMock()
+        mock_struct.side_effect = [
+            _length_finish_error(),
+            _parsed_response(_SpotCheck(score=0.8, summary="ok")),
+        ]
+        mock_chat.return_value = _chat_response(
+            TRUNCATED_JSON, finish_reason="length", completion_tokens=16000
+        )
+
+        result = llm_complete_structured_safe(
+            "evaluate this draft",
+            response_format=_SpotCheck,
+            config=_config(max_tokens=16000),
+        )
+
+        assert result.score == 0.8
+        budgets = [call[1]["max_tokens"] for call in mock_struct.call_args_list]
+        assert budgets == [16000, 32000]
+
+    @patch("automedia.core.llm_client._llm_chat_completion_with_retry")
+    @patch("automedia.core.llm_client._llm_structured_completion_with_retry")
+    @patch("automedia.core.llm_client._build_client")
     def test_cap_reached_does_not_retry(
         self,
         mock_build: MagicMock,
         mock_struct: MagicMock,
         mock_chat: MagicMock,
     ) -> None:
-        """At the 16000-token cap a truncation is attributable, not retried."""
+        """At the structured cap a truncation is attributable, not retried."""
         mock_build.return_value = MagicMock()
         mock_struct.side_effect = _length_finish_error()
         mock_chat.return_value = _chat_response(
-            TRUNCATED_JSON, finish_reason="length", completion_tokens=16000
+            TRUNCATED_JSON, finish_reason="length", completion_tokens=32000
         )
 
         with pytest.raises(LLMError, match="truncated") as excinfo:
             llm_complete_structured_safe(
                 "evaluate this draft",
                 response_format=_SpotCheck,
-                config=_config(max_tokens=16000),
+                config=_config(max_tokens=32000),
             )
 
         assert mock_struct.call_count == 1
         assert mock_chat.call_count == 1
         error = excinfo.value
         assert error.truncated is True
-        assert error.provenance["max_tokens"] == 16000
+        assert error.provenance["max_tokens"] == 32000
         assert error.provenance["finish_reason"] == "length"
-        assert error.provenance["completion_tokens"] == 16000
+        assert error.provenance["completion_tokens"] == 32000
+
+    @patch("automedia.core.llm_client._llm_chat_completion_with_retry")
+    @patch("automedia.core.llm_client._llm_structured_completion_with_retry")
+    @patch("automedia.core.llm_client._build_client")
+    def test_disable_thinking_reaches_the_request(
+        self,
+        mock_build: MagicMock,
+        mock_struct: MagicMock,
+        mock_chat: MagicMock,
+    ) -> None:
+        """``disable_thinking`` adds the #525 body for a known gateway (#851)."""
+        mock_build.return_value = MagicMock()
+        mock_struct.return_value = _parsed_response(_SpotCheck(score=0.8, summary="ok"))
+        config = _config(max_tokens=2048)
+        config["llm"]["text_generation"]["base_url"] = "https://developer.amd.com.cn/radeon/api/v1"
+
+        llm_complete_structured_safe(
+            "rewrite this draft",
+            response_format=_SpotCheck,
+            config=config,
+            disable_thinking=True,
+        )
+
+        kwargs = mock_struct.call_args[1]
+        assert kwargs["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+
+    @patch("automedia.core.llm_client._llm_chat_completion_with_retry")
+    @patch("automedia.core.llm_client._llm_structured_completion_with_retry")
+    @patch("automedia.core.llm_client._build_client")
+    def test_disable_thinking_unknown_gateway_stays_byte_identical(
+        self,
+        mock_build: MagicMock,
+        mock_struct: MagicMock,
+        mock_chat: MagicMock,
+    ) -> None:
+        """An unmapped gateway never receives an unsupported body (#851)."""
+        mock_build.return_value = MagicMock()
+        mock_struct.return_value = _parsed_response(_SpotCheck(score=0.8, summary="ok"))
+
+        llm_complete_structured_safe(
+            "rewrite this draft",
+            response_format=_SpotCheck,
+            config=_config(max_tokens=2048),
+            disable_thinking=True,
+        )
+
+        assert mock_struct.call_args[1].get("extra_body") is None
 
     @patch("automedia.core.llm_client._llm_chat_completion_with_retry")
     @patch("automedia.core.llm_client._llm_structured_completion_with_retry")

@@ -369,9 +369,9 @@ _EMPTY_CONTENT_ESCALATION_FACTOR: int = 2
 _EMPTY_CONTENT_ESCALATION_CAP: int = 16000
 
 
-def _escalated_budget(max_tokens: int) -> int:
-    """Return the retry budget: ``2x`` the base, capped at 16000 (#612)."""
-    return min(max_tokens * _EMPTY_CONTENT_ESCALATION_FACTOR, _EMPTY_CONTENT_ESCALATION_CAP)
+def _escalated_budget(max_tokens: int, cap: int = _EMPTY_CONTENT_ESCALATION_CAP) -> int:
+    """Return the retry budget: ``2x`` the base, capped at *cap* (#612)."""
+    return min(max_tokens * _EMPTY_CONTENT_ESCALATION_FACTOR, cap)
 
 
 #: Upper bound (seconds) for the escalated retry's wall clock.  Same policy
@@ -479,8 +479,15 @@ def _empty_content_error(
 # #624 fixed the plain-text path only, so a structured call re-asked every
 # provider in the chain with the same thin budget and ended in "0 provider(s)
 # remaining".  The policy here is deliberately the same as #624: retry exactly
-# once at ``_escalated_budget()`` (2x, capped at 16000) and only when the
-# failure is a truncation — any other failure keeps the configured budget.
+# once at ``_escalated_budget()`` (2x) and only when the failure is a
+# truncation — any other failure keeps the configured budget.
+#
+# The structured cap is deliberately higher than the plain-text 16000 (#851):
+# a structured payload carries the schema envelope on top of the full content,
+# and a reasoning model shares the budget with its thinking trace.  With the
+# old shared cap a call already configured at 16000 had NO second rung left
+# (``min(16000 * 2, 16000) == 16000``), so the first truncation was fatal.
+_STRUCTURED_ESCALATION_CAP: int = 32000
 
 
 class _StructuredTruncationError(LLMError):
@@ -892,6 +899,35 @@ def resolve_extra_body(spec: dict[str, Any] | None) -> dict[str, Any] | None:
             str(spec.get("base_url") or ""),
         )
     return None
+
+
+def resolve_thinking_disable_extra_body(
+    spec: dict[str, Any] | None, *, force: bool = False
+) -> dict[str, Any] | None:
+    """Resolve the request body, optionally forcing thinking off (#851).
+
+    :func:`resolve_extra_body` already returns the disable body when the
+    spec declares ``reasoning_model: true`` or carries an explicit
+    ``extra_body``.  ``force=True`` additionally applies it on gateways
+    KNOWN to accept the parameter (the same host/provider maps
+    :func:`thinking_disable_body` resolves), so a call that is known to be
+    reasoning-heavy can opt out of the thinking trace without a new config
+    switch.  Unknown gateways keep the byte-identical request: sending an
+    unsupported body there would be a hard 400, and an explicit user body
+    always wins verbatim.
+    """
+    body = resolve_extra_body(spec)
+    if body is not None or not force or not isinstance(spec, dict):
+        return body
+    provider = str(spec.get("provider") or "")
+    base_url = str(spec.get("base_url") or "")
+    known_gateway = (
+        _gateway_host(base_url) in _THINKING_SHAPE_BY_GATEWAY_HOST
+        or provider.strip().lower() in _THINKING_SHAPE_BY_PROVIDER
+    )
+    if not known_gateway:
+        return None
+    return thinking_disable_body(provider, base_url)
 
 
 # ---------------------------------------------------------------------------
@@ -1477,6 +1513,7 @@ def _structured_completion_with_fallback(
     temperature: float | None = None,
     max_tokens: int | None = None,
     task_type: str = "text_generation",
+    disable_thinking: bool = False,
 ) -> _ModelT:
     """Try structured completion; fall back to manual JSON parse.
 
@@ -1503,6 +1540,12 @@ def _structured_completion_with_fallback(
     task_type:
         Config section under ``llm`` to read (e.g. ``text_generation``,
         ``vision``, ``subtitle_proofread``).
+    disable_thinking:
+        Force the #525 thinking-disable body for this call on gateways known
+        to accept it (``resolve_thinking_disable_extra_body``).  Reasoning
+        models share ``max_tokens`` between the thinking trace and the
+        payload; a call whose entire output is the rewritten document can
+        otherwise spend the whole budget on hidden reasoning (#851).
 
     Returns
     -------
@@ -1557,8 +1600,11 @@ def _structured_completion_with_fallback(
             )
             # Thinking-disable pathway (#525): resolved once per spec so the
             # beta call, both manual-parse fallbacks and the repair call all
-            # carry the same body.
-            resolved_extra_body: dict[str, Any] | None = resolve_extra_body(spec)
+            # carry the same body.  ``disable_thinking`` (#851) forces it on
+            # known reasoning gateways even when the spec is not marked.
+            resolved_extra_body: dict[str, Any] | None = resolve_thinking_disable_extra_body(
+                spec, force=disable_thinking
+            )
 
             def _attempt(
                 budget: int,
@@ -1748,10 +1794,11 @@ def _structured_completion_with_fallback(
                     raise error from exc
                 return parsed_body, provenance
 
-            # #625: retry exactly ONCE with a larger budget (2x, capped at
-            # 16000) when the attempt was cut off by max_tokens.  Any other
-            # failure keeps the configured budget and its historical path.
-            escalation_target: int = _escalated_budget(resolved_max)
+            # #625/#851: retry exactly ONCE with a larger budget (2x, capped
+            # at the structured cap) when the attempt was cut off by
+            # max_tokens.  Any other failure keeps the configured budget and
+            # its historical path.
+            escalation_target: int = _escalated_budget(resolved_max, _STRUCTURED_ESCALATION_CAP)
             escalated_timeout: float | None = _escalated_timeout(spec.get("timeout"))
             attempt: int = 1
             budget: int = resolved_max
@@ -1831,6 +1878,7 @@ def llm_complete_structured_safe(
     temperature: float | None = None,
     max_tokens: int | None = None,
     task_type: str = "text_generation",
+    disable_thinking: bool = False,
 ) -> _ModelT:
     """Send a structured completion request with automatic fallback.
 
@@ -1858,6 +1906,9 @@ def llm_complete_structured_safe(
     task_type:
         Config section under ``llm`` to read (e.g. ``text_generation``,
         ``vision``, ``subtitle_proofread``).
+    disable_thinking:
+        Force the #525 thinking-disable body on gateways known to accept it
+        (#851) — used by calls whose entire output is a rewritten document.
 
     Returns
     -------
@@ -1888,6 +1939,7 @@ def llm_complete_structured_safe(
         temperature=temperature,
         max_tokens=max_tokens,
         task_type=task_type,
+        disable_thinking=disable_thinking,
     )
 
 
