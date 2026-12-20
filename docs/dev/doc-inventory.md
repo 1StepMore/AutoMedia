@@ -5,7 +5,7 @@
 | Path | Size (bytes) | Type |
 |------|-------------:|------|
 | AGENTS.md | 15721 | file |
-| README.md | 38845 | file |
+| README.md | 38951 | file |
 | docs/AGENTS.md | 827 | file |
 | docs/adr | — | dir |
 | docs/adr/ADR-001-singleton-registry-unification.md | 4740 | file |
@@ -112,7 +112,7 @@
 | docs/user/account-management.md | 3314 | file |
 | docs/user/api-reference.md | 21255 | file |
 | docs/user/asset-library.md | 11894 | file |
-| docs/user/cli-reference.md | 34836 | file |
+| docs/user/cli-reference.md | 35507 | file |
 | docs/user/deployment.md | 8996 | file |
 | docs/user/hardware-and-remote-engines.md | 8486 | file |
 | docs/user/hitl-framework.md | 10052 | file |

@@ -353,7 +353,7 @@ See [Windows Deployment](docs/user/windows-deployment.md) for WSL2, Docker Deskt
 
 ```bash
 # Zero-credential sample run (presentation / smoke test)
-automedia demo
+automedia demo   # output: ~/.automedia/demo/projects/<project_id>/ (outside this repo; clean: rm -rf ~/.automedia/demo)
 
 # Initialize configuration
 automedia init

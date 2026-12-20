@@ -215,8 +215,14 @@ automedia demo
 ```
 
 Produces a complete, gate-checked sample project (deterministic fake-LLM
-text + Pillow-rendered images) under `~/.automedia/demo/` — no LLM key, no
-network, none of your real configuration touched. Everything inside is
+text + Pillow-rendered images) in `~/.automedia/demo/projects/<project_id>/`
+with its sandbox config in `~/.automedia/demo/config/` — no LLM key, no
+network, none of your real configuration touched. That path is outside this
+repository checkout (it follows your home directory via `Path.home()`: `$HOME`
+on Linux/macOS, `%USERPROFILE%` on Windows, and the demo overrides
+`AUTOMEDIA_CONFIG_DIR` / `AUTOMEDIA_PROJECTS_DIR` for its own run, so a
+user-set value does not relocate it), so cleaning or re-cloning the repo does
+not remove it; delete it with `rm -rf ~/.automedia/demo`. Everything inside is
 **synthetic demo data** for presentations and smoke tests. See
 [docs/user/cli-reference.md](docs/user/cli-reference.md).
 
