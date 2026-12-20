@@ -376,7 +376,8 @@ class CLIAdapter:
         way no matter where the caller launched the process (#718).  A leading
         bare ``automedia`` token resolves to ``sys.executable -m automedia``
         so steps do not depend on the console script being on the child's
-        PATH (#564).
+        PATH (#564); a leading ``python3``/``python`` token resolves to
+        ``sys.executable`` because Windows has no ``python3`` on PATH (#855).
         """
         command = step.command
         if command is None:
@@ -409,6 +410,13 @@ class CLIAdapter:
             # interpreter so every CLI step executes the same ``automedia``
             # package the engine itself runs, on every platform.
             parts = [sys.executable, "-m", "automedia", *parts[1:]]
+        if isinstance(parts, list) and parts and parts[0].lower() in ("python3", "python"):
+            # Windows has no ``python3`` on PATH, so a scenario step that seeds
+            # state with ``python3 -c ...`` dies with exit 9009 ("program not
+            # found") and cascades into the next step (#855).  Resolve the
+            # leading interpreter token to the running interpreter, keeping
+            # every argument byte-identical.
+            parts = [sys.executable, *parts[1:]]
         if isinstance(parts, list) and parts:
             # Windows resolves a bare executable name through system32 before
             # PATH, so ``find``/``grep``/... would hit the Windows text tools
