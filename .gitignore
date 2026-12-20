@@ -141,3 +141,6 @@ reports/
 /.agents/autonomy/
 
 /包2-AutoMedia.zip
+
+# 本地租约锁（各机本地状态，不提交）
+.coding-agent.lock
