@@ -4341,6 +4341,15 @@ automedia<span class="w"> </span>demo<span class="w"> </span>--keep-env<span cla
 <p>The run stops at H0 (awaiting_review) exactly like a production run, so
 presentations show the real HITL behavior. A <code>DEMO.md</code> marker in the project
 directory states that the content is synthetic.</p>
+<p><strong>Where the output goes:</strong> <code>automedia demo</code> writes the project to
+<code>~/.automedia/demo/projects/&lt;project_id&gt;/</code> (draft, images and <code>gate-report/</code>),
+with its sandbox config in <code>~/.automedia/demo/config/</code>. This is <strong>outside the
+repository checkout</strong> — cleaning or re-cloning the repo does not remove it. The
+base follows your home directory (<code>Path.home()</code>: <code>$HOME</code> on Linux/macOS,
+<code>%USERPROFILE%</code> on Windows), and the demo overrides <code>AUTOMEDIA_CONFIG_DIR</code> /
+<code>AUTOMEDIA_PROJECTS_DIR</code> for its own run, so a value you set yourself does not
+relocate the demo output. To remove it, delete the whole folder:
+<code>rm -rf ~/.automedia/demo</code> (everything inside is synthetic demo data).</p>
 <h2 id="automedia-ui"><code>automedia ui</code><a class="headerlink" href="#automedia-ui" title="Permanent link">&para;</a></h2>
 <p>Minimal local web UI over the SDK — config + dependency view, one pipeline
 run with live progress, project results, account metadata.</p>
