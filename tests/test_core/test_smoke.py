@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from automedia.gates.base import BaseGate
 from automedia.pipelines.runner import _MODE_MAP, run_full_pipeline
 
@@ -167,8 +169,12 @@ class TestResumeFromNoCrash:
         mock_project: MagicMock,
         mock_config: MagicMock,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Resume from G0 works — gates are sliced from G0 onward."""
+        # G0 is frozen by default (#859); resume mechanics are tested against
+        # the full plan, with the freeze covered by tests/test_gates_frozen.py.
+        monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
         mock_proj = MagicMock()
         mock_proj.project_id = "resume-001"
         mock_proj.project_dir = str(tmp_path / "resume-proj")
@@ -205,8 +211,12 @@ class TestResumeFromNoCrash:
         mock_project: MagicMock,
         mock_config: MagicMock,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Resume from None runs the full gate list from the start."""
+        # The #859 freeze is covered by tests/test_gates_frozen.py; this test
+        # pins resume behavior against the complete declared plan.
+        monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
         mock_proj = MagicMock()
         mock_proj.project_id = "resume-002"
         mock_proj.project_dir = str(tmp_path / "resume-proj-002")
