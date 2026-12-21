@@ -164,6 +164,15 @@ def validate_run(
             "that subset."
         ),
     ),
+    regression: bool = typer.Option(
+        False,
+        "--regression",
+        help=(
+            "With --all, run only the pinned regression scenarios "
+            "(scenario.regression == true) — the Phase B3 per-repo regression "
+            "line; the full library is not the acceptance gate."
+        ),
+    ),
     runs_root: str | None = typer.Option(
         None,
         "--runs-root",
@@ -178,6 +187,9 @@ def validate_run(
 
     ``--category`` narrows ``--all`` to one scenario category (mutually
     exclusive with ``--scenario``, and rejected without ``--all``).
+    ``--regression`` narrows ``--all`` to the pinned regression scenarios
+    (also rejected without ``--all``) and is the Phase B3 per-repo
+    regression acceptance line: the full library is no longer the gate.
 
     Exit codes for a single run: 0 when the status is ``passed`` or
     ``recovered``; 1 when it is ``failed`` OR the scenario is a hard-safety
@@ -190,6 +202,8 @@ def validate_run(
     """
     if env_gate not in _ENV_GATE_CHOICES:
         raise typer.BadParameter(f"must be one of {', '.join(_ENV_GATE_CHOICES)}") from None
+    if regression and not run_all:
+        raise typer.BadParameter("--regression requires --all")
     if category is not None:
         if scenario is not None:
             raise typer.BadParameter("--category and --scenario are mutually exclusive")
@@ -199,7 +213,7 @@ def validate_run(
     if run_all:
         if scenario is not None:
             raise typer.BadParameter("--all and --scenario are mutually exclusive")
-        _run_suite(root, category=category)
+        _run_suite(root, category=category, regression=regression)
         return
     if scenario is None:
         raise typer.BadParameter("Missing option '--scenario' — pass --scenario <name> or --all")
@@ -302,22 +316,28 @@ def validate_run(
         raise typer.Exit(code=3)
 
 
-def _run_suite(root: Path, *, category: str | None = None) -> None:
+def _run_suite(root: Path, *, category: str | None = None, regression: bool = False) -> None:
     """Run the whole library (or one category), persist one suite record, and report it.
 
     Delegates to the engine's suite core (gap R-09): one exclusive-create run
     directory holds ``scenarios.json`` plus any collected artifacts, and
     ``latest.txt`` is refreshed.  ``category`` restricts the run to matching
     scenarios (the engine filters after loading, so the record reflects only
-    that subset).  Exit 1 when any scenario ``failed`` or the suite carries a
-    hard-safety violation; otherwise exit 3 when any scenario is
+    that subset).  ``regression`` further restricts the run to pinned
+    regression scenarios and marks the record ``regression_only`` with its
+    ``regression_count``.  Exit 1 when any scenario ``failed`` or the suite
+    carries a hard-safety violation; otherwise exit 3 when any scenario is
     ``unconfigured``; otherwise 0.
     """
     from automedia.mcp.server import create_server
 
     try:
         record = run_validation_suite(
-            create_server(), runs_root=root, cwd=repo_root(), category=category
+            create_server(),
+            runs_root=root,
+            cwd=repo_root(),
+            category=category,
+            regression_only=regression,
         )
     except LoadError as exc:
         output_error(f"Failed to load scenarios: {exc}")
