@@ -180,6 +180,44 @@ VALID_MODES: tuple[str, ...] = tuple(MODE_GATE_NAMES)
 #: commands rather than from a preset).
 LIFECYCLE_GATE_NAMES: list[str] = ["L1", "L2", "L3", "L4"]
 
+# --------------------------------------------------------------------------- #
+# Frozen main-chain LLM gates (Phase B3, issue #859)
+# --------------------------------------------------------------------------- #
+# These gates stay implemented and registered, and MODE_GATE_NAMES still
+# declares them, but the runner does not execute them unless
+# ``AUTOMEDIA_ENABLE_FROZEN_LLM_GATES`` is truthy.  Read-only constants: the
+# plan above is the complete declaration and must not be trimmed to match.
+
+#: The 8 main-chain LLM gates frozen in Phase B3 (the H4 list).
+FROZEN_LLM_GATE_NAMES: tuple[str, ...] = (
+    "pre-gate",
+    "CW",
+    "G0",
+    "G1",
+    "G2",
+    "G6",
+    "V3",
+    "V5",
+)
+
+#: Source file implementing each frozen gate (for provenance/coverage scans).
+FROZEN_LLM_GATE_FILES: dict[str, str] = {
+    "pre-gate": "src/automedia/gates/topic_selection.py",
+    "CW": "src/automedia/gates/content_writer.py",
+    "G0": "src/automedia/gates/fact_check.py",
+    "G1": "src/automedia/gates/humanizer.py",
+    "G2": "src/automedia/gates/copy_review.py",
+    "G6": "src/automedia/gates/g6_tone_check.py",
+    "V3": "src/automedia/gates/content_semantic.py",
+    "V5": "src/automedia/gates/mp3_vs_srt.py",
+}
+
+#: Shared LLM helpers the frozen gates depend on (kept for the same reason).
+FROZEN_LLM_HELPER_FILES: tuple[str, ...] = (
+    "src/automedia/gates/llm_helpers.py",
+    "src/automedia/gates/hook_claims_rewrite.py",
+)
+
 
 def gate_names_for_mode(mode: str) -> list[str]:
     """Return a COPY of *mode*'s gate list.
@@ -196,6 +234,9 @@ def gate_names_for_mode(mode: str) -> list[str]:
 
 
 __all__ = [
+    "FROZEN_LLM_GATE_FILES",
+    "FROZEN_LLM_GATE_NAMES",
+    "FROZEN_LLM_HELPER_FILES",
     "LIFECYCLE_GATE_NAMES",
     "MODE_GATE_NAMES",
     "VALID_MODES",

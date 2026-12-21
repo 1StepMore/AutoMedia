@@ -7,6 +7,8 @@ import types
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from automedia.gates._context import GateContext
 from automedia.pipelines.runner import _build_pipeline_context, _latest_draft, run_full_pipeline
 
@@ -96,7 +98,12 @@ class _CaptureGate:
         return {"passed": True, "gate": "G0", "checks": []}
 
 
-def test_run_full_pipeline_resume_uses_draft(tmp_path: Path) -> None:
+def test_run_full_pipeline_resume_uses_draft(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # G0 is a frozen main-chain LLM gate by default (#859); this resume test
+    # pins the full declared plan, so opt back in explicitly.
+    monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
     _write_draft(tmp_path, "20261023_100000_draft.md", "resumed draft")
     captured: dict[str, object] = {}
 

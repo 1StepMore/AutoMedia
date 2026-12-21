@@ -32,6 +32,18 @@ from automedia.pipelines.runner import (
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _enable_frozen_llm_gates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run this module against the pre-#859 full gate plan.
+
+    The freeze default and the H4 list are covered by
+    ``tests/test_gates_frozen.py``; the runner tests below pin long-standing
+    behavior of the complete plan (mode derivation, tier filtering, fallback
+    content), so they opt back in instead of being rewritten one by one.
+    """
+    monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
+
+
 class _AlwaysPassGate(BaseGate):
     """Gate that always passes — for runner integration tests."""
 

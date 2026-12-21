@@ -408,6 +408,40 @@ def validate_gate_modifiers(
     return result, override_fm
 
 
+def _frozen_llm_gates_enabled() -> bool:
+    """Whether frozen main-chain LLM gates may run in this process.
+
+    The 8 gates frozen in Phase B3 (#859) are skipped by default.  Setting
+    ``AUTOMEDIA_ENABLE_FROZEN_LLM_GATES`` to a truthy value (``1``, ``true``,
+    ``yes``, ``on``; case-insensitive) opts back in.
+    """
+    value = os.environ.get("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "")
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _filter_frozen_gates(names: list[str]) -> list[str]:
+    """Drop frozen main-chain LLM gates unless explicitly enabled (#859).
+
+    Applied after platform/workflow modifiers so an ``include`` cannot add a
+    frozen gate back into the effective list.  Logs one event per call that
+    actually removes gates; the declared plan in ``gate_plan`` is untouched.
+    """
+    if _frozen_llm_gates_enabled():
+        return list(names)
+
+    frozen = set(gate_plan.FROZEN_LLM_GATE_NAMES)
+    kept = [name for name in names if name not in frozen]
+    removed = [name for name in names if name in frozen]
+    if removed:
+        log.warning(
+            "pipeline.frozen_llm_gates_skipped",
+            gates=removed,
+            hint="Frozen main-chain LLM gates are not run by default; set "
+            "AUTOMEDIA_ENABLE_FROZEN_LLM_GATES=1 to enable them.",
+        )
+    return kept
+
+
 def _compose_gate_list(
     mode: str,
     platform_config: dict[str, Any] | None = None,
@@ -442,9 +476,9 @@ def _compose_gate_list(
 
     if platform_config and "gates" in platform_config:
         names, ofm = validate_gate_modifiers(platform_config["gates"], list(base))
-        return _filter_gates_by_tier(names), ofm
+        return _filter_frozen_gates(_filter_gates_by_tier(names)), ofm
 
-    return _filter_gates_by_tier(list(base)), {}
+    return _filter_frozen_gates(_filter_gates_by_tier(list(base))), {}
 
 
 def _filter_gates_by_tier(names: list[str]) -> list[str]:
