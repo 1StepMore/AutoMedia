@@ -38,6 +38,16 @@ therefore explicitly out of validation scope, and no SDK scenario is added.
 Behavior reached only through an SDK-only code path is untested here by
 design and must be proven by the unit/integration test suite.
 
+## Validation scope after Phase B3 (repo regression)
+
+The acceptance line is now the **pinned `regression: true` scenarios plus the
+retained-cluster scenarios** — not the whole library. `automedia validate run
+--all --regression` runs only the pinned regressions (the record carries
+`regression_only: true` and `regression_count`), which is the per-repo
+regression check Phase B3 gates on. Full-suite green is no longer a product
+gate: a scenario outside the pinned set is informational evidence, and frozen
+LLM gates/clusters receive no new validation coverage.
+
 ## Two-role model
 
 The framework has exactly two roles.

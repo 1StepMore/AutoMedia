@@ -493,6 +493,7 @@ async def run_validation_suite_async(
     cwd: Path | None = None,
     include_requires_real_adapter: bool = False,
     category: str | None = None,
+    regression_only: bool = False,
 ) -> dict[str, object]:
     """Load the library, run every scenario, persist one immutable run record.
 
@@ -509,6 +510,15 @@ async def run_validation_suite_async(
     An unknown category raises :class:`UnknownCategoryError` naming the
     categories present in the loaded library.  ``None`` runs the whole
     library (unchanged behavior for every existing caller).
+
+    ``regression_only`` (optional) restricts the suite to pinned regression
+    scenarios (``scenario.regression``) after loading -- the Phase B3
+    per-repo regression line, where the full library is not the acceptance
+    gate.  It composes with ``category`` (both filters apply) and the
+    ``requires_real_adapter`` exclusion still holds.  Only then does the
+    record carry ``regression_only: true`` and ``regression_count`` (the
+    number of scenarios actually run); the default record shape is
+    unchanged.
     """
     apply_stub_bin_to_path()
     scenarios = load_scenarios(scenarios_dir)
@@ -520,6 +530,8 @@ async def run_validation_suite_async(
                 f"unknown category {category!r}; known categories: {listing}"
             )
         scenarios = [scenario for scenario in scenarios if scenario.category == category]
+    if regression_only:
+        scenarios = [scenario for scenario in scenarios if scenario.regression]
     # gap T-21: a requires_real_adapter scenario can only be proved with real
     # platform credentials, so the credential-free suite excludes it from the
     # denominator by default (the nightly credentialed job proves it once).
@@ -566,6 +578,9 @@ async def run_validation_suite_async(
         }
         if excluded:
             record["requires_real_adapter_excluded"] = sorted(excluded)
+        if regression_only:
+            record["regression_only"] = True
+            record["regression_count"] = len(scenarios)
         record["metrics"] = build_metrics(record)
         if save and root is not None:
             record_path = persist_run(root, record, run_dir=run_root)
@@ -584,11 +599,14 @@ def run_validation_suite(
     cwd: Path | None = None,
     include_requires_real_adapter: bool = False,
     category: str | None = None,
+    regression_only: bool = False,
 ) -> dict[str, object]:
     """Sync wrapper of :func:`run_validation_suite_async` (CLI path only).
 
     The MCP server must call the async core from its running loop
-    (in-process isolation, see module docstring).
+    (in-process isolation, see module docstring).  ``regression_only`` is
+    forwarded unchanged: it restricts the suite to pinned regression
+    scenarios and adds ``regression_only``/``regression_count`` to the record.
     """
     return asyncio.run(
         run_validation_suite_async(
@@ -599,5 +617,6 @@ def run_validation_suite(
             cwd=cwd,
             include_requires_real_adapter=include_requires_real_adapter,
             category=category,
+            regression_only=regression_only,
         )
     )
