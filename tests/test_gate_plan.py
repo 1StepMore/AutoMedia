@@ -106,9 +106,9 @@ def test_no_gate_appears_twice_in_a_mode() -> None:
 def test_gate_names_for_mode_returns_a_copy() -> None:
     """Callers compose (modifiers, tier filtering); the plan must not mutate."""
     names = gate_plan.gate_names_for_mode("auto")
-    names.remove("G0")
+    names.remove("G3")
 
-    assert "G0" in gate_plan.MODE_GATE_NAMES["auto"]
+    assert "G3" in gate_plan.MODE_GATE_NAMES["auto"]
 
 
 def test_unknown_mode_raises_with_the_valid_list() -> None:

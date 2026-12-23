@@ -27,29 +27,26 @@ class TestComputeAffectedDownstream:
     """The pure helper: DAG downstream closure ∩ mode gate list."""
 
     def test_affected_downstream_for_g3_in_auto(self) -> None:
-        """G3's closure restricted to auto mode = G6 + H0."""
-        assert _compute_affected_downstream(_MODE_MAP["auto"], "G3") == [
-            "G6",
-            "H0",
-        ]
+        """G3's closure restricted to auto mode = H0."""
+        assert _compute_affected_downstream(_MODE_MAP["auto"], "G3") == ["H0"]
 
     def test_affected_downstream_none_gate_returns_empty(self) -> None:
         """No failed gate → empty affected set."""
         assert _compute_affected_downstream(_MODE_MAP["auto"], None) == []
 
-    def test_affected_downstream_v3_includes_h0(self) -> None:
-        """V3's closure spans the video tail and H0 — no copy gates."""
-        affected = _compute_affected_downstream(_MODE_MAP["auto"], "V3")
-        assert affected == ["V4", "V5", "V6", "V7", "H0"]
+    def test_affected_downstream_v1_includes_h0(self) -> None:
+        """V1's closure spans the video tail and H0 — no copy gates."""
+        affected = _compute_affected_downstream(_MODE_MAP["auto"], "V1")
+        assert affected == ["V2", "V4", "V6", "V7", "H0"]
 
     def test_affected_downstream_restricted_to_mode_list(self) -> None:
-        """V3 failed in text_only: only gates present in the mode's list count.
+        """V1 failed in qa_only: only gates present in the mode's list count.
 
-        V3's full closure is V4..V7, H0, L1..L4, P1..P4 — but text_only runs
-        no V/P gates and no lifecycle gates, so only H0 is affected.
+        V1's full closure is V2, V4..V7, H0, L1..L4, P1..P4 — but qa_only runs
+        only G3, V1, V6, so only V6 is affected.
         """
-        affected = _compute_affected_downstream(_MODE_MAP["text_only"], "V3")
-        assert affected == ["H0"]
+        affected = _compute_affected_downstream(_MODE_MAP["qa_only"], "V1")
+        assert affected == ["V6"]
 
     def test_affected_downstream_unknown_gate_returns_empty(self) -> None:
         """A gate not in the DAG has no downstream closure."""
@@ -119,31 +116,25 @@ class TestFinalizePipelineAttachesField:
             )
 
     def test_partial_result_carries_affected_downstream(self, project: MagicMock) -> None:
-        """A G3 failure in auto mode marks G4, G5, G6 and H0 affected, NOT video."""
+        """A G3 failure in auto mode marks H0 affected, NOT video."""
         results = [
-            {"passed": True, "gate": "CW", "duration_s": 0.1},
-            {"passed": True, "gate": "G0", "duration_s": 0.1},
-            {"passed": False, "gate": "G3", "error": "tone drift", "duration_s": 0.2},
+            {"passed": False, "gate": "G3", "error": "brand drift", "duration_s": 0.2},
         ]
         result = self._finalize(project, results)
         assert result.status == "partial"
         assert result.error is None  # gate failure never sets error
-        assert result.affected_downstream == [
-            "G6",
-            "H0",
-        ]
+        assert result.affected_downstream == ["H0"]
 
-    def test_g0_failure_that_continued_has_no_affected_downstream(
+    def test_v1_failure_that_continued_has_no_affected_downstream(
         self, project: MagicMock
     ) -> None:
-        """#626: downstream gates that ran are not "affected" by a G0 failure."""
+        """#626: downstream gates that ran are not "affected" by a V1 failure."""
         results = [
-            {"passed": True, "gate": "CW", "duration_s": 0.1},
-            {"passed": False, "gate": "G0", "error": "questionable claim", "duration_s": 0.2},
-            {"passed": True, "gate": "G1", "duration_s": 0.1},
-            {"passed": True, "gate": "G2", "duration_s": 0.1},
-            {"passed": True, "gate": "G3", "duration_s": 0.1},
-            {"passed": True, "gate": "G6", "duration_s": 0.1},
+            {"passed": False, "gate": "V1", "error": "vision drift", "duration_s": 0.2},
+            {"passed": True, "gate": "V2", "duration_s": 0.1},
+            {"passed": True, "gate": "V4", "duration_s": 0.1},
+            {"passed": True, "gate": "V6", "duration_s": 0.1},
+            {"passed": True, "gate": "V7", "duration_s": 0.1},
             {"passed": True, "gate": "H0", "duration_s": 0.1},
         ]
         result = self._finalize(project, results)
@@ -152,7 +143,7 @@ class TestFinalizePipelineAttachesField:
         assert result.affected_downstream == []
 
     def test_success_result_has_empty_affected_downstream(self, project: MagicMock) -> None:
-        results = [{"passed": True, "gate": "CW", "duration_s": 0.1}]
+        results = [{"passed": True, "gate": "G3", "duration_s": 0.1}]
         result = self._finalize(project, results, success=True)
         assert result.status == "success"
         assert result.affected_downstream == []
@@ -170,11 +161,4 @@ class TestFinalizePipelineAttachesField:
             },
         ]
         result = self._finalize(project, results)
-        assert result.affected_downstream == [
-            "V3",
-            "V4",
-            "V5",
-            "V6",
-            "V7",
-            "H0",
-        ]
+        assert result.affected_downstream == ["V4", "V6", "V7", "H0"]

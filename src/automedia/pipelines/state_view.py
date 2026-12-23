@@ -41,7 +41,7 @@ class GateState:
     Attributes
     ----------
     gate:
-        Gate name (e.g. ``"G0"``, ``"V1"``).
+        Gate name (e.g. ``"G3"``, ``"V1"``).
     status:
         ``"passed"`` / ``"failed"`` / ``"pending"`` / ``"skipped"`` /
         ``"awaiting_review"`` — derived from the latest history row for the

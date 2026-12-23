@@ -6,13 +6,9 @@ from automedia.gates.failure_modes import FAILURE_MODES
 
 # Known gate names (matches the keys in failure_modes.py)
 _GATE_NAMES = [
-    "G0",
-    "G1",
-    "G2",
     "G3",
     "G4",
     "G5",
-    "G6",
     "D1",
     "D2",
     "D3",
@@ -27,9 +23,7 @@ _GATE_NAMES = [
     "V0",
     "V1",
     "V2",
-    "V3",
     "V4",
-    "V5",
     "V6",
     "V7",
     "H0",
@@ -37,8 +31,6 @@ _GATE_NAMES = [
     "L2",
     "L3",
     "L4",
-    "pre-gate",
-    "CW",
 ]
 
 _REQUIRED_KEYS = {"description", "common_causes", "fixes", "docstring_ref"}
@@ -93,30 +85,11 @@ class TestFailureModesStructure:
 class TestFailureModesContent:
     """Specific content correctness."""
 
-    def test_g0_has_correct_description(self):
-        """G0 description mentions fact-check."""
-        desc = FAILURE_MODES["G0"]["description"]
-        assert isinstance(desc, str)
-        assert "fact" in desc.lower() or "Fact" in desc
-
     def test_g3_mentions_brand_name(self):
         """G3 description mentions 壹目贯维 brand."""
         desc = FAILURE_MODES["G3"]["description"]
         assert isinstance(desc, str)
         assert "brand" in desc.lower() or "CTA" in desc
-
-    def test_pre_gate_exists(self):
-        """pre-gate entry describes topic selection."""
-        entry = FAILURE_MODES["pre-gate"]
-        desc = entry["description"]
-        assert isinstance(desc, str)
-        assert "topic" in desc.lower()
-
-    def test_g0_fixes_reference_source_data(self):
-        """G0 fixes mention source_data."""
-        fixes = FAILURE_MODES["G0"]["fixes"]
-        all_text = " ".join(str(f) for f in fixes).lower()
-        assert "source" in all_text
 
     def test_v6_mentions_subtitle_rendering(self):
         """V6 description mentions subtitle or render."""

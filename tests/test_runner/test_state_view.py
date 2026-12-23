@@ -136,48 +136,46 @@ class TestMixedHistoryAggregation:
     """Core aggregation across a mixed passed/failed/pending history."""
 
     def test_state_for_mixed_history(self, tmp_path: Path) -> None:
-        """G0 passed (with md5), G2 completed+failed, V1 only started, V0 no
-        rows → each maps to its status; all 22 auto gates get a row."""
+        """G3 passed (with md5), V0 completed+failed, V1 only started, V2 no
+        rows → each maps to its status; all 8 auto gates get a row."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
             [
-                ("pre-gate:completed", True),
-                ("CW:completed", True),
-                _completed("G0"),
-                ("G2:completed", False),
+                _completed("G3"),
+                ("V0:completed", False),
                 ("V1:started", None),
             ],
         )
 
-        # Seed pipeline_md5.json for G0 via the real tracker (writes
-        # gates.G0.{file_path, md5, recorded_at} with an ISO recorded_at).
+        # Seed pipeline_md5.json for G3 via the real tracker (writes
+        # gates.G3.{file_path, md5, recorded_at} with an ISO recorded_at).
         asset = Path(project_dir) / "article.md"
         asset.write_text("draft content", encoding="utf-8")
-        seeded_md5 = record_md5(project_dir, "G0", str(asset))
+        seeded_md5 = record_md5(project_dir, "G3", str(asset))
 
         result = aggregate_pipeline_state(project_dir, "auto")
 
-        # G0 → passed, with md5 metadata from pipeline_md5.json.
-        g0 = next(row for row in result if row.gate == "G0")
-        assert g0.status == "passed"
-        assert g0.md5 == seeded_md5
-        assert g0.recorded_at is not None
-        assert g0.track == "copy"
+        # G3 → passed, with md5 metadata from pipeline_md5.json.
+        g3 = next(row for row in result if row.gate == "G3")
+        assert g3.status == "passed"
+        assert g3.md5 == seeded_md5
+        assert g3.recorded_at is not None
+        assert g3.track == "copy"
 
-        # G2 → failed (completed row with passed: false).
-        g2 = next(row for row in result if row.gate == "G2")
-        assert g2.status == "failed"
-        assert g2.track == "copy"
+        # V0 → failed (completed row with passed: false).
+        v0 = next(row for row in result if row.gate == "V0")
+        assert v0.status == "failed"
+        assert v0.track == "video"
 
         # V1 → pending (only a `started` row, no completed/failed).
         v1 = next(row for row in result if row.gate == "V1")
         assert v1.status == "pending"
         assert v1.track == "video"
 
-        # V0 → pending (no history rows at all).
-        v0 = next(row for row in result if row.gate == "V0")
-        assert v0.status == "pending"
+        # V2 → pending (no history rows at all).
+        v2 = next(row for row in result if row.gate == "V2")
+        assert v2.status == "pending"
 
         # Every gate in the mode list gets a row — none dropped.
         assert len(result) == len(_MODE_MAP["auto"])
@@ -191,13 +189,13 @@ class TestMixedHistoryAggregation:
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [("G2:completed", False)],
+            [("V0:completed", False)],
         )
 
         result = aggregate_pipeline_state(project_dir, "auto")
 
-        g2 = next(row for row in result if row.gate == "G2")
-        assert g2.status == "failed"
+        v0 = next(row for row in result if row.gate == "V0")
+        assert v0.status == "failed"
 
     def test_failed_action_row_is_failed(self, tmp_path: Path) -> None:
         """A ``{gate}:failed`` row (gate raised) → failed."""
@@ -220,55 +218,55 @@ class TestMixedHistoryAggregation:
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0"), _completed("G1")],
+            [_completed("G3"), _completed("V2")],
         )
         asset = Path(project_dir) / "article.md"
         asset.write_text("draft content", encoding="utf-8")
-        record_md5(project_dir, "G0", str(asset))
+        record_md5(project_dir, "G3", str(asset))
 
         result = aggregate_pipeline_state(project_dir, "auto")
 
-        g1 = next(row for row in result if row.gate == "G1")
-        assert g1.md5 is None
-        assert g1.recorded_at is None
+        v2 = next(row for row in result if row.gate == "V2")
+        assert v2.md5 is None
+        assert v2.recorded_at is None
 
 
 class TestLatestRowWins:
     """The 'latest row per gate wins' tie-break."""
 
     def test_latest_completed_row_wins(self, tmp_path: Path) -> None:
-        """G0 completed+passed (id 1), then G0 completed+failed (id 2) →
+        """G3 completed+passed (id 1), then G3 completed+failed (id 2) →
         failed. The LAST (highest id) completed row determines status."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
             [
-                _completed("G0"),  # id 1: completed, passed=true
-                ("G0:completed", False),  # id 2: completed, passed=false
+                _completed("G3"),  # id 1: completed, passed=true
+                ("G3:completed", False),  # id 2: completed, passed=false
             ],
         )
 
         result = aggregate_pipeline_state(project_dir, "auto")
 
-        g0 = next(row for row in result if row.gate == "G0")
-        assert g0.status == "failed"
+        g3 = next(row for row in result if row.gate == "G3")
+        assert g3.status == "failed"
 
     def test_latest_completed_row_wins_reverse_order(self, tmp_path: Path) -> None:
-        """Mirror of the above: G0 completed+failed (id 1), then G0
+        """Mirror of the above: G3 completed+failed (id 1), then G3
         completed+passed (id 2) → passed."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
             [
-                ("G0:completed", False),  # id 1: completed, passed=false
-                _completed("G0"),  # id 2: completed, passed=true
+                ("G3:completed", False),  # id 1: completed, passed=false
+                _completed("G3"),  # id 2: completed, passed=true
             ],
         )
 
         result = aggregate_pipeline_state(project_dir, "auto")
 
-        g0 = next(row for row in result if row.gate == "G0")
-        assert g0.status == "passed"
+        g3 = next(row for row in result if row.gate == "G3")
+        assert g3.status == "passed"
 
 
 class TestAwaitingReview:
@@ -326,7 +324,7 @@ class TestAwaitingReview:
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0")],
+            [_completed("G3")],
         )
 
         result = aggregate_pipeline_state(project_dir, "auto")
@@ -351,7 +349,7 @@ class TestEmptyProject:
     """No history and no md5 → best-effort all-pending view."""
 
     def test_empty_project_all_pending(self, tmp_path: Path) -> None:
-        """No history.db, no pipeline_md5.json → all 22 auto gates pending
+        """No history.db, no pipeline_md5.json → all 8 auto gates pending
         with md5 None (not an exception)."""
         project_dir_obj = tmp_path / "20260707_test-topic"
         project_dir_obj.mkdir(parents=True)
@@ -370,23 +368,21 @@ class TestModeSubset:
     """The mode parameter scopes the returned gate list."""
 
     def test_mode_subset(self, tmp_path: Path) -> None:
-        """``qa_only`` returns exactly the 5 qa_only gates, one row each."""
+        """``qa_only`` returns exactly the 3 qa_only gates, one row each."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0"), _completed("G2")],
+            [_completed("G3"), _completed("V1")],
         )
 
         result = aggregate_pipeline_state(project_dir, "qa_only")
 
         assert [row.gate for row in result] == _MODE_MAP["qa_only"]
-        assert len(result) == 5
+        assert len(result) == 3
         statuses = {row.gate: row.status for row in result}
         assert statuses == {
-            "G0": "passed",
-            "G2": "passed",
-            "G3": "pending",
-            "V1": "pending",
+            "G3": "passed",
+            "V1": "passed",
             "V6": "pending",
         }
 
@@ -395,17 +391,17 @@ class TestTrackAssignment:
     """Track comes from AUTO_GATE_DAG."""
 
     def test_track_assignment(self, tmp_path: Path) -> None:
-        """G0→copy, V1→video, H0→qa (auto preset; lifecycle is DAG-only now)."""
+        """G3→copy, V1→video, H0→qa (auto preset; lifecycle is DAG-only now)."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0"), _completed("V1"), _completed("H0")],
+            [_completed("G3"), _completed("V1"), _completed("H0")],
         )
 
         result = aggregate_pipeline_state(project_dir, "auto")
 
         by_gate = {row.gate: row for row in result}
-        assert by_gate["G0"].track == "copy"
+        assert by_gate["G3"].track == "copy"
         assert by_gate["V1"].track == "video"
         assert by_gate["H0"].track == "qa"
         assert AUTO_GATE_DAG["L1"].track == "lifecycle"
@@ -426,10 +422,10 @@ class TestOrderMatchesModeMap:
             PROJECT_ID,
             [
                 ("V1:started", None),
-                ("G2:completed", False),
-                _completed("G0"),
-                ("CW:completed", True),
-                ("pre-gate:completed", True),
+                ("V0:completed", False),
+                _completed("G3"),
+                ("V7:completed", True),
+                ("H0:completed", True),
             ],
         )
 
@@ -446,7 +442,7 @@ class TestGateStateShape:
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0")],
+            [_completed("G3")],
         )
 
         result = aggregate_pipeline_state(project_dir, "auto")
@@ -463,7 +459,7 @@ class TestGateStateShape:
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0")],
+            [_completed("G3")],
         )
 
         with_default = aggregate_pipeline_state(project_dir)
@@ -477,7 +473,7 @@ class TestMissingHistoryDb:
     """Missing history.db is a state, not an error."""
 
     def test_missing_history_db_returns_all_pending(self, tmp_path: Path) -> None:
-        """Directory with no ``.automedia/history.db`` → all 22 gates pending
+        """Directory with no ``.automedia/history.db`` → all 8 gates pending
         (never raises)."""
         project_dir_obj = tmp_path / "20260707_bare-project"
         project_dir_obj.mkdir(parents=True)

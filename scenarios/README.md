@@ -124,7 +124,7 @@ inspection. Scenario commands, tool arguments, and artifact paths expand
 | `regression_issue` | Bug or issue reference for the pinned fix | Required whenever `regression: true`; lets a reader jump from name to fix |
 | `error_boundary: true` | The scenario's probes EXPECT an error to occur | The coverage audit reads it as an allowlisted probe: excluded from `covered`, listed loudly, never phantom or missing coverage |
 | `hard: true` | Marks the scenario as hard-safety-critical | A `hard` scenario whose run status is not `passed` (failed/unconfigured/partial-pass/recovered) is a hard-safety violation: `validate run` exits 1, the suite is blocked, and the report shows a `## Hard Safety` section |
-| `proves_gates` | List of gate names the scenario proves (for example `G0`, `CW`, `pre-gate`) | Declarative coverage metadata; the coverage audit reads it to compute which declared gates the suite exercises |
+| `proves_gates` | List of gate names the scenario proves (for example `G3`, `V0`, `H0`) | Declarative coverage metadata; the coverage audit reads it to compute which declared gates the suite exercises |
 | `proves_modes` | List of pipeline mode names the scenario proves (for example `text_only`) | Declarative coverage metadata; the coverage audit reads it to compute which declared modes the suite exercises |
 | `steps` | Ordered list of primary steps | The body of the proof; execution order is top to bottom |
 | `cleanup_steps` | Best-effort state removal after the main steps | Leaves the surface as it was found; never influences the scenario status |

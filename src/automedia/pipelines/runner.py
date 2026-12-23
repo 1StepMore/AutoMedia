@@ -354,7 +354,7 @@ def validate_gate_modifiers(
     Raises
     ------
     ValueError
-        If any referenced gate is not registered, CW is excluded,
+        If any referenced gate is not registered,
         or a lifecycle gate (L1–L4) is excluded.
     """
     from automedia.gates.base import _registry
@@ -374,10 +374,6 @@ def validate_gate_modifiers(
             raise ValueError(
                 f"Gate {name!r} is not registered. Available gates: {sorted(available)}"
             )
-
-    # -- CW is required for content generation --
-    if "CW" in exclude_names:
-        raise ValueError("Gate 'CW' cannot be excluded — required for content generation")
 
     # -- Lifecycle gates (L1–L4) cannot be excluded --
     for name in _LIFECYCLE_GATE_NAMES:
@@ -406,40 +402,6 @@ def validate_gate_modifiers(
             result.append(name)
 
     return result, override_fm
-
-
-def _frozen_llm_gates_enabled() -> bool:
-    """Whether frozen main-chain LLM gates may run in this process.
-
-    The 8 gates frozen in Phase B3 (#859) are skipped by default.  Setting
-    ``AUTOMEDIA_ENABLE_FROZEN_LLM_GATES`` to a truthy value (``1``, ``true``,
-    ``yes``, ``on``; case-insensitive) opts back in.
-    """
-    value = os.environ.get("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "")
-    return value.strip().lower() in ("1", "true", "yes", "on")
-
-
-def _filter_frozen_gates(names: list[str]) -> list[str]:
-    """Drop frozen main-chain LLM gates unless explicitly enabled (#859).
-
-    Applied after platform/workflow modifiers so an ``include`` cannot add a
-    frozen gate back into the effective list.  Logs one event per call that
-    actually removes gates; the declared plan in ``gate_plan`` is untouched.
-    """
-    if _frozen_llm_gates_enabled():
-        return list(names)
-
-    frozen = set(gate_plan.FROZEN_LLM_GATE_NAMES)
-    kept = [name for name in names if name not in frozen]
-    removed = [name for name in names if name in frozen]
-    if removed:
-        log.warning(
-            "pipeline.frozen_llm_gates_skipped",
-            gates=removed,
-            hint="Frozen main-chain LLM gates are not run by default; set "
-            "AUTOMEDIA_ENABLE_FROZEN_LLM_GATES=1 to enable them.",
-        )
-    return kept
 
 
 def _compose_gate_list(
@@ -476,9 +438,9 @@ def _compose_gate_list(
 
     if platform_config and "gates" in platform_config:
         names, ofm = validate_gate_modifiers(platform_config["gates"], list(base))
-        return _filter_frozen_gates(_filter_gates_by_tier(names)), ofm
+        return _filter_gates_by_tier(names), ofm
 
-    return _filter_frozen_gates(_filter_gates_by_tier(list(base))), {}
+    return _filter_gates_by_tier(list(base)), {}
 
 
 def _filter_gates_by_tier(names: list[str]) -> list[str]:
@@ -524,7 +486,7 @@ def _collect_platform_gate_modifiers(
     * **Include** — union: a gate is added if *any* platform requests it.
     * **Exclude** — union: a gate is removed if *any* platform excludes it.
       (The actual exclude logic is applied by downstream
-      :func:`validate_gate_modifiers` — lifecycle and CW guards still hold.)
+      :func:`validate_gate_modifiers` — the lifecycle guard still holds.)
     * **override_failure_mode** — last platform wins for conflicting keys.
 
     Currently the ``BrandProfile`` dataclass stores ``platforms`` as a
@@ -1371,7 +1333,7 @@ def _build_pipeline_context(
                 content_len=len(material["content"]),
             )
 
-    if "CW" not in gate_names and not gate_context.get("content", "").strip():
+    if not gate_context.get("content", "").strip():
         draft_path = _latest_draft(project.project_dir)
         draft_text = ""
         if draft_path is not None:

@@ -99,12 +99,12 @@ def _create_project_with_gate_history(
     tmp_path: Path,
     project_id: str = "test-proj-001",
 ) -> dict[str, Any]:
-    """Create a project whose history records gate runs (CW, G0, G1).
+    """Create a project whose history records gate runs (G3, V1, V2).
 
     The overlay contract keys on these gate names, so the seeded actions use
     the canonical ``<gate>:<status>`` shape that ``export-dag --project`` is
-    expected to parse: ``"CW:completed"``, ``"G0:completed"``,
-    ``"G1:failed"``.
+    expected to parse: ``"G3:completed"``, ``"V1:completed"``,
+    ``"V2:failed"``.
     """
     slug = "test-topic"
     project_dir = tmp_path / f"20260707_{slug}"
@@ -125,7 +125,7 @@ def _create_project_with_gate_history(
     try:
         _ensure_schema(conn)
         base_ts = time.time()
-        for i, action in enumerate(["CW:completed", "G0:completed", "G1:failed"]):
+        for i, action in enumerate(["G3:completed", "V1:completed", "V2:failed"]):
             conn.execute(
                 "INSERT INTO pipeline_history (project_id, action, timestamp, metadata_json) "
                 "VALUES (?, ?, ?, ?)",
@@ -181,8 +181,7 @@ class TestExportDagEmitsFiles:
         # and the video track sorts between the copy track and H0.
         positions = [md.index(g) for g in mode_gates]
         assert positions == sorted(positions), f"auto.md gate order != {mode_gates}: {positions}"
-        assert md.index("CW") < md.index("G0")
-        assert md.index("G0") < md.index("V0")
+        assert md.index("G3") < md.index("V0")
         assert md.index("V7") < md.index("H0")
         assert mode_gates[-1] == "H0"  # H0 is auto's terminal gate
 
@@ -205,12 +204,14 @@ class TestExportDagEmitsFiles:
         assert result.exit_code == 0
         dot = (tmp_path / "auto.dot").read_text(encoding="utf-8")
         # Tolerant edge checks: assert the node pairs appear as an edge line.
-        assert "G0 -> G1" in dot
         assert "V0 -> V1" in dot
-        assert "CW -> V0" in dot
-        assert "G6 -> H0" in dot
-        # V0's async fork off CW, so CW -> V0 must exist while G6 -> V0 must not.
-        assert "G6 -> V0" not in dot
+        assert "V1 -> V2" in dot
+        assert "V2 -> V4" in dot
+        assert "V4 -> V6" in dot
+        assert "V6 -> V7" in dot
+        assert "V7 -> H0" in dot
+        # V0 is an independent root, so no copy gate feeds it.
+        assert "G3 -> V0" not in dot
 
     def test_dot_has_per_track_cluster_or_label(self, tmp_path: Path) -> None:
         """The dot file groups gates into per-track subgraphs/clusters."""
@@ -272,6 +273,7 @@ class TestExportDagAll:
         assert "CW" not in md, "qa_only.md must not contain CW"
         assert "CW" not in dot, "qa_only.dot must not contain CW"
         # The sparse list still renders its own gates.
+        assert "G3" in md
         for gate in _MODE_MAP["qa_only"]:
             assert gate in md
 
@@ -320,12 +322,12 @@ class TestExportDagProjectOverlay:
         md = (out_dir / "auto.md").read_text(encoding="utf-8")
         dot = (out_dir / "auto.dot").read_text(encoding="utf-8")
 
-        # Overlay contract: a gate present in history ("CW", "G0") appears in
+        # Overlay contract: a gate present in history ("G3", "V1") appears in
         # the output AND is marked distinctly from a gate that never ran
-        # ("G2" is absent from history). The marker text is the
+        # (V6 is absent from history). The marker text is the
         # implementation's choice — assert on stable substrings.
-        assert "CW" in md and "G0" in md
-        assert "CW" in dot and "G0" in dot
+        assert "G3" in md and "V1" in md
+        assert "G3" in dot and "V1" in dot
 
         # Tolerant marker check: each history gate name appears in the output
         # next to one of the conventional run markers ("ran", "✓", "done",
@@ -339,7 +341,7 @@ class TestExportDagProjectOverlay:
         assert marker_hint, "neither md nor dot carries an overlay/run marker"
 
     def test_project_overlay_marks_failed_gate(self, tmp_path: Path) -> None:
-        """A gate that failed in history ("G1:failed") is also marked."""
+        """A gate that failed in history ("V2:failed") is also marked."""
         proj = _create_project_with_gate_history(tmp_path)
         out_dir = tmp_path / "out"
         result = runner.invoke(
@@ -357,7 +359,7 @@ class TestExportDagProjectOverlay:
         )
         assert result.exit_code == 0
         md = (out_dir / "auto.md").read_text(encoding="utf-8")
-        assert "G1" in md
+        assert "V2" in md
 
 
 # =========================================================================
@@ -373,11 +375,11 @@ def _create_project_with_state_history(
 
     Seeds (matching the canonical ``<gate>:<status>`` history shape and the
     ``metadata_json.passed`` contract of ``PipelineHistoryHook.after_gate``):
-    - ``G0:completed`` with ``passed: true``  → passed
-    - ``G1:completed`` with ``passed: false`` → failed (completed-but-failed)
-    - ``V1:started``                          → pending (started ≠ completed)
+    - ``G3:completed`` with ``passed: true``  → passed
+    - ``V1:completed`` with ``passed: false`` → failed (completed-but-failed)
+    - ``V2:started``                          → pending (started ≠ completed)
     - everything else in ``_MODE_MAP["auto"]`` → pending (no rows)
-    Also records an md5 asset for G0 via the real ``record_md5`` hook.
+    Also records an md5 asset for G3 via the real ``record_md5`` hook.
     """
     slug = "test-topic"
     project_dir = tmp_path / f"20260707_{slug}"
@@ -399,9 +401,9 @@ def _create_project_with_state_history(
         _ensure_schema(conn)
         base_ts = time.time()
         rows: list[tuple[str, dict[str, Any]]] = [
-            ("G0:completed", {"gate": "G0", "project_id": project_id, "passed": True}),
-            ("G1:completed", {"gate": "G1", "project_id": project_id, "passed": False}),
-            ("V1:started", {"gate": "V1", "project_id": project_id}),
+            ("G3:completed", {"gate": "G3", "project_id": project_id, "passed": True}),
+            ("V1:completed", {"gate": "V1", "project_id": project_id, "passed": False}),
+            ("V2:started", {"gate": "V2", "project_id": project_id}),
         ]
         for i, (action, meta) in enumerate(rows):
             conn.execute(
@@ -413,10 +415,10 @@ def _create_project_with_state_history(
     finally:
         conn.close()
 
-    # Real md5 record for G0 (record_md5 reads the asset file).
-    asset = project_dir / "g0_asset.txt"
-    asset.write_text("synthetic g0 asset", encoding="utf-8")
-    record_md5(str(project_dir), "G0", str(asset))
+    # Real md5 record for G3 (record_md5 reads the asset file).
+    asset = project_dir / "g3_asset.txt"
+    asset.write_text("synthetic g3 asset", encoding="utf-8")
+    record_md5(str(project_dir), "G3", str(asset))
 
     return {
         "base_dir": str(tmp_path),
@@ -444,11 +446,11 @@ class TestPipelineStateTable:
         # Every gate of the auto mode appears somewhere in the table.
         for gate in _MODE_MAP["auto"]:
             assert gate in result.output, f"gate {gate!r} missing from state output"
-        # Statuses: G0 passed, G1 failed, V1/untouched gates pending.
+        # Statuses: G3 passed, V1 failed, V2/untouched gates pending.
         assert "passed" in result.output
         assert "failed" in result.output
         assert "pending" in result.output
-        # Gated md5 echo: the G0 row carries its recorded digest (or the
+        # Gated md5 echo: the G3 row carries its recorded digest (or the
         # no-asset placeholder) — assert the vocabulary exists.
         assert "md5" in result.output.lower()
 
@@ -488,17 +490,17 @@ class TestPipelineStateJson:
         assert isinstance(gates, list) and gates, "JSON output has no gate rows"
 
         by_gate = {row["gate"]: row for row in gates}
-        assert by_gate["G0"]["status"] == "passed"
-        assert by_gate["G1"]["status"] == "failed"
-        assert by_gate["V1"]["status"] == "pending"
+        assert by_gate["G3"]["status"] == "passed"
+        assert by_gate["V1"]["status"] == "failed"
+        assert by_gate["V2"]["status"] == "pending"
         # Untouched gates are pending too.
         assert by_gate["H0"]["status"] == "pending"
-        # Row shape: gate/status/track keys present; md5 recorded for G0.
+        # Row shape: gate/status/track keys present; md5 recorded for G3.
         for row in gates:
             assert {"gate", "status", "track"} <= set(row)
-        assert by_gate["G0"]["track"] == "copy"
+        assert by_gate["G3"]["track"] == "copy"
         assert by_gate["V1"]["track"] == "video"
-        assert by_gate["G0"]["md5"]
+        assert by_gate["G3"]["md5"]
 
 
 class TestPipelineStateEdgeCases:

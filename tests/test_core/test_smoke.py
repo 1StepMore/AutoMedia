@@ -138,15 +138,11 @@ class TestGatesAreConstructed:
         for i in range(8):
             assert f"V{i}" not in names, f"V{i} should not be in text_only mode"
 
-    def test_text_only_has_cw_and_copy_gates(self) -> None:
-        """text_only includes CW, G0-G3 + G6, H0 — and no lifecycle gates."""
+    def test_text_only_has_copy_and_review_gates(self) -> None:
+        """text_only is exactly G3 + H0 — and no lifecycle gates."""
         names = _MODE_MAP["text_only"]
-        assert "CW" in names
-        for i in range(4):
-            assert f"G{i}" in names, f"G{i} missing from text_only"
-        assert "G6" in names
-        assert "H0" in names
-        for gate in ("G4", "G5", "L1", "L2", "L3", "L4"):
+        assert names == ["G3", "H0"]
+        for gate in ("G0", "G1", "G2", "G4", "G5", "G6", "L1", "L2", "L3", "L4"):
             assert gate not in names, f"{gate} should not be in text_only"
 
 
@@ -171,10 +167,7 @@ class TestResumeFromNoCrash:
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """Resume from G0 works — gates are sliced from G0 onward."""
-        # G0 is frozen by default (#859); resume mechanics are tested against
-        # the full plan, with the freeze covered by tests/test_gates_frozen.py.
-        monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
+        """Resume from G3 works — gates are sliced from G3 onward."""
         mock_proj = MagicMock()
         mock_proj.project_id = "resume-001"
         mock_proj.project_dir = str(tmp_path / "resume-proj")
@@ -193,12 +186,12 @@ class TestResumeFromNoCrash:
             topic="Resume test",
             brand="testbrand",
             mode="text_only",
-            resume_from="G0",
+            resume_from="G3",
         )
 
         assert result.status == "success"
-        # The first gate built should be G0 when resuming from G0
-        assert captured_names[0][0] == "G0"
+        # The first gate built should be G3 when resuming from G3
+        assert captured_names[0][0] == "G3"
 
     @patch("automedia.core.config_loader.load_config", return_value={})
     @patch("automedia.core.project.Project")
@@ -214,9 +207,6 @@ class TestResumeFromNoCrash:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Resume from None runs the full gate list from the start."""
-        # The #859 freeze is covered by tests/test_gates_frozen.py; this test
-        # pins resume behavior against the complete declared plan.
-        monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
         mock_proj = MagicMock()
         mock_proj.project_id = "resume-002"
         mock_proj.project_dir = str(tmp_path / "resume-proj-002")

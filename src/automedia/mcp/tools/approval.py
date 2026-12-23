@@ -50,7 +50,7 @@ def approve_gate(
         NonEmptyStr,
         Field(
             description=(
-                "Name of the gate to approve, e.g. 'G0' or 'V3'; must be a "
+                "Name of the gate to approve, e.g. 'G3' or 'V1'; must be a "
                 "gate paused for approval or the call errors."
             )
         ),
@@ -77,7 +77,7 @@ def approve_gate(
     project_id:
         The project id returned by ``run_pipeline``.
     gate_name:
-        Name of the gate to approve (e.g. ``"G0"``, ``"V3"``).
+        Name of the gate to approve (e.g. ``"G3"``, ``"V1"``).
     modifications:
         Optional modifications to apply to the gate result before
         continuing (e.g. ``{"content": "revised text"}``).
@@ -121,7 +121,7 @@ def reject_gate(
         NonEmptyStr,
         Field(
             description=(
-                "Name of the gate to reject, e.g. 'G0' or 'V3'; must be a "
+                "Name of the gate to reject, e.g. 'G3' or 'V1'; must be a "
                 "gate paused for approval or the call errors."
             )
         ),
@@ -147,7 +147,7 @@ def reject_gate(
     project_id:
         The project id returned by ``run_pipeline``.
     gate_name:
-        Name of the gate to reject (e.g. ``"G0"``, ``"V3"``).
+        Name of the gate to reject (e.g. ``"G3"``, ``"V1"``).
     reason:
         Optional human-readable explanation for the rejection.
 

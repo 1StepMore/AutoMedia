@@ -59,7 +59,7 @@ Contract, blocker classes (E1–E6), harness-side checklist and the DoD matrix r
 Full tree: [agent-reference §Directory Layout](docs/dev/agent-reference.md#directory-layout). Core shape:
 ```
 src/automedia/
-├── core/ pipelines/ gates/   # config_loader · runner.py + gate_plan.py + dag.py (26 nodes) · 33 gates
+├── core/ pipelines/ gates/   # config_loader · runner.py + gate_plan.py + dag.py (18 nodes) · 25 gates
 ├── cli/ mcp/   # Typer CLI (21 commands) · FastMCP server (64 tools)
 ├── engines/ validation/ effects/   # media engine backends · validation layer · content analytics
 ├── detectors/ hooks/ adapters/ accounts/ omni/ decision/ hitl/ pool/ cron/ prompts/ manifests/ asset_library/
@@ -76,7 +76,7 @@ docs/ · scripts/ · tests/ · deploy/ · .github/workflows/
 - **External Scheduling:** no built-in scheduler; external crond calls `automedia cron run --due` (dispatches every schedule entry due now; `automedia cron run <job>` remains the explicit single-job path). See `automedia/cron/`.
 - **Three-Entry-Point Design:** CLI, MCP, and SDK all delegate to `run_full_pipeline()` (see §2); MCP also exposes Omni triad tools (extract, translate, convert).
 - **Gate Auto-Registration:** `BaseGate` subclasses auto-register in the global `GateRegistry` singleton via `__init_subclass__`.
-- **Gate order — one authority:** `pipelines/gate_plan.py` (`MODE_GATE_NAMES`, 9 modes) declares the ordered gate list every mode executes. `pipelines/dag.py` (`AUTO_GATE_DAG`, 26 nodes) describes the dependency EDGES among the same gates and powers topological/downstream/state queries; a test pins the DAG's topological order to the plan for every mode. `runner._MODE_MAP` is that same plan object, re-exported.
+- **Gate order — one authority:** `pipelines/gate_plan.py` (`MODE_GATE_NAMES`, 9 modes) declares the ordered gate list every mode executes. `pipelines/dag.py` (`AUTO_GATE_DAG`, 18 nodes) describes the dependency EDGES among the same gates and powers topological/downstream/state queries; a test pins the DAG's topological order to the plan for every mode. `runner._MODE_MAP` is that same plan object, re-exported.
 
 ## 5. Agent Constraints (Red Lines) — MUST OBEY
 
@@ -87,7 +87,7 @@ These constraints are enforced by the test suite and must never be violated:
 3. **MUST NOT** modify `automedia/mcp/mcp_allowlist.yaml` without explicit user request.
 4. **MUST** use synthetic test fixtures from `tests/fixtures/synth/` for testing. Zero production data in tests.
 5. **MUST** use `automedia archive` command for archiving projects — never manual directory operations.
-6. **MUST** follow the gate naming convention: G0-G6 (copy/content gates), V0-V7 (video/quality gates), L1-L4 (lifecycle gates), D1-D7 (distribution gates), P1-P4 (sub-pipeline repurpose gates). Additional gates include H0, pre-gate, and CW.
+6. **MUST** follow the gate naming convention: G0-G6 (copy/content gates), V0-V7 (video/quality gates), L1-L4 (lifecycle gates), D1-D7 (distribution gates), P1-P4 (sub-pipeline repurpose gates). Additional gates include H0.
 7. **MUST** add new gates to `automedia/gates/failure_modes.py` when creating them.
 8. **MUST NOT** skip pre-commit checks. Run `pre-commit run --all-files` before committing.
 9. **MUST** respect the GateHook readonly contract — hooks observe but never mutate.
@@ -132,7 +132,7 @@ All 21 commands: [agent-reference §CLI Commands Quick Reference](docs/dev/agent
 ## 11. Validation Layer
 AutoMedia is agent-oriented, so agents are the testers and humans are the director. The single
 schema authority is `scenarios/STANDARDS.md`; `scenarios/README.md` is the onboarding guide.
-- Scenario library: count is authoritative from `automedia validate matrix` output (170 scenarios as-of 2026-12-06; do not hard-code a count elsewhere); `scenarios/baseline/` holds the committed pre-flight baseline.
+- Scenario library: count is authoritative from `automedia validate matrix` output (158 scenarios as-of 2026-12-23; do not hard-code a count elsewhere); `scenarios/baseline/` holds the committed pre-flight baseline.
 - CLI: `automedia validate list|run|report|diff|coverage|matrix|sign`
 - MCP: `list_validation_scenarios`, `run_validation_scenario`, `run_validation_suite`, `get_validation_report`, `validation_coverage_audit`, `validation_matrix`
 - The validation-driving surface is the CLI and MCP server only; the SDK is a product entry point, explicitly out of validation scope.

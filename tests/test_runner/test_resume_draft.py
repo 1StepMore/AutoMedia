@@ -80,12 +80,6 @@ def test_cw_less_mode_rehydrates_without_resume_flag(tmp_path: Path) -> None:
     assert context["content"] == "draft"
 
 
-def test_cw_run_does_not_read_draft(tmp_path: Path) -> None:
-    _write_draft(tmp_path, "20261023_100000_draft.md", "draft")
-    context = _context(tmp_path, ["CW", "G0"])
-    assert context["content"] == ""
-
-
 class _CaptureGate:
     gate_name = "G0"
     failure_mode = "stop"
@@ -101,9 +95,6 @@ class _CaptureGate:
 def test_run_full_pipeline_resume_uses_draft(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G0 is a frozen main-chain LLM gate by default (#859); this resume test
-    # pins the full declared plan, so opt back in explicitly.
-    monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
     _write_draft(tmp_path, "20261023_100000_draft.md", "resumed draft")
     captured: dict[str, object] = {}
 
@@ -119,7 +110,7 @@ def test_run_full_pipeline_resume_uses_draft(
         project_cls.init.return_value = project
         build.return_value = [_CaptureGate(captured)]
 
-        result = run_full_pipeline("topic", "brand", mode="auto", resume_from="G0")
+        result = run_full_pipeline("topic", "brand", mode="auto", resume_from="G3")
 
     assert result.status == "success"
     assert captured["content"] == "resumed draft"

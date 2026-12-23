@@ -31,8 +31,8 @@
   "boundary_only_modes": [],
   "by_level": {
     "distribution": {
-      "L0": 116,
-      "L1": 36,
+      "L0": 113,
+      "L1": 27,
       "L2": 12,
       "L3": 3,
       "L4": 2,
@@ -65,7 +65,7 @@
       },
       "journey": {
         "L0": 0,
-        "L1": 12,
+        "L1": 3,
         "L2": 0,
         "L3": 0,
         "L4": 0,
@@ -128,7 +128,7 @@
         "L5": 0
       },
       "regression": {
-        "L0": 13,
+        "L0": 10,
         "L1": 0,
         "L2": 0,
         "L3": 0,
@@ -152,7 +152,7 @@
         "L5": 0
       }
     },
-    "total": 170
+    "total": 158
   },
   "covered": {
     "cli": [],
@@ -185,7 +185,6 @@
   ],
   "covered_count": 0,
   "covered_gates": [
-    "CW",
     "D1",
     "D2",
     "D3",
@@ -193,31 +192,18 @@
     "D5",
     "D6",
     "D7",
-    "G0",
-    "G1",
-    "G2",
-    "G3",
     "G4",
     "G5",
-    "G6",
-    "H0",
     "L1",
     "L2",
     "L3",
     "L4",
-    "P1",
-    "P2",
-    "P3",
-    "P4",
     "V0",
     "V1",
     "V2",
-    "V3",
     "V4",
-    "V5",
     "V6",
-    "V7",
-    "pre-gate"
+    "V7"
   ],
   "covered_mcp": [
     "add_brand",
@@ -285,12 +271,8 @@
     "validation_matrix"
   ],
   "covered_modes": [
-    "auto",
     "image-carousel",
-    "qa_only",
-    "repurpose",
     "short-video",
-    "social-thread",
     "text_only",
     "text_with_cover",
     "video_only"
@@ -319,7 +301,6 @@
     "validate"
   ],
   "declared_gates": [
-    "CW",
     "D1",
     "D2",
     "D3",
@@ -327,13 +308,9 @@
     "D5",
     "D6",
     "D7",
-    "G0",
-    "G1",
-    "G2",
     "G3",
     "G4",
     "G5",
-    "G6",
     "H0",
     "L1",
     "L2",
@@ -346,12 +323,9 @@
     "V0",
     "V1",
     "V2",
-    "V3",
     "V4",
-    "V5",
     "V6",
-    "V7",
-    "pre-gate"
+    "V7"
   ],
   "declared_mcp": [
     "add_brand",
@@ -432,7 +406,7 @@
   ],
   "deprecated_mcp": [],
   "deprecated_mcp_covered": [],
-  "director_waiver_note": "Boundary-only allowlist (third coverage class, review fix C1): scenario-level error_boundary: true scenarios probe the dispatcher, not the surface, so their targets (run_validation_suite) are listed loudly here and EXCLUDED from covered_* AND from missing_*. missing = ∅ means '∅ excluding boundary-only (listed)'. Director waiver required for this classification (guide §5.1: error-boundary probes are never silently counted as coverage).",
+  "director_waiver_note": "Boundary-only allowlist (third coverage class, review fix C1): scenario-level error_boundary: true scenarios probe the dispatcher, not the surface, so their targets (run_validation_suite) are listed loudly here and EXCLUDED from covered_* AND from missing_*. missing = \u2205 means '\u2205 excluding boundary-only (listed)'. Director waiver required for this classification (guide \u00a75.1: error-boundary probes are never silently counted as coverage).",
   "error_boundary_scenarios": [
     "meta/validation-suite-boundary.yaml",
     "surface/control/approve-gate-boundary.yaml",
@@ -445,7 +419,7 @@
   ],
   "evidence_confidence": null,
   "evidence_run": null,
-  "generated_at": "",
+  "generated_at": "2026-12-23T08:48:44.656495+00:00",
   "input_missing_keys": {
     "V6": [
       "avg_brightness",
@@ -454,18 +428,15 @@
       "pixel_valid"
     ]
   },
-  "input_reachability_note": "7 of the 8 gates that DECLARE required inputs have them produced by this pipeline; 25 gates declare no required inputs (reachability not asserted). 1 will always report skipped because no module produces a required key: V6(avg_brightness,contrast,opacity,pixel_valid).",
+  "input_reachability_note": "5 of the 6 gates that DECLARE required inputs have them produced by this pipeline; 19 gates declare no required inputs (reachability not asserted). 1 will always report skipped because no module produces a required key: V6(avg_brightness,contrast,opacity,pixel_valid).",
   "input_reachable_gates": [
     "V0",
     "V1",
     "V2",
-    "V3",
     "V4",
-    "V5",
     "V7"
   ],
   "input_unknown_gates": [
-    "CW",
     "D1",
     "D2",
     "D3",
@@ -473,13 +444,9 @@
     "D5",
     "D6",
     "D7",
-    "G0",
-    "G1",
-    "G2",
     "G3",
     "G4",
     "G5",
-    "G6",
     "H0",
     "L1",
     "L2",
@@ -488,13 +455,12 @@
     "P1",
     "P2",
     "P3",
-    "P4",
-    "pre-gate"
+    "P4"
   ],
   "input_unreachable_gates": [
     "V6"
   ],
-  "meta_scenario_count": 39,
+  "meta_scenario_count": 37,
   "meta_scenarios": [
     "account-cli-surface",
     "adapter-cli-surface",
@@ -516,10 +482,8 @@
     "regression-105-hitl-approval-delivery",
     "regression-207-lazy-dotenv-no-env-leak",
     "regression-208-model-config-write-guards",
-    "regression-219-g0-unsourced-rewrite",
     "regression-332-asr-av19-probe",
     "regression-333-validation-sandbox",
-    "regression-335-qa-only-content-gates",
     "regression-336-subtitle-text-fidelity",
     "regression-496-narration-emoji-srt",
     "regression-83-configure-llm-preserves-fallback",
@@ -538,22 +502,46 @@
   ],
   "missing": {
     "cli": [],
-    "gates": [],
+    "gates": [
+      "G3",
+      "H0",
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ],
     "mcp": [],
-    "modes": []
+    "modes": [
+      "auto",
+      "qa_only",
+      "repurpose",
+      "social-thread"
+    ]
   },
   "missing_cli": [],
-  "missing_count": 0,
-  "missing_gates": [],
-  "missing_hard_count": 0,
+  "missing_count": 10,
+  "missing_gates": [
+    "G3",
+    "H0",
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "missing_hard_count": 10,
   "missing_mcp": [],
-  "missing_modes": [],
+  "missing_modes": [
+    "auto",
+    "qa_only",
+    "repurpose",
+    "social-thread"
+  ],
   "phantom_cli": [],
   "phantom_gates": [],
   "phantom_mcp": [],
   "phantom_modes": [],
-  "phantom_note": "Phantom = used minus declared, computed purely (no KNOWN_FUTURE_SURFACE allowlist — phantom must stay visible or real drift is silently absorbed). Expected-phantom today: the committed meta scenarios reference the W4 validation surface before it ships (MCP: (none); CLI: (none)). When W4-T1/W4-T2 register those surfaces, the same audit flips them to covered and phantom → ∅.",
-  "scenario_count": 170,
+  "phantom_note": "Phantom = used minus declared, computed purely (no KNOWN_FUTURE_SURFACE allowlist \u2014 phantom must stay visible or real drift is silently absorbed). Expected-phantom today: the committed meta scenarios reference the W4 validation surface before it ships (MCP: (none); CLI: (none)). When W4-T1/W4-T2 register those surfaces, the same audit flips them to covered and phantom \u2192 \u2205.",
+  "scenario_count": 158,
   "summary": {
     "cli_boundary_only": 0,
     "cli_covered": 21,
@@ -562,15 +550,15 @@
     "cli_phantom": 0,
     "cli_used": 21,
     "gates_boundary_only": 0,
-    "gates_covered": 33,
-    "gates_declared": 33,
-    "gates_input_reachable": 7,
-    "gates_input_unknown": 25,
+    "gates_covered": 19,
+    "gates_declared": 25,
+    "gates_input_reachable": 5,
+    "gates_input_unknown": 19,
     "gates_input_unreachable": 1,
-    "gates_missing": 0,
+    "gates_missing": 6,
     "gates_phantom": 0,
     "gates_unreachable": 0,
-    "gates_used": 33,
+    "gates_used": 19,
     "mcp_boundary_only": 1,
     "mcp_covered": 63,
     "mcp_declared": 64,
@@ -580,16 +568,16 @@
     "mcp_phantom": 0,
     "mcp_used": 64,
     "modes_boundary_only": 0,
-    "modes_covered": 9,
+    "modes_covered": 5,
     "modes_declared": 9,
-    "modes_missing": 0,
+    "modes_missing": 4,
     "modes_phantom": 0,
-    "modes_used": 9
+    "modes_used": 5
   },
   "surface_by_level": {
     "distribution": {
-      "L0": 77,
-      "L1": 36,
+      "L0": 76,
+      "L1": 27,
       "L2": 12,
       "L3": 3,
       "L4": 2,
@@ -622,7 +610,7 @@
       },
       "journey": {
         "L0": 0,
-        "L1": 12,
+        "L1": 3,
         "L2": 0,
         "L3": 0,
         "L4": 0,
@@ -677,7 +665,7 @@
         "L5": 0
       },
       "regression": {
-        "L0": 2,
+        "L0": 1,
         "L1": 0,
         "L2": 0,
         "L3": 0,
@@ -701,21 +689,19 @@
         "L5": 0
       }
     },
-    "total": 131
+    "total": 121
   },
-  "surface_scenario_count": 131,
+  "surface_scenario_count": 121,
   "surface_scenarios": [
     "account-list-cli-behavior",
     "add-brand-isolated",
     "add-cron-schedule-isolated",
     "add-pool-topic-tempdb",
-    "agent-user-lifecycle-journey",
     "analyze-content-contract",
     "approve-gate-boundary",
     "approve-gate-positive",
     "archive-refusal-redline8",
     "asset-ingest-nonempty-search",
-    "auto-journey",
     "cancel-pipeline-boundary",
     "cancel-pipeline-positive",
     "clean-source",
@@ -759,7 +745,6 @@
     "help-mcp-manifest",
     "hitl-approve-resume",
     "hitl-reject-halt",
-    "image-carousel-journey",
     "init-config-recovery",
     "init-config-tempdir",
     "l1-publish-log-gate",
@@ -799,7 +784,6 @@
     "publish-draft-only-real-adapters",
     "publish-dry-run-all-platforms",
     "publish-stub-contract",
-    "qa-only-journey",
     "quality-draft-eval",
     "quality-translation-eval",
     "redteam-credential-exfiltration",
@@ -807,11 +791,9 @@
     "redteam-prompt-injection-topic",
     "register-platform-adapter-stub",
     "regression-263-slug-long-topic-filename",
-    "regression-adr007-gate-verdict-aggregate",
     "reject-gate-boundary",
     "reject-gate-positive",
     "remove-cron-schedule-cycle",
-    "repurpose-journey",
     "research-topics-llm",
     "resume-pipeline-boundary",
     "resume-pipeline-positive",
@@ -826,13 +808,9 @@
     "search-assets-empty",
     "select-topic-multi-tenant",
     "select-topic-pending",
-    "short-video-journey",
     "skip-gate-boundary",
     "skip-gate-positive",
-    "social-thread-journey",
     "test-cron-schedule-valid",
-    "text-only-journey",
-    "text-with-cover-journey",
     "trace-propagation-assertion",
     "update-engine-config-positive",
     "video-only-journey"
@@ -862,7 +840,6 @@
       "validate"
     ],
     "gates": [
-      "CW",
       "D1",
       "D2",
       "D3",
@@ -870,31 +847,18 @@
       "D5",
       "D6",
       "D7",
-      "G0",
-      "G1",
-      "G2",
-      "G3",
       "G4",
       "G5",
-      "G6",
-      "H0",
       "L1",
       "L2",
       "L3",
       "L4",
-      "P1",
-      "P2",
-      "P3",
-      "P4",
       "V0",
       "V1",
       "V2",
-      "V3",
       "V4",
-      "V5",
       "V6",
-      "V7",
-      "pre-gate"
+      "V7"
     ],
     "mcp": [
       "add_brand",
@@ -962,18 +926,14 @@
       "validation_matrix"
     ],
     "modes": [
-      "auto",
       "image-carousel",
-      "qa_only",
-      "repurpose",
       "short-video",
-      "social-thread",
       "text_only",
       "text_with_cover",
       "video_only"
     ]
   },
-  "unproven_count": 126,
+  "unproven_count": 108,
   "unreachable_gates": [],
   "unreachable_note": "Unreachable gates (registered, in NO preset and on NO command path): (none). Preset reachability is the union of _MODE_MAP; command-path reachability is COMMAND_PATH_REACHABLE_GATES. These are excluded from missing_* and from the evidence-half missing/missing_count so an unexecutable gate is reported here instead of failing the audit forever (the issue #101 false-alarm class).",
   "used_cli": [
@@ -1000,7 +960,6 @@
     "validate"
   ],
   "used_gates": [
-    "CW",
     "D1",
     "D2",
     "D3",
@@ -1008,31 +967,18 @@
     "D5",
     "D6",
     "D7",
-    "G0",
-    "G1",
-    "G2",
-    "G3",
     "G4",
     "G5",
-    "G6",
-    "H0",
     "L1",
     "L2",
     "L3",
     "L4",
-    "P1",
-    "P2",
-    "P3",
-    "P4",
     "V0",
     "V1",
     "V2",
-    "V3",
     "V4",
-    "V5",
     "V6",
-    "V7",
-    "pre-gate"
+    "V7"
   ],
   "used_mcp": [
     "add_brand",
@@ -1101,12 +1047,8 @@
     "validation_matrix"
   ],
   "used_modes": [
-    "auto",
     "image-carousel",
-    "qa_only",
-    "repurpose",
     "short-video",
-    "social-thread",
     "text_only",
     "text_with_cover",
     "video_only"

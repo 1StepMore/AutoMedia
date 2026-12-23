@@ -128,12 +128,12 @@ def _seed_pipeline_control() -> dict[str, Any]:
     from automedia.pipelines.gate_types import PipelineProgress
 
     progress = PipelineProgress(project_id=PIPELINE_CONTROL_ID)
-    progress.set_gate_names(["G0", "G1", "V0"])
-    # Record G0 as completed so a pause/resume scenario can prove the
+    progress.set_gate_names(["G3", "V1", "V0"])
+    # Record G3 as completed so a pause/resume scenario can prove the
     # runtime gate checkpoint survives the cycle (no restart): ``gates_done``
-    # must still hold G0 after resume.
-    progress.on_gate_start("G0")
-    progress.on_gate_end("G0", True, 0.0)
+    # must still hold G3 after resume.
+    progress.on_gate_start("G3")
+    progress.on_gate_end("G3", True, 0.0)
     with _lock:
         _pipeline_tracker[PIPELINE_CONTROL_ID] = progress
     return {"id": PIPELINE_CONTROL_ID, "progress": progress}

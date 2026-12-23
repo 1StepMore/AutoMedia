@@ -5,8 +5,7 @@ The storyboard draft mixes spoken lines with stage directions that live
 (#390/#455/#459) only strips the bracket itself, so the direction text leaked
 into ``04_audio/narration.srt``.  These tests pin the structural fix: only
 lines labelled ``口播：`` / ``旁白：`` are narration; everything else is
-dropped, and the V5 residue check fails the gate when a stage direction still
-reaches a cue.
+dropped.
 
 The draft fragment below is the real #654 draft, reduced to the lines around
 the two defects (synthetic — no production data).
@@ -18,7 +17,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from automedia.gates.mp3_vs_srt import V5Mp3VsSrt
 from automedia.pipelines.audio_pipeline import (
     AudioPipeline,
     extract_spoken_lines,
@@ -109,31 +107,3 @@ class TestSrtEndToEnd:
         assert not _STAGE_MARKER_RE.search(body)
         assert "你发现没" in body
         assert "快切" not in body
-
-
-class TestGateStageMarkerAssertion:
-    def test_gate_rejects_stage_marker_in_srt(self) -> None:
-        """命中舞台指示正则的 cue 必须把 V5 判红，并写明 cue 序号与片段。"""
-        srt = (
-            "1\n00:00:00,000 --> 00:00:02,000\n「播客≠硬广！」+ 快切：手机播客页面\n\n"
-            "2\n00:00:02,000 --> 00:00:04,000\n你懂吧，播客这玩意儿，核心就靠声音。\n"
-        )
-        ctx: dict[str, Any] = {
-            "whisper_text": "你懂吧播客这玩意儿核心就靠声音",
-            "srt_text": srt,
-        }
-        result = V5Mp3VsSrt().execute(ctx)
-        assert result["passed"] is False
-        residue = next(c for c in result["checks"] if c["name"] == "structure_label_residue")
-        assert residue["passed"] is False
-        assert "cue 1 混入舞台指示：快切" in residue["detail"]
-
-    def test_clean_srt_does_not_trip_the_stage_marker_check(self) -> None:
-        """干净字幕不误伤：普通叙述里的日常用词不能把 V5 判红。"""
-        ctx: dict[str, Any] = {
-            "whisper_text": "先把流程跑通再谈产量",
-            "srt_text": "1\n00:00:00,000 --> 00:00:04,000\n先把流程跑通，再谈产量。\n",
-        }
-        result = V5Mp3VsSrt().execute(ctx)
-        residue = next(c for c in result["checks"] if c["name"] == "structure_label_residue")
-        assert residue["passed"] is True

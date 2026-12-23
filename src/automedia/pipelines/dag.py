@@ -24,7 +24,7 @@ cannot change the result.  That means REORDERING THE DICT IS A BEHAVIOUR
 CHANGE, which is exactly why it is not left implicit:
 
 * :data:`GATE_ORDER` materialises the order as data, so it can be asserted;
-* ``tests/test_runner/test_dag.py`` pins the literal 26-name sequence, so a
+* ``tests/test_runner/test_dag.py`` pins the literal 18-name sequence, so a
   reorder fails a test instead of silently changing pipeline behaviour;
 * every edge must point at a gate declared EARLIER (a test enforces it), which
   is what makes the insertion order a valid topological order by construction.
@@ -48,13 +48,13 @@ class GateNode:
     """A single gate in the canonical pipeline DAG.
 
     Attributes:
-        name: The gate's canonical name (e.g. ``"G6"``, ``"pre-gate"``).
+        name: The gate's canonical name (e.g. ``"G3"``, ``"V0"``).
         track: One of ``"copy"``, ``"video"``, ``"lifecycle"``, ``"qa"``.
         depends_on: Gates that must complete before this gate runs.
         failure_mode: Mirrors the registered gate class's ``_failure_mode`` —
             ``"stop"`` halts the pipeline, ``"retry"`` triggers regeneration.
-        async_parallel: Documentation-only metadata (V0 may fork off CW in
-            parallel); never used for execution semantics.
+        async_parallel: Documentation-only metadata (V0 is marked async-parallel);
+            never used for execution semantics.
     """
 
     name: str
@@ -67,45 +67,38 @@ class GateNode:
 # ---------------------------------------------------------------------------
 # Canonical gate DAG
 #
-# INSERTION ORDER IS THE CANONICAL GATE ORDER (see the module docstring): pre-gate
-# → CW → copy track (G0..G6) + video track (V0..V7) → H0 → lifecycle track
-# (L1..L4) → repurpose track (P1..P4).  Every edge points at an earlier gate, so
-# filtering this order to any subset yields a valid topological order of that
-# subset — and ``topological_order`` uses it as its tie-break.
+# INSERTION ORDER IS THE CANONICAL GATE ORDER (see the module docstring): copy
+# track (G3,G4,G5) → video track (V0,V1,V2,V4,V6,V7) → H0 → lifecycle track
+# (L1..L4) → repurpose track (P1..P4).  The roots are G3 and V0.  Every edge
+# points at an earlier gate, so filtering this order to any subset yields a
+# valid topological order of that subset — and ``topological_order`` uses it as
+# its tie-break.
 #
 # Reordering these lines changes pipeline behaviour.  GATE_ORDER below pins the
 # sequence so that cannot happen silently.
 # ---------------------------------------------------------------------------
 
 AUTO_GATE_DAG: dict[str, GateNode] = {
-    "pre-gate": GateNode(name="pre-gate", track="qa", depends_on=(), failure_mode="stop"),
-    "CW": GateNode(name="CW", track="copy", depends_on=("pre-gate",), failure_mode="stop"),
-    "G0": GateNode(name="G0", track="copy", depends_on=("CW",), failure_mode="retry"),
-    "G1": GateNode(name="G1", track="copy", depends_on=("G0",), failure_mode="retry"),
-    "G2": GateNode(name="G2", track="copy", depends_on=("G1",), failure_mode="retry"),
-    "G3": GateNode(name="G3", track="copy", depends_on=("G2",), failure_mode="stop"),
+    "G3": GateNode(name="G3", track="copy", depends_on=(), failure_mode="stop"),
     "G4": GateNode(name="G4", track="copy", depends_on=("G3",), failure_mode="stop"),
     "G5": GateNode(name="G5", track="copy", depends_on=("G4",), failure_mode="stop"),
-    "G6": GateNode(name="G6", track="copy", depends_on=("G3",), failure_mode="retry"),
     "V0": GateNode(
         name="V0",
         track="video",
-        depends_on=("CW",),
+        depends_on=(),
         failure_mode="stop",
         async_parallel=True,
     ),
     "V1": GateNode(name="V1", track="video", depends_on=("V0",), failure_mode="stop"),
     "V2": GateNode(name="V2", track="video", depends_on=("V1",), failure_mode="stop"),
-    "V3": GateNode(name="V3", track="video", depends_on=("V2",), failure_mode="stop"),
-    "V4": GateNode(name="V4", track="video", depends_on=("V3",), failure_mode="stop"),
-    "V5": GateNode(name="V5", track="video", depends_on=("V4",), failure_mode="retry"),
-    "V6": GateNode(name="V6", track="video", depends_on=("V5",), failure_mode="stop"),
+    "V4": GateNode(name="V4", track="video", depends_on=("V2",), failure_mode="stop"),
+    "V6": GateNode(name="V6", track="video", depends_on=("V4",), failure_mode="stop"),
     "V7": GateNode(name="V7", track="video", depends_on=("V6",), failure_mode="stop"),
-    "H0": GateNode(name="H0", track="qa", depends_on=("G6", "V7"), failure_mode="stop"),
+    "H0": GateNode(name="H0", track="qa", depends_on=("G3", "V7"), failure_mode="stop"),
     "L1": GateNode(
         name="L1",
         track="lifecycle",
-        depends_on=("H0", "G6", "V7"),
+        depends_on=("H0", "V7"),
         failure_mode="stop",
     ),
     "L2": GateNode(name="L2", track="lifecycle", depends_on=("L1",), failure_mode="stop"),

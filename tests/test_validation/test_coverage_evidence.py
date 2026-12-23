@@ -178,7 +178,7 @@ class TestRealProof:
             {
                 "health.yaml": _HEALTH_SCENARIO,
                 "proves.yaml": PROVES_SCENARIO.format(
-                    name="proves-fixture", gates="G0", modes="text_only", standard=_STANDARD
+                    name="proves-fixture", gates="V1", modes="text_only", standard=_STANDARD
                 ),
             },
         )
@@ -195,7 +195,7 @@ class TestRealProof:
             ],
         )
         audit = coverage_audit(lib, runs_root=runs)
-        assert "G0" in audit["covered"]["gates"]
+        assert "V1" in audit["covered"]["gates"]
         assert "text_only" in audit["covered"]["modes"]
 
     def test_failed_step_is_not_covered(self, tmp_path: Path) -> None:

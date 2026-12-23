@@ -34,7 +34,7 @@ is supplied.
   every ``_gate_name`` class attribute found under
   ``src/automedia/gates/**/*.py`` (recursive — ``distribution/`` D1-D7 and
   ``sub_pipelines/`` P1-P4 included).  The scan is import-free and yields the
-  stable 33 gates / 9 modes even when a mode preset no longer references a
+  stable 25 gates / 9 modes even when a mode preset no longer references a
   gate (e.g. G4/G5/L1-L4 stay registered but out of every preset).
 * ``scenario_used`` — every tool-kind ``tool:`` name and every cli-kind
   ``command:`` subcommand declared by the loaded scenarios (including
@@ -825,7 +825,7 @@ def _declared_pipeline_surfaces(
     standalone D-gates (``distribution/`` D1-D7) and the repurpose
     sub-pipelines (``sub_pipelines/`` P1-P4) that a mode list may not
     reference, plus the registered-but-unpreset gates (G4/G5/L1-L4) once a
-    preset drops them — so the declared set stays 33 gates / 9 modes and
+    preset drops them — so the declared set stays 25 gates / 9 modes and
     drifts automatically with the source constants (issue #78 A2).  The
     registry is deliberately NOT imported: it is a process-global singleton
     that collection-time test-gate registration would pollute.

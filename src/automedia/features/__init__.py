@@ -45,27 +45,19 @@ __all__ = [
 FEATURE_TIERS: dict[str, list[str]] = {
     # Free tier: everything a local content pipeline needs.
     "core": [
-        "pre-gate",
-        "CW",
-        "G0",
-        "G2",
         "G3",
         "G4",
-        "G6",
         "L1",
         "L2",
         "L4",
     ],
     # Pro tier: humanizer, HTML hard, full video track, HITL, distribution.
     "pro": [
-        "G1",
         "G5",
         "V0",
         "V1",
         "V2",
-        "V3",
         "V4",
-        "V5",
         "V6",
         "V7",
         "H0",
@@ -144,11 +136,8 @@ FEATURE_ALIASES: dict[str, str | list[str]] = {
     # Single-gate aliases
     "video-gate-v7": "V7",
     "director-panel": "H0",
-    "humanizer": "G1",
-    "fact-check": "G0",
-    "tone-check": "G6",
     # Group aliases (multi-gate feature bundles)
-    "video-gates": ["V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7"],
+    "video-gates": ["V0", "V1", "V2", "V4", "V6", "V7"],
     "multi-platform-publish": ["D1", "D2", "D3", "D4", "D5", "D6", "D7"],
     "gate-history-dashboard": ["L1", "L2"],
     "sub-pipeline-repurpose": ["P1", "P2", "P3", "P4"],

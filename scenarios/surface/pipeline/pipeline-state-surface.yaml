@@ -15,7 +15,7 @@ steps:
       exit_code: 0
   - name: pipeline state prints the per-gate table
     kind: cli
-    check: "automedia pipeline state a4c8e2f61b90 --base-dir /tmp/automedia/w4t12-state/projects exits 0 and prints the all-pending note plus the auto-mode gate rows (copy track starts with pre-gate/CW)."
+    check: "automedia pipeline state a4c8e2f61b90 --base-dir /tmp/automedia/w4t12-state/projects exits 0 and prints the all-pending note plus the auto-mode gate rows (copy track starts with G3)."
     standard: founder-expectations.F02
     command: automedia pipeline state a4c8e2f61b90 --base-dir /tmp/automedia/w4t12-state/projects
     timeout_seconds: 60
@@ -24,7 +24,7 @@ steps:
       stdout_has:
         - "No history recorded for this project; all gates pending."
         - "[copy]"
-        - "CW"
+        - "G3"
   - name: get_pipeline_state returns the structured envelope
     kind: tool
     check: "get_pipeline_state returns success: true carrying project_id, mode, and one pending state row per auto-mode gate (verified empirically against /tmp/automedia/w4t12-state/projects)."

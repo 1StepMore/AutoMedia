@@ -173,7 +173,7 @@ class TestListValidationScenarios:
         # health-check-baseline: no env gate, no boundary -> ready (static, honest)
         assert by_name["health-check-baseline"]["status_hint"] == "ready"
         # the journey is env-gated -> hint names the gate, never a runtime probe
-        assert by_name["text-only-journey"]["status_hint"].startswith(
+        assert by_name["distribute-dgates-journey"]["status_hint"].startswith(
             "requires-env: AUTOMEDIA_LLM_API_KEY"
         )
 

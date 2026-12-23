@@ -7,7 +7,7 @@ scenario (real surfaces: ``pause_pipeline``/``resume_pipeline`` on the
 seeded in-process tracker, plus ``automedia pipeline state`` reading the
 persisted ``history.db``/``pipeline_md5.json`` checkpoint) AND proves the
 runtime checkpoint is preserved across a pause/resume cycle: the seeded
-``PipelineProgress`` records G0 as completed, and pause -> resume must not
+``PipelineProgress`` records G3 as completed, and pause -> resume must not
 reset ``gates_done`` or restart the gate list.
 
 Synthetic fixtures only (Red Line 4): the temp project trees live under
@@ -124,8 +124,8 @@ class TestRuntimeCheckpointPreserved:
 
         before = record["steps"][0]["output"]
         after = record["steps"][3]["output"]
-        assert before["gates_done"] == ["G0"]
-        assert after["gates_done"] == ["G0"], (
+        assert before["gates_done"] == ["G3"]
+        assert after["gates_done"] == ["G3"], (
             "resume restarted the pipeline: gates_done changed "
             f"{before['gates_done']} -> {after['gates_done']}"
         )

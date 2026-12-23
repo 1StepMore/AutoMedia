@@ -32,18 +32,6 @@ from automedia.pipelines.runner import (
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture(autouse=True)
-def _enable_frozen_llm_gates(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run this module against the pre-#859 full gate plan.
-
-    The freeze default and the H4 list are covered by
-    ``tests/test_gates_frozen.py``; the runner tests below pin long-standing
-    behavior of the complete plan (mode derivation, tier filtering, fallback
-    content), so they opt back in instead of being rewritten one by one.
-    """
-    monkeypatch.setenv("AUTOMEDIA_ENABLE_FROZEN_LLM_GATES", "1")
-
-
 class _AlwaysPassGate(BaseGate):
     """Gate that always passes — for runner integration tests."""
 
@@ -86,17 +74,16 @@ class _GateWithChecksGate(BaseGate):
 class TestModeMap:
     """Mode map defines the correct gate lists."""
 
-    def test_auto_mode_includes_pre_gate(self) -> None:
-        assert "pre-gate" in _MODE_MAP["auto"]
+    def test_auto_mode_includes_copy_gate(self) -> None:
+        assert "G3" in _MODE_MAP["auto"]
 
     def test_auto_mode_includes_all_groups(self) -> None:
         names = _MODE_MAP["auto"]
-        # G0-G3 + G6 (G4/G5 are produced by no preset any more)
-        for i in (0, 1, 2, 3, 6):
-            assert f"G{i}" in names
-        # V0-V7
-        for i in range(8):
-            assert f"V{i}" in names
+        # G3 is the only surviving preset copy gate (G4/G5 are in no preset)
+        assert "G3" in names
+        # V0,V1,V2,V4,V6,V7
+        for name in ("V0", "V1", "V2", "V4", "V6", "V7"):
+            assert name in names
         # H0 joins the copy and video tracks
         assert "H0" in names
 
@@ -113,29 +100,25 @@ class TestModeMap:
                 assert gate not in names, f"{gate} must not be in preset {mode!r}"
 
     def test_video_and_p_gate_membership_pinned(self) -> None:
-        """V0-V7 / P1-P4 membership per preset is pinned to HEAD (unchanged).
+        """V/P membership per preset is pinned to the declared mode plan.
 
-        This is the non-regression half of the preset realignment: the todo
-        removes G4/G5/L1-L4 only, so every V/P occurrence stays byte-identical.
         The expected mapping is a LITERAL set (not derived from _MODE_MAP), and
         a mode added without updating it must fail here rather than drift.
         """
         expected_by_mode: dict[str, tuple[str, ...]] = {
-            "auto": ("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7"),
+            "auto": ("V0", "V1", "V2", "V4", "V6", "V7"),
             "text_only": (),
             "text_with_cover": (),
-            "video_only": ("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7"),
+            "video_only": ("V0", "V1", "V2", "V4", "V6", "V7"),
             "qa_only": ("V1", "V6"),
             "image-carousel": (),
             "social-thread": (),
-            "short-video": ("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7"),
+            "short-video": ("V0", "V1", "V2", "V4", "V6", "V7"),
             "repurpose": (
                 "V0",
                 "V1",
                 "V2",
-                "V3",
                 "V4",
-                "V5",
                 "V6",
                 "V7",
                 "P1",
@@ -161,7 +144,7 @@ class TestModeMap:
 
     def test_qa_only_subset(self) -> None:
         names = _MODE_MAP["qa_only"]
-        assert names == ["G0", "G2", "G3", "V1", "V6"]
+        assert names == ["G3", "V1", "V6"]
 
     def test_content_only_modes_have_no_lifecycle_gates(self) -> None:
         for mode in ("text_only", "text_with_cover", "image-carousel", "social-thread"):
@@ -174,12 +157,11 @@ class TestModeMap:
         assert "image-carousel" in _MODE_MAP
 
     def test_image_carousel_has_correct_gates(self) -> None:
-        """image-carousel has CW → G0-G3 + G6, no lifecycle and no video gates."""
+        """image-carousel runs G3 only, no lifecycle and no video gates."""
         names = _MODE_MAP["image-carousel"]
-        assert "CW" in names
-        for i in range(4):
-            assert f"G{i}" in names, f"G{i} missing from image-carousel"
-        assert "G6" in names
+        assert "G3" in names
+        for gone in ("CW", "G0", "G1", "G2", "G6"):
+            assert gone not in names, f"{gone} should not be in image-carousel"
         for i in range(8):
             assert f"V{i}" not in names, f"V{i} should not be in image-carousel"
 
@@ -201,13 +183,10 @@ class TestModeMap:
         for i in range(8):
             assert f"V{i}" not in names
 
-    def test_text_with_cover_has_cw_and_copy_gates(self) -> None:
-        """text_with_cover has CW and G0-G3 + G6 — no lifecycle gates."""
+    def test_text_with_cover_has_copy_and_review_gates(self) -> None:
+        """text_with_cover runs G3 then H0 — no lifecycle gates."""
         names = _MODE_MAP["text_with_cover"]
-        assert "CW" in names
-        for i in range(4):
-            assert f"G{i}" in names, f"G{i} missing from text_with_cover"
-        assert "G6" in names
+        assert names == ["G3", "H0"]
 
     def test_text_with_cover_gate_list_constant_matches(self) -> None:
         """_TEXT_WITH_COVER_GATE_NAMES matches _MODE_MAP entry."""
@@ -228,13 +207,13 @@ class TestBuildGatesFromNames:
 
     def test_builds_known_gates(self) -> None:
         """Building a known gate name returns an instance."""
-        # pre-gate is always registered via gates/__init__.py import
+        # G3 is always registered via gates/__init__.py import
         import automedia.gates  # noqa: F401
 
-        gates = _build_gates_from_names(["pre-gate"])
+        gates = _build_gates_from_names(["G3"])
         assert len(gates) == 1
         assert isinstance(gates[0], BaseGate)
-        assert gates[0].gate_name == "pre-gate"
+        assert gates[0].gate_name == "G3"
 
     def test_unknown_gate_raises(self) -> None:
         with pytest.raises(KeyError, match="NONEXISTENT_XYZ"):
@@ -248,10 +227,10 @@ class TestBuildGatesFromNames:
         """Override failure mode for a single gate."""
         import automedia.gates  # noqa: F401
 
-        # G1 (humanizer) defaults to "retry"
-        gates = _build_gates_from_names(["G1"], override_failure_mode={"G1": "stop"})
+        # P1 (WeChat repurpose) defaults to "retry"
+        gates = _build_gates_from_names(["P1"], override_failure_mode={"P1": "stop"})
         assert len(gates) == 1
-        assert gates[0].gate_name == "G1"
+        assert gates[0].gate_name == "P1"
         assert gates[0]._failure_mode == "stop"
         assert gates[0].failure_mode == "stop"  # property access
 
@@ -260,20 +239,20 @@ class TestBuildGatesFromNames:
         import automedia.gates  # noqa: F401
 
         gates = _build_gates_from_names(
-            ["G1", "G2"],
-            override_failure_mode={"G1": "stop", "G2": "stop"},
+            ["P1", "P2"],
+            override_failure_mode={"P1": "stop", "P2": "stop"},
         )
         assert len(gates) == 2
-        assert gates[0].gate_name == "G1"
+        assert gates[0].gate_name == "P1"
         assert gates[0].failure_mode == "stop"
-        assert gates[1].gate_name == "G2"
+        assert gates[1].gate_name == "P2"
         assert gates[1].failure_mode == "stop"
 
     def test_override_noop_with_empty_dict(self) -> None:
         """Empty override dict does not alter gate failure modes."""
         import automedia.gates  # noqa: F401
 
-        gates = _build_gates_from_names(["G1"], override_failure_mode={})
+        gates = _build_gates_from_names(["P1"], override_failure_mode={})
         assert len(gates) == 1
         assert gates[0].failure_mode == "retry"  # unchanged default
 
@@ -282,43 +261,29 @@ class TestBuildGatesFromNames:
         import automedia.gates  # noqa: F401
 
         gates = _build_gates_from_names(
-            ["G1", "G2"],
-            override_failure_mode={"G1": "stop"},  # only override G1
+            ["P1", "P2"],
+            override_failure_mode={"P1": "stop"},  # only override P1
         )
-        assert gates[0].gate_name == "G1"
+        assert gates[0].gate_name == "P1"
         assert gates[0].failure_mode == "stop"  # overridden
-        assert gates[1].gate_name == "G2"
+        assert gates[1].gate_name == "P2"
         assert gates[1].failure_mode == "retry"  # unchanged
-
-    def test_override_does_not_affect_class_attribute(self) -> None:
-        """Instance override does not mutate the class-level ClassVar."""
-        import automedia.gates  # noqa: F401
-        from automedia.gates.humanizer import G1Humanizer
-
-        class_before = G1Humanizer._failure_mode
-        assert class_before == "retry"
-
-        gates = _build_gates_from_names(["G1"], override_failure_mode={"G1": "stop"})
-        assert gates[0].failure_mode == "stop"
-
-        # Class-level must remain untouched
-        assert G1Humanizer._failure_mode == "retry"
 
     def test_override_none_is_noop(self) -> None:
         """Passing None as override_failure_mode is the default — no-op."""
         import automedia.gates  # noqa: F401
 
-        gates = _build_gates_from_names(["G1"])
+        gates = _build_gates_from_names(["P1"])
         assert gates[0].failure_mode == "retry"
 
     def test_override_subsequent_calls_isolated(self) -> None:
         """Each call to _build_gates_from_names produces fresh instances."""
         import automedia.gates  # noqa: F401
 
-        g1 = _build_gates_from_names(["G1"], override_failure_mode={"G1": "stop"})
-        g2 = _build_gates_from_names(["G1"], override_failure_mode={"G1": "retry"})
-        assert g1[0].failure_mode == "stop"
-        assert g2[0].failure_mode == "retry"
+        first = _build_gates_from_names(["P1"], override_failure_mode={"P1": "stop"})
+        second = _build_gates_from_names(["P1"], override_failure_mode={"P1": "retry"})
+        assert first[0].failure_mode == "stop"
+        assert second[0].failure_mode == "retry"
 
 
 # =========================================================================
@@ -634,10 +599,10 @@ class TestRunFullPipeline:
 
         mock_build.side_effect = capture
 
-        result = run_full_pipeline("t", "b", mode="auto", resume_from="V3")
+        result = run_full_pipeline("t", "b", mode="auto", resume_from="V1")
         assert result.status == "success"
-        # V3 should be first gate
-        assert captured_names[0][0] == "V3"
+        # V1 should be first gate
+        assert captured_names[0][0] == "V1"
 
     @patch("automedia.core.config_loader.load_config", return_value={})
     @patch("automedia.core.project.Project")
@@ -1039,7 +1004,7 @@ class TestFallbackContentGuard:
         mock_config: MagicMock,
         tmp_path: Path,
     ) -> None:
-        """auto mode still starts with empty content (CW fills it later)."""
+        """auto mode without a draft gets the skipped-content placeholder."""
         mock_proj = MagicMock()
         mock_proj.project_id = "a99"
         mock_proj.project_dir = str(tmp_path / "a99")
@@ -1059,9 +1024,11 @@ class TestFallbackContentGuard:
 
         run_full_pipeline("AI topic", "testbrand", mode="auto")
 
-        # auto mode should NOT have fallback — CW will set content
+        # No writer gate remains: with no draft on disk, content is the placeholder.
         content = captured["content"]
-        assert content == "", f"auto mode should start with empty content, got {content!r}"
+        assert "[content skipped" in content, (
+            f"auto mode should inject the placeholder, got {content!r}"
+        )
 
     @patch("automedia.core.config_loader.load_config", return_value={})
     @patch("automedia.core.project.Project")
@@ -1075,7 +1042,7 @@ class TestFallbackContentGuard:
         mock_config: MagicMock,
         tmp_path: Path,
     ) -> None:
-        """text_only mode still starts with empty content (CW fills it later)."""
+        """text_only mode without a draft gets the skipped-content placeholder."""
         mock_proj = MagicMock()
         mock_proj.project_id = "t99"
         mock_proj.project_dir = str(tmp_path / "t99")
@@ -1095,9 +1062,11 @@ class TestFallbackContentGuard:
 
         run_full_pipeline("AI topic", "testbrand", mode="text_only")
 
-        # text_only mode should NOT have fallback — CW will set content
+        # No writer gate remains: with no draft on disk, content is the placeholder.
         content = captured["content"]
-        assert content == "", f"text_only mode should start with empty content, got {content!r}"
+        assert "[content skipped" in content, (
+            f"text_only mode should inject the placeholder, got {content!r}"
+        )
 
 
 # =========================================================================
@@ -1509,7 +1478,7 @@ class TestRunFullPipelineModeDerivation:
 
         # Should use text_only gate list (no V gates)
         built = captured_names[0]
-        assert "CW" in built
+        assert "G3" in built
         assert "V0" not in built, "text_only mode should not include V0"
         assert built == _MODE_MAP["text_only"]
 
@@ -1803,8 +1772,8 @@ class TestPreLockBehavior:
         mock_build.side_effect = capture
         result = run_full_pipeline("t", "b", mode="auto")
         assert result.status == "success"
-        assert captured_names[0][0] == "pre-gate"
-        assert len(captured_names[0]) > 10
+        assert captured_names[0][0] == "G3"
+        assert len(captured_names[0]) == len(_MODE_MAP["auto"])
 
     @patch("automedia.core.config_loader.load_config", side_effect=RuntimeError("fail"))
     def test_error_returns_failed_result(
@@ -2074,10 +2043,9 @@ class TestTierEnforcementComposeGateList:
         monkeypatch.setenv("AUTOMEDIA_FEATURE_TIER", "core")
         gate_names, _ = _compose_gate_list("auto")
         assert "V7" not in gate_names
-        assert "G1" not in gate_names
+        assert "V1" not in gate_names
         # Core gates stay
-        assert "CW" in gate_names
-        assert "G0" in gate_names
+        assert "G3" in gate_names
 
     def test_pro_override_drops_enterprise_gates(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """AUTOMEDIA_FEATURE_TIER=pro drops enterprise gates (L3), keeps pro."""
@@ -2143,8 +2111,8 @@ class TestTierEnforcementBuildGates:
         monkeypatch = pytest.MonkeyPatch()
         try:
             monkeypatch.delenv("AUTOMEDIA_FEATURE_TIER", raising=False)
-            gates = _build_gates_from_names(["G0", "V7", "H0"])
-            assert [g.gate_name for g in gates] == ["G0", "V7", "H0"]
+            gates = _build_gates_from_names(["G3", "V7", "H0"])
+            assert [g.gate_name for g in gates] == ["G3", "V7", "H0"]
         finally:
             monkeypatch.undo()
 
@@ -2162,8 +2130,8 @@ class TestTierEnforcementBuildGates:
         monkeypatch.setenv("AUTOMEDIA_FEATURE_TIER", "core")
         mock_log = MagicMock()
         monkeypatch.setattr("automedia.pipelines.runner.log", mock_log)
-        gates = _build_gates_from_names(["G0", "V7", "CW"])
-        assert [g.gate_name for g in gates] == ["G0", "CW"]
+        gates = _build_gates_from_names(["G3", "V7"])
+        assert [g.gate_name for g in gates] == ["G3"]
         warning_events = [
             c
             for c in mock_log.warning.call_args_list
@@ -2183,8 +2151,8 @@ class TestTierEnforcementBuildGates:
     ) -> None:
         """override_failure_mode for a dropped gate must not KeyError on it."""
         monkeypatch.setenv("AUTOMEDIA_FEATURE_TIER", "core")
-        gates = _build_gates_from_names(["G0", "V7"], override_failure_mode={"V7": "stop"})
-        assert [g.gate_name for g in gates] == ["G0"]
+        gates = _build_gates_from_names(["G3", "V7"], override_failure_mode={"V7": "stop"})
+        assert [g.gate_name for g in gates] == ["G3"]
 
 
 class TestTierEnforcementRunFullPipeline:
