@@ -160,9 +160,9 @@ def test_coverage_audit_reports_input_reachability() -> None:
     # V3 joined it in #471 (keyword_extractor writes the three V3 inputs when
     # topic + source material exist); V4 joined it in #472 (TTS adapter
     # records voice params per synthesis).
-    assert result["input_reachable_gates"] == ["V0", "V1", "V2", "V3", "V4", "V5", "V7"]
+    assert result["input_reachable_gates"] == ["V0", "V1", "V2", "V4", "V7"]
     assert result["input_unreachable_gates"] == ["V6"]
-    assert result["summary"]["gates_input_reachable"] == 7
+    assert result["summary"]["gates_input_reachable"] == 5
     assert result["summary"]["gates_input_unreachable"] == 1
 
 

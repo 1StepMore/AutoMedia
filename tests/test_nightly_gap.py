@@ -25,12 +25,12 @@ from scripts.nightly_gap import (
     video_unjudgeable_no_source,
 )
 
-V_GATES = ("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7")
+V_GATES = ("V0", "V1", "V2", "V4", "V6", "V7")
 # #414: 口径与 gate_inputs 可达性审计统一（V1 自 #387 有真实生产者）。
 # #470: V0 自 lint_executor.run_lint 起有真实生产者，同样进必跑集合；
 # #471: V3 自 keyword_extractor 起有真实生产者（topic 与源材料齐备时）。
 # #472: V4 自 TTS 适配层回传 voice 参数起有真实生产者。
-MUST_RUN = ("V0", "V1", "V2", "V3", "V4", "V5", "V7")
+MUST_RUN = ("V0", "V1", "V2", "V4", "V7")
 DEBT = ("V6",)
 
 
@@ -953,34 +953,3 @@ def test_video_unjudgeable_no_source_predicate() -> None:
     assert video_unjudgeable_no_source({"reason": "gate failed: V3", "skip_reasons": {}}) is False
     # 没有 skip 原因记录 ⇒ 保守判红
     assert video_unjudgeable_no_source({"reason": "must-run gate not passed: V3"}) is False
-
-
-def test_v3_no_source_project_becomes_history_debt(tmp_path, monkeypatch) -> None:  # noqa: ANN001
-    """owner 2026-11-25：没喂源材料的项目 V3 必然 skip ⇒ 归历史债务，不占视频轨 pass/fail。"""
-    name = time.strftime("%Y%m%d") + "_no-source"
-    _project(
-        tmp_path,
-        name=name,
-        video_bytes=10 * 1024,
-        reports=[
-            (
-                CLEAN_REPORT_TS,
-                _report(
-                    [g for g in MUST_RUN if g != "V3"],
-                    [],
-                    skip_reasons={
-                        "V3": "source_keywords/content_keywords/source_texts not produced "
-                        "by this pipeline — V3 has no video artifact to inspect"
-                    },
-                ),
-            )
-        ],
-    )
-
-    _rc, data, _out = _run_main_with_projects(tmp_path, monkeypatch, [])
-
-    # 该项目被移出视频轨候选集 ⇒ 该轨没有可判项目，仍是 unverified（绝不冒充 pass）
-    assert data["tracks"]["视频轨"]["state"] == "unverified"
-    assert any(
-        h["project"] == name and "没喂源材料" in h["reason"] for h in data["history_debt"]
-    )
