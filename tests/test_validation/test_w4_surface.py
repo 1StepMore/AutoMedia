@@ -187,8 +187,16 @@ class TestValidateCliRealLibrary:
         lifecycle scenarios; issue #609 then wired G4/G5 onto the wechat
         publish path and their own lifecycle scenarios proved them.  The
         2026-12-23 frozen-gate deletion then shrank the preset-reachable set:
-        the audit now reports 25 declared / 19 used / 19 covered / 6 missing
+        the static audit reports 25 declared / 19 used / 19 covered / 6 missing
         gates (and 9 declared / 5 covered / 4 missing modes), unreachable ∅.
+        N3 (owner-approved 2026-12-24): the boundary-only allowlist now waives
+        ``missing`` as well as ``unproven``, so those 6 gates + 4 modes are
+        visible under ``allowlisted`` (not silently covered) and the evidence
+        buckets are empty.  The static ``summary`` is the other half and stays
+        unchanged (6 gates / 4 modes missing there).  Without a persisted
+        evidence run every referenced surface is still ``unproven``, so the
+        command still exits 1 (never default GREEN) even though
+        ``missing_count`` is now 0.
         Issue #86: the 5th validation MCP tool ``validation_matrix`` is now
         declared and covered by ``validation-matrix-meta``. The
         graph-engineering-rollout adds ``get_pipeline_state`` and the
@@ -199,6 +207,8 @@ class TestValidateCliRealLibrary:
         67, cli 19.  Wave-2 T-05 adds positive-path scenarios for the 7
         control tools, so only ``run_validation_suite`` stays boundary-only."""
         result = runner.invoke(app, ["--json", "validate", "coverage"])
+        # Exit 1 is driven by the 108 unproven referenced surfaces (no evidence
+        # run in this environment), not by `missing`: the allowlist cleared that.
         assert result.exit_code == 1
         data = json.loads(result.output)
         summary: dict[str, Any] = data["summary"]
@@ -222,7 +232,9 @@ class TestValidateCliRealLibrary:
         assert summary["cli_missing"] == 0
         assert summary["cli_phantom"] == 0
         # 25 declared gates after 2026-12-23 frozen-gate deletion; 19 are
-        # proven, so 6 remain missing (G3, H0, P1-P4) and 4 modes are missing.
+        # proven, so the STATIC summary keeps 6 missing (G3, H0, P1-P4) and 4
+        # missing modes.  The evidence half allowlists exactly those 10 (N3),
+        # so its `missing` buckets are empty while the static half stays loud.
         assert summary["gates_declared"] == 25
         assert summary["gates_used"] == 19
         assert summary["gates_covered"] == 19
@@ -230,20 +242,29 @@ class TestValidateCliRealLibrary:
         assert summary["gates_phantom"] == 0
         assert summary["gates_unreachable"] == 0
         assert data["unreachable_gates"] == []
-        assert set(data["missing"]["gates"]) == {"G3", "H0", "P1", "P2", "P3", "P4"}
+        assert data["missing"]["gates"] == []
+        assert set(data["allowlisted"]["gates"]) == {"G3", "H0", "P1", "P2", "P3", "P4"}
         assert summary["modes_declared"] == 9
         assert summary["modes_used"] == 5
         assert summary["modes_covered"] == 5
         assert summary["modes_missing"] == 4
         assert summary["modes_phantom"] == 0
-        assert data["missing_count"] == 10
-        # missing_hard_count counts every unproven declared surface; after the
-        # deletion that is the 6 missing gates + 4 missing modes.
-        assert data["missing_hard_count"] == 10
+        assert data["missing"]["modes"] == []
+        assert set(data["allowlisted"]["modes"]) == {
+            "auto",
+            "qa_only",
+            "repurpose",
+            "social-thread",
+        }
+        # N3: the 10 absent surfaces are waived (visible in `allowlisted` with
+        # owner/reason/expires), so nothing counts as missing any more.
+        assert data["missing_count"] == 0
+        assert data["missing_hard_count"] == 0
         for surface in ("mcp", "cli", "gates", "modes"):
             assert surface in data["covered"]
             assert surface in data["unproven"]
             assert surface in data["missing"]
+            assert surface in data["allowlisted"]
 
 
 # ===================================================================
