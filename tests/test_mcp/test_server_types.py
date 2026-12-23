@@ -323,20 +323,13 @@ class TestGateName:
         """GateName includes all valid gate names."""
         args = get_args(GateName)
         expected = {
-            "pre-gate",
-            "CW",
-            "G0",
-            "G1",
-            "G2",
             "G3",
             "G4",
             "G5",
             "V0",
             "V1",
             "V2",
-            "V3",
             "V4",
-            "V5",
             "V6",
             "V7",
             "H0",

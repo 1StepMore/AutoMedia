@@ -47,21 +47,21 @@ class TestHtmlContent:
 
     def test_contains_failing_gate_reason_and_fix(self, tmp_path: Path) -> None:
         reason = "human_likeness below threshold: 0.42 < 0.60"
-        html_text, _ = _write_html(tmp_path, [_entry("G1", "failed", reason)])
+        html_text, _ = _write_html(tmp_path, [_entry("G3", "failed", reason)])
 
-        assert "G1" in html_text
+        assert "G3" in html_text
         assert html.escape(reason) in html_text
-        assert _failure_mode_fixes("G1")[0] in html_text
+        assert _failure_mode_fixes("G3")[0] in html_text
 
     def test_contains_passing_and_review_rows(self, tmp_path: Path) -> None:
         html_text, _ = _write_html(
             tmp_path,
             [
-                _entry("CW", "passed"),
+                _entry("G3", "passed"),
                 _entry("V1", "error", "ffmpeg crashed"),
             ],
         )
-        assert "CW" in html_text
+        assert "G3" in html_text
         assert "review" in html_text
         assert "ffmpeg crashed" in html_text
 
@@ -74,7 +74,7 @@ class TestHtmlContent:
                 {"name": "human_likeness", "passed": True, "detail": "score 0.81"},
                 {"name": "banned_phrase", "passed": False, "detail": "found 'guaranteed'"},
             ],
-            gate="G1",
+            gate="G3",
             error="banned phrase found",
             expected_map={"banned_phrase": "No banned phrases"},
         )
@@ -83,7 +83,7 @@ class TestHtmlContent:
 
         report = render_gate_report(
             str(tmp_path),
-            [_entry("G1", "failed", "banned phrase found")],
+            [_entry("G3", "failed", "banned phrase found")],
             [result],
         )
         html_text = write_gate_report(str(tmp_path), report).html_path.read_text(encoding="utf-8")
@@ -100,12 +100,12 @@ class TestHtmlSelfContained:
     """No external resource may be referenced (no http script/link)."""
 
     def test_no_external_http_references(self, tmp_path: Path) -> None:
-        html_text, _ = _write_html(tmp_path, [_entry("G1", "failed", "tone drift")])
+        html_text, _ = _write_html(tmp_path, [_entry("G3", "failed", "tone drift")])
         assert "http://" not in html_text
         assert "https://" not in html_text
 
     def test_no_script_or_external_link_elements(self, tmp_path: Path) -> None:
-        html_text, _ = _write_html(tmp_path, [_entry("G1", "failed", "tone drift")])
+        html_text, _ = _write_html(tmp_path, [_entry("G3", "failed", "tone drift")])
         lowered = html_text.lower()
         assert "<script" not in lowered
         assert "<link" not in lowered
@@ -116,7 +116,7 @@ class TestHtmlEscaping:
 
     def test_reason_markup_is_escaped(self, tmp_path: Path) -> None:
         malicious = "<script>alert(1)</script> & <b>bold</b>"
-        html_text, _ = _write_html(tmp_path, [_entry("G1", "failed", malicious)])
+        html_text, _ = _write_html(tmp_path, [_entry("G3", "failed", malicious)])
 
         # The raw tags never appear; escaped entities do.
         assert "<script>alert(1)</script>" not in html_text
@@ -129,7 +129,7 @@ class TestWriteContract:
     """The writer returns a 3-field result with an .html artifact."""
 
     def test_returns_html_path_next_to_md_and_json(self, tmp_path: Path) -> None:
-        report = render_gate_report(str(tmp_path), [_entry("CW", "passed")])
+        report = render_gate_report(str(tmp_path), [_entry("G3", "passed")])
         artifacts = write_gate_report(str(tmp_path), report)
 
         assert artifacts.md_path.exists()

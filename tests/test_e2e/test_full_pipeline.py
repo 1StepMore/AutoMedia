@@ -23,16 +23,6 @@ from automedia.pipelines.runner import (
 )
 
 
-@pytest.fixture(autouse=True)
-def _mock_llm_for_content_writer():
-    """ContentWriterGate calls llm_complete; patch it so E2E tests stay offline."""
-    with patch(
-        "automedia.gates.content_writer.llm_complete",
-        return_value="# Mock Article\n\nSynthetic content for testing.",
-    ):
-        yield
-
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -49,35 +39,6 @@ def _build_mock_results() -> dict[str, dict[str, Any]]:
     """Return a comprehensive ``_mock_results`` dict where every check passes."""
     _p = {"passed": True, "detail": "mock-pass"}
     all_checks = [
-        # pre-gate
-        "topic_not_charity",
-        "topic_not_gov_tool",
-        "topic_not_investment",
-        "topic_not_finance",
-        "topic_not_entertainment",
-        "topic_length_valid",
-        # G0
-        "source_trace",
-        "number_verification",
-        "timeline",
-        "quotes",
-        "entities",
-        # G1
-        "overused_adverbs",
-        "hollow_intros",
-        "vague_subjects",
-        "filler_connectors",
-        "long_conjunctions",
-        "template_conclusions",
-        "overacademic_vocabulary",
-        "absolute_assertions",
-        "repetitive_structures",
-        # G2
-        "clarity",
-        "tone",
-        "so_what",
-        "evidence",
-        "specificity",
         # G3
         "brand_name_present",
         "cta_present",
@@ -111,18 +72,10 @@ def _build_mock_results() -> dict[str, dict[str, Any]]:
         "transcription_length",
         "md5_integrity",
         "red_line_7",
-        # V3
-        "keyword_coverage",
-        "source_alignment",
-        "no_hallucination",
         # V4
         "voice_id_match",
         "speaking_rate",
         "voice_consistency",
-        # V5
-        "whisper_vs_srt_diff",
-        "srt_not_empty",
-        "whisper_not_empty",
         # V6
         "subtitle_region_brightness",
         "subtitle_region_contrast",
@@ -300,7 +253,7 @@ class TestFullPipeline:
         sample_brand_profile: dict[str, Any],
         tmp_path: Path,
     ) -> None:
-        """GateEngine runs all 18 gates in auto mode with mock → success."""
+        """GateEngine runs all 8 auto-mode gates with mock → success."""
         gates = _build_gates(_AUTO_GATE_NAMES)
         engine = GateEngine(gates)
         ctx = _build_full_context(sample_topic, sample_brand_profile, project_dir=str(tmp_path))
@@ -335,8 +288,7 @@ class TestFullPipeline:
         success, results = engine.run(ctx)
 
         assert success is False, "Pipeline should have failed"
-        # G3 is at index 3 in _AUTO_GATE_NAMES (pre-gate=0, G0=1, G1=2, G2=3, G3=4)
-        # Pipeline stops at G3, so we should have exactly 5 results (pre-gate + G0-G3)
+        # G3 is the first gate in _AUTO_GATE_NAMES, so the run stops after it.
         g3_index = _AUTO_GATE_NAMES.index("G3")
         assert len(results) == g3_index + 1, (
             f"Expected {g3_index + 1} results (stops at G3), got {len(results)}"
@@ -345,45 +297,13 @@ class TestFullPipeline:
         assert results[-1]["passed"] is False
         assert results[-1]["gate"] == "G3"
 
-    def test_pipeline_continues_on_rewrite(
-        self,
-        sample_topic: str,
-        sample_brand_profile: dict[str, Any],
-        tmp_path: Path,
-    ) -> None:
-        """G1 (failure_mode='retry') fails → pipeline continues to next gate."""
-        mock_results = _build_mock_results()
-        # Make G1 Humanizer fail — overused_adverbs check fails
-        mock_results["overused_adverbs"] = {"passed": False, "detail": "found adverbs"}
-
-        gates = _build_gates(_AUTO_GATE_NAMES)
-        engine = GateEngine(gates)
-        ctx = _build_full_context(
-            sample_topic, sample_brand_profile, mock_results, project_dir=str(tmp_path)
-        )
-
-        success, results = engine.run(ctx)
-
-        # A rewrite-mode failure does not stop the pipeline — every later gate
-        # still runs — but an exhausted regeneration is an explicit failure:
-        # H0's passed=True is a review pause, not an approval (#760/#761).
-        assert success is False
-        assert "level2_exhausted" in [r.get("gate") for r in results]
-        executed = [r.get("gate") for r in results if r.get("gate") != "level2_exhausted"]
-        assert executed == _AUTO_GATE_NAMES
-        by_gate = {r.get("gate"): r for r in results}
-        # G1 result should be failing
-        assert by_gate["G1"]["passed"] is False
-        # Gates after G1 should still have run
-        assert by_gate["G2"]["passed"] is True
-
     def test_pipeline_mode_text_only(
         self,
         sample_topic: str,
         sample_brand_profile: dict[str, Any],
         tmp_path: Path,
     ) -> None:
-        """text_only mode runs only G0-G5 + L1-L3 (9 gates)."""
+        """text_only mode runs only G3 + H0 (2 gates)."""
         gates = _build_gates(_TEXT_ONLY_GATE_NAMES)
         engine = GateEngine(gates)
         ctx = _build_full_context(sample_topic, sample_brand_profile, project_dir=str(tmp_path))
@@ -406,7 +326,7 @@ class TestFullPipeline:
         sample_topic: str,
         sample_brand_profile: dict[str, Any],
     ) -> None:
-        """video_only mode runs only V0-V7 + L1-L3 (11 gates)."""
+        """video_only mode runs only the 6 surviving video gates."""
         gates = _build_gates(_VIDEO_ONLY_GATE_NAMES)
         engine = GateEngine(gates)
         ctx = _build_full_context(sample_topic, sample_brand_profile)
@@ -418,8 +338,8 @@ class TestFullPipeline:
         result_gates = [r.get("gate") for r in results]
         for name in _VIDEO_ONLY_GATE_NAMES:
             assert name in result_gates, f"Gate {name} missing from video_only results"
-        # Verify no text-only gates (G0-G5) ran
-        for name in ["G0", "G1", "G2", "G3", "G4", "G5"]:
+        # Verify no copy-track gates ran
+        for name in ["G3", "G4", "G5"]:
             if name not in _VIDEO_ONLY_GATE_NAMES:
                 assert name not in result_gates
 
@@ -428,7 +348,7 @@ class TestFullPipeline:
         sample_topic: str,
         sample_brand_profile: dict[str, Any],
     ) -> None:
-        """qa_only mode runs only G0,G2,G3,V1,V6 (5 gates)."""
+        """qa_only mode runs only G3,V1,V6 (3 gates)."""
         gates = _build_gates(_QA_ONLY_GATE_NAMES)
         engine = GateEngine(gates)
         ctx = _build_full_context(sample_topic, sample_brand_profile)
@@ -441,5 +361,5 @@ class TestFullPipeline:
         for name in _QA_ONLY_GATE_NAMES:
             assert name in result_gates, f"Gate {name} missing from qa_only results"
         # Verify excluded gates did not run
-        for name in ["G1", "G4", "G5", "V0", "V2", "V3", "V4", "V5", "V7"]:
+        for name in ["G4", "G5", "V0", "V2", "V4", "V7"]:
             assert name not in result_gates, f"Gate {name} should not run in qa_only mode"

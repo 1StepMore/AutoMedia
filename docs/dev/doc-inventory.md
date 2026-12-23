@@ -4,8 +4,8 @@
 
 | Path | Size (bytes) | Type |
 |------|-------------:|------|
-| AGENTS.md | 15721 | file |
-| README.md | 38951 | file |
+| AGENTS.md | 15703 | file |
+| README.md | 38766 | file |
 | docs/AGENTS.md | 827 | file |
 | docs/adr | — | dir |
 | docs/adr/ADR-001-singleton-registry-unification.md | 4740 | file |
@@ -102,7 +102,7 @@
 | docs/glossary.md | 13315 | file |
 | docs/index.md | 6944 | file |
 | docs/rules | — | dir |
-| docs/rules/publish-contract.md | 18736 | file |
+| docs/rules/publish-contract.md | 16831 | file |
 | docs/skills | — | dir |
 | docs/skills/batch-workflow.md | 5480 | file |
 | docs/skills/brand-strategy.md | 3228 | file |

@@ -1033,7 +1033,7 @@ def create_server() -> FastMCP:
     mcp.tool(
         description=(
             "Mark a specific gate for retry in a running pipeline. "
-            "Takes project_id and gate_name (e.g. 'G0', 'V3'). "
+            "Takes project_id and gate_name (e.g. 'G3', 'V1'). "
             "The pipeline will re-execute the named gate on its next iteration."
         ),
     )(retry_gate)
@@ -1041,7 +1041,7 @@ def create_server() -> FastMCP:
     mcp.tool(
         description=(
             "Mark a specific gate for skipping in a running pipeline. "
-            "Takes project_id and gate_name (e.g. 'G0', 'V3'). "
+            "Takes project_id and gate_name (e.g. 'G3', 'V1'). "
             "The pipeline will skip the named gate on its next iteration."
         ),
     )(skip_gate)

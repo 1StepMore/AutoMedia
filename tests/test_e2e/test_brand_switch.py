@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 
@@ -81,7 +80,7 @@ _CONTENT_B: str = (
 # Helpers
 # ---------------------------------------------------------------------------
 
-_GATES_TO_TEST: list[str] = ["CW", "G3"]
+_GATES_TO_TEST: list[str] = ["G3"]
 
 # Sentinel to signal "do NOT include _mock_results in the context at all"
 _OMIT_MOCK: dict[str, dict[str, Any]] = {}  # type: ignore[assignment]
@@ -156,10 +155,10 @@ def _build_pipeline_context(
 class TestBrandSwitch:
     """End-to-end brand profile switching tests.
 
-    Every test patches ``automedia.gates.content_writer.llm_complete`` so
-    that **no real LLM calls** are made.  The mock returns brand-specific
-    content that lets us verify the correct brand identity flows through
-    the pipeline.
+    The deleted content-writer gate no longer produces a draft, so each test
+    seeds brand-specific ``content`` directly into the gate context and runs
+    only G3BrandCTA.  This still verifies that the correct brand identity,
+    CTA and blocked words are enforced end-to-end.
     """
 
     # ------------------------------------------------------------------
@@ -180,19 +179,16 @@ class TestBrandSwitch:
             BRAND_A,
             project_dir=str(tmp_path),
         )
+        ctx["content"] = _CONTENT_A
 
-        with patch(
-            "automedia.gates.content_writer.llm_complete",
-            return_value=_CONTENT_A,
-        ):
-            success, results = engine.run(ctx)
+        success, results = engine.run(ctx)
 
         # --- Pipeline outcome ---
         assert success is True, f"BrandA pipeline failed. Results: {results}"
 
-        # --- ContentWriterGate produced content ---
+        # --- Seeded content stays in the context ---
         content: str = ctx.get("content", "")
-        assert content, "ContentWriterGate should have set gate_context['content']"
+        assert content == _CONTENT_A
 
         # BrandA content should contain BrandA markers
         assert "BrandA" in content, "BrandA content should mention 'BrandA'"
@@ -208,12 +204,6 @@ class TestBrandSwitch:
         g3_result = results[-1] if results else {}
         assert g3_result.get("passed") is True, (
             f"G3 gate should pass for BrandA. Result: {g3_result}"
-        )
-
-        # --- CW gate passed ---
-        cw_result = results[0] if results else {}
-        assert cw_result.get("passed") is True, (
-            f"CW gate should pass for BrandA. Result: {cw_result}"
         )
 
     def test_brand_a_blocked_words_enforced(
@@ -233,7 +223,7 @@ class TestBrandSwitch:
             "如果您想体验，立即下载A now.\n"
         )
 
-        gates = _build_gates(["CW", "G3"])
+        gates = _build_gates(["G3"])
         engine = GateEngine(gates)
         ctx = _build_pipeline_context(
             sample_topic,
@@ -242,12 +232,9 @@ class TestBrandSwitch:
             mock_results=_OMIT_MOCK,
             project_dir=str(tmp_path),
         )
+        ctx["content"] = forbidden_content
 
-        with patch(
-            "automedia.gates.content_writer.llm_complete",
-            return_value=forbidden_content,
-        ):
-            _success, results = engine.run(ctx)
+        _success, results = engine.run(ctx)
 
         # G3 should fail because forbiddenA appears in content
         g3_result = results[-1] if results else {}
@@ -282,17 +269,14 @@ class TestBrandSwitch:
             BRAND_B,
             project_dir=str(tmp_path),
         )
+        ctx["content"] = _CONTENT_B
 
-        with patch(
-            "automedia.gates.content_writer.llm_complete",
-            return_value=_CONTENT_B,
-        ):
-            success, results = engine.run(ctx)
+        success, results = engine.run(ctx)
 
         assert success is True, f"BrandB pipeline failed. Results: {results}"
 
         content: str = ctx.get("content", "")
-        assert content, "ContentWriterGate should have set gate_context['content']"
+        assert content == _CONTENT_B
 
         # BrandB content should contain BrandB markers
         assert "BrandB" in content, "BrandB content should mention 'BrandB'"
@@ -308,12 +292,6 @@ class TestBrandSwitch:
         g3_result = results[-1] if results else {}
         assert g3_result.get("passed") is True, (
             f"G3 gate should pass for BrandB. Result: {g3_result}"
-        )
-
-        # --- CW gate passed ---
-        cw_result = results[0] if results else {}
-        assert cw_result.get("passed") is True, (
-            f"CW gate should pass for BrandB. Result: {cw_result}"
         )
 
     def test_brand_b_blocked_words_enforced(
@@ -333,7 +311,7 @@ class TestBrandSwitch:
             "如果您想体验，立即下载B now.\n"
         )
 
-        gates = _build_gates(["CW", "G3"])
+        gates = _build_gates(["G3"])
         engine = GateEngine(gates)
         ctx = _build_pipeline_context(
             sample_topic,
@@ -342,12 +320,9 @@ class TestBrandSwitch:
             mock_results=_OMIT_MOCK,
             project_dir=str(tmp_path),
         )
+        ctx["content"] = forbidden_content
 
-        with patch(
-            "automedia.gates.content_writer.llm_complete",
-            return_value=forbidden_content,
-        ):
-            _success, results = engine.run(ctx)
+        _success, results = engine.run(ctx)
 
         g3_result = results[-1] if results else {}
         assert g3_result.get("passed") is False, (

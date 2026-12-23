@@ -141,61 +141,6 @@ class TestRedLine3WechatAdapter:
 
 
 # ===================================================================
-# Red Line 4: Triple Gate Order (G1 → G2 → G3)
-# ===================================================================
-
-
-class TestRedLine4TripleGateOrder:
-    """Skipping G1 humanizer → G2 receives unhumanized content → fails."""
-
-    def test_red_line_4_triple_gate_order(self) -> None:
-        """G2 copy review fails on AI-saturated content when G1 is skipped."""
-        from automedia.gates.copy_review import G2CopyReview
-
-        gate = G2CopyReview()
-
-        # Content still has heavy AI patterns — G1 was skipped
-        ai_content = (
-            "Furthermore, it is important to note that in today's world, "
-            "we must leverage innovative solutions to facilitate holistic "
-            "approaches. Moreover, the synergistic paradigm shift will "
-            "undoubtedly transform the ecosystem. Additionally, we need "
-            "to utilize cutting-edge frameworks to achieve scalable outcomes."
-        )
-        ctx: dict[str, Any] = {
-            "content": ai_content,
-            "brand_profile": {"tone": "professional"},
-        }
-        result = gate.execute(ctx)
-
-        # G2 must detect AI patterns and fail
-        assert result["passed"] is False
-        assert result["gate"] == "G2"
-
-        # At least clarity and specificity should fail (jargon + vague words)
-        checks_by_name = {c["name"]: c for c in result["checks"]}
-        failed_checks = [name for name, c in checks_by_name.items() if not c["passed"]]
-        assert len(failed_checks) > 0, (
-            f"G2 should detect AI patterns, but all checks passed: {checks_by_name}"
-        )
-
-    def test_red_line_4_g2_with_empty_content(self) -> None:
-        """G2 with empty content (G1 produced nothing) → vacuous pass is dangerous."""
-        from automedia.gates.copy_review import G2CopyReview
-
-        gate = G2CopyReview()
-
-        # G1 was skipped and no content was produced
-        ctx: dict[str, Any] = {"content": ""}
-        result = gate.execute(ctx)
-
-        # G2 vacuously passes with empty content — this is the red line danger:
-        # the pipeline appears to succeed but no real review happened
-        assert result["passed"] is True  # vacuous pass
-        assert result["modified_content"] is None  # nothing to rewrite
-
-
-# ===================================================================
 # Red Line 5: AV Sync (SRT Equal-Division)
 # ===================================================================
 

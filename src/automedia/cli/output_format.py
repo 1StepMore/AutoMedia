@@ -33,16 +33,10 @@ if TYPE_CHECKING:
 
 # Known gate name prefixes for pattern matching in error strings.
 _GATE_PREFIXES = [
-    "pre-gate",
-    "CW",
     "D0",
-    "G0",
-    "G1",
-    "G2",
     "G3",
     "G4",
     "G5",
-    "G6",
     "P1",
     "P2",
     "P3",
@@ -50,9 +44,7 @@ _GATE_PREFIXES = [
     "V0",
     "V1",
     "V2",
-    "V3",
     "V4",
-    "V5",
     "V6",
     "V7",
     "H0",

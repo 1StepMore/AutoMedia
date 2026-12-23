@@ -17,8 +17,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from automedia.gates.base import BaseGate
 from automedia.pipelines.gate_engine import GateEngine, _verdict_from_results
-from automedia.pipelines.runner import _MODE_MAP, _finalize_pipeline
+from automedia.pipelines.runner import _finalize_pipeline
 
 
 class TestVerdictFromResults:
@@ -38,27 +39,48 @@ class TestVerdictFromResults:
         assert _verdict_from_results([]) is True
 
 
-def _gates_for(mode: str, failing: str) -> list[Any]:
-    import automedia.gates  # noqa: F401 — import registers every gate class
-    from automedia.gates.base import _registry
+class _RetryFailGate(BaseGate):
+    """Retry-mode gate that always fails."""
 
-    gates = [_registry.get(name)() for name in _MODE_MAP[mode]]
-    for gate in gates:
-        name = gate.gate_name
-        passed = name != failing
-        gate.execute = types.MethodType(
-            lambda self, ctx, _name=name, _passed=passed: {
-                "passed": _passed,
-                "gate": _name,
-                "error": "" if _passed else "forced failure",
-            },
-            gate,
-        )
-    return gates
+    _gate_name = "G971"
+    _failure_mode = "retry"
+
+    def execute(self, gate_context: dict[str, Any]) -> dict[str, Any]:
+        return {"passed": False, "gate": self.gate_name, "error": "forced failure"}
+
+
+class _RetryPassGate(BaseGate):
+    """Retry-mode gate that always passes."""
+
+    _gate_name = "G972"
+    _failure_mode = "retry"
+
+    def execute(self, gate_context: dict[str, Any]) -> dict[str, Any]:
+        return {"passed": True, "gate": self.gate_name}
+
+
+class _StopPassGate(BaseGate):
+    """Stop-mode gate that always passes."""
+
+    _gate_name = "G973"
+    _failure_mode = "stop"
+
+    def execute(self, gate_context: dict[str, Any]) -> dict[str, Any]:
+        return {"passed": True, "gate": self.gate_name}
+
+
+def _gates_for(mode: str, failing: str) -> list[Any]:
+    """Synthetic gate list: an optional failing retry gate then a passing stop gate.
+
+    ``mode`` is accepted for call-site readability; the synthetic pair does not
+    depend on the real mode plans (none of the surviving preset gates retries).
+    """
+    first = _RetryFailGate() if failing else _RetryPassGate()
+    return [first, _StopPassGate()]
 
 
 class TestRetryExhaustionIsNotSuccess:
-    @pytest.mark.parametrize(("mode", "failing"), [("qa_only", "G2"), ("video_only", "V5")])
+    @pytest.mark.parametrize(("mode", "failing"), [("qa_only", "G971"), ("video_only", "G971")])
     def test_cwless_retry_failure_is_not_success(self, mode: str, failing: str) -> None:
         engine = GateEngine(
             gates=_gates_for(mode, failing), max_quality_retries=0, max_regenerations=2
@@ -70,26 +92,23 @@ class TestRetryExhaustionIsNotSuccess:
 
     def test_later_passing_gate_cannot_erase_the_failure(self) -> None:
         engine = GateEngine(
-            gates=_gates_for("qa_only", "G2"), max_quality_retries=0, max_regenerations=2
+            gates=_gates_for("qa_only", "G971"), max_quality_retries=0, max_regenerations=2
         )
         ok, results = engine.run({"content": "x"})
 
         assert results[-1]["passed"] is True
-        assert [r["gate"] for r in results][-1] != "G2"
+        assert [r["gate"] for r in results][-1] != "G971"
         assert ok is False
 
 
 class TestRecoveryKeepsSuccess:
     def test_quality_retry_recovery_is_success(self) -> None:
-        import automedia.gates  # noqa: F401 — import registers every gate class
-        from automedia.gates.base import _registry
-
-        gate = _registry.get("G2")()
+        gate = _RetryFailGate()
         calls = {"n": 0}
 
         def flaky(self: Any, ctx: Any) -> dict[str, Any]:
             calls["n"] += 1
-            return {"passed": calls["n"] > 1, "gate": "G2", "error": "first attempt"}
+            return {"passed": calls["n"] > 1, "gate": self.gate_name, "error": "first attempt"}
 
         gate.execute = types.MethodType(flaky, gate)
         engine = GateEngine(gates=[gate], max_quality_retries=1, max_regenerations=0)
@@ -131,10 +150,10 @@ class TestPipelineStatusFollowsVerdict:
             )
 
     def test_failed_run_is_partial(self, project: MagicMock) -> None:
-        result = self._run_and_finalize(project, "video_only", "V5")
+        result = self._run_and_finalize(project, "video_only", "G971")
 
         assert result.status == "partial"
-        assert [e.gate_name for e in result.gates_log if e.status == "failed"] == ["V5"]
+        assert [e.gate_name for e in result.gates_log if e.status == "failed"] == ["G971"]
 
     def test_clean_run_is_success(self, project: MagicMock) -> None:
         result = self._run_and_finalize(project, "video_only", "")

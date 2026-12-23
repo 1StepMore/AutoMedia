@@ -102,7 +102,7 @@ def run_pipeline(
         str,
         Field(
             description=(
-                "Gate name to start from, skipping all earlier gates (e.g. 'G2'); "
+                "Gate name to start from, skipping all earlier gates (e.g. 'V1'); "
                 "empty starts at the beginning."
             )
         ),
@@ -1031,7 +1031,7 @@ def retry_gate(
         Field(
             description=(
                 "Gate to re-execute on the next cycle, by id from the run's "
-                "gate plan (e.g. 'G0', 'V3'). The value is not validated here; "
+                "gate plan (e.g. 'G3', 'V1'). The value is not validated here; "
                 "the runner matches it against the plan."
             )
         ),
@@ -1047,7 +1047,7 @@ def retry_gate(
     project_id:
         The project id returned by ``run_pipeline``.
     gate_name:
-        Name of the gate to retry (e.g. ``"G0"``, ``"V3"``).
+        Name of the gate to retry (e.g. ``"G3"``, ``"V1"``).
 
     Returns
     -------
@@ -1082,7 +1082,7 @@ def skip_gate(
         Field(
             description=(
                 "Gate to skip on the next cycle, by id from the run's gate "
-                "plan (e.g. 'G0', 'V3'). The value is not validated here; the "
+                "plan (e.g. 'G3', 'V1'). The value is not validated here; the "
                 "runner matches it against the plan."
             )
         ),
@@ -1097,7 +1097,7 @@ def skip_gate(
     project_id:
         The project id returned by ``run_pipeline``.
     gate_name:
-        Name of the gate to skip (e.g. ``"G0"``, ``"V3"``).
+        Name of the gate to skip (e.g. ``"G3"``, ``"V1"``).
 
     Returns
     -------

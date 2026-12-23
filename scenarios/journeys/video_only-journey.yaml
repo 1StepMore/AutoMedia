@@ -56,7 +56,7 @@
 #     a machine without a working video track.  The flag is the env contract
 #     that this machine DOES have one — video engine installed plus the
 #     image/audio inputs _collect_video_assets requires — so the run terminates
-#     with a real artifact, the V0-V7 rows below are really evaluated (not
+#     with a real artifact, the V0,V1,V2,V4,V6,V7 rows below are really evaluated (not
 #     "skipped"), and exit 0 is the correct expectation.  Without the flag the
 #     scenario reports "unconfigured", which is honest.  Adding --allow-partial
 #     to the command instead would be the dishonest fix: it would keep counting
@@ -70,7 +70,7 @@
 
 name: video-only-journey
 description: A real video_only pipeline run from the CLI (V0-V7 → L1-L4) completes and leaves the gate-lifecycle artifact of the real run in the project, and the real-LLM quality-evaluation surface answers.
-intent: "Prove the shipped video_only production path end-to-end with a real LLM: the V0-V7 → L1-L4 gate list runs to completion in one CLI call, the produced project visible through the shipped projects surface, the run's gate-lifecycle artifact inspectable by the director, and the quality-evaluation tool answering a real-LLM assessment — the per-mode journey that proves the video_only mode gates (issue #78)."
+intent: "Prove the shipped video_only production path end-to-end with a real LLM: the V0,V1,V2,V4,V6,V7 gate list runs to completion in one CLI call, the produced project visible through the shipped projects surface, the run's gate-lifecycle artifact inspectable by the director, and the quality-evaluation tool answering a real-LLM assessment — the per-mode journey that proves the video_only mode gates (issue #78)."
 category: journey
 user_level: L1
 requires_env:
@@ -80,9 +80,7 @@ proves_gates:
   - V0
   - V1
   - V2
-  - V3
   - V4
-  - V5
   - V6
   - V7
 proves_modes:

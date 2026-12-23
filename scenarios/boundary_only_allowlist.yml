@@ -1,10 +1,11 @@
 # Versioned boundary-only allowlist (gap T-01).
 #
-# A surface listed here is EXCLUDED from `unproven` while the entry is active.
-# Every entry MUST carry an owner and a reason; an optional ISO `expires`
-# drops it once past (per-release review, max one release).  This file is
-# `.yml` on purpose: the scenario loader globs `*.yaml`, so a `.yaml`
-# allowlist would be rejected as a malformed scenario.
+# A surface listed here is EXCLUDED from `unproven` and `missing` while the
+# entry is active.  Every entry MUST carry an owner and a reason; an optional
+# ISO `expires` drops it once past (per-release review, max one release).
+# N3: since 2026-12-24 the allowlist waives `missing` too, not just `unproven`.
+# This file is `.yml` on purpose: the scenario loader globs `*.yaml`, so a
+# `.yaml` allowlist would be rejected as a malformed scenario.
 #
 # Scope: `run_validation_suite` cannot be success-called without unbounded
 # recursion (R-09), so its boundary probe is the honest contract and it stays
@@ -12,11 +13,61 @@
 # control/account/config tools that previously had only a boundary probe, so
 # none of those needs an entry any more.
 version: 1
-reviewed: "2026-09-13"
+reviewed: "2026-12-24"
 release: "wave2"
 entries:
   - surface: mcp
     name: run_validation_suite
     owner: validation-maintainer
     reason: "Cannot be success-called without recursion (R-09); boundary-only by design."
+    expires: "2026-12-31"
+  - surface: gates
+    name: G3
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: gates
+    name: H0
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: gates
+    name: P1
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: gates
+    name: P2
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: gates
+    name: P3
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: gates
+    name: P4
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: modes
+    name: auto
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: modes
+    name: qa_only
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: modes
+    name: repurpose
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
+    expires: "2026-12-31"
+  - surface: modes
+    name: social-thread
+    owner: validation-maintainer
+    reason: "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry."
     expires: "2026-12-31"

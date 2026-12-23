@@ -8,95 +8,9 @@ from __future__ import annotations
 
 from structlog import get_logger
 
-from automedia.gates.lexicon import CN_OFFICIALESE_WORDS
-
 log = get_logger(__name__)
 
 FAILURE_MODES: dict[str, dict[str, object]] = {
-    "G0": {
-        "failure_mode": "retry",
-        "description": (
-            "Fact-Check Gate — 5-step verification of content against"
-            " source data (source trace, numbers, timeline, quotes,"
-            " entities).  On failure it emits exactly ONE rewrite and, if"
-            " that rewrite still fails, halts the pipeline with the"
-            " structured reason persisted."
-        ),
-        "common_causes": [
-            "Source URL domain not found in content body",
-            "Expected key numbers missing or mismatched",
-            "Event dates after the source publication date",
-            "Quotes from source not present verbatim in content",
-            "Key entity names misspelled or missing",
-        ],
-        "fixes": [
-            "Ensure the source URL domain appears in the generated content",
-            "Verify that all key_numbers from source_data are present in content",
-            "Check that all mentioned dates precede the source published_date",
-            "Include verbatim quotes from source_data.quotes[]",
-            "Cross-reference entity names against source_data.entities[]",
-        ],
-        "docstring_ref": "gates/fact_check.py",
-    },
-    "G1": {
-        "failure_mode": "retry",
-        "description": (
-            "Humanizer Gate — removes AI-generated phrasing patterns"
-            " to produce natural-sounding text"
-        ),
-        "common_causes": [
-            "Output still contains 'furthermore', 'in summary',"
-            " 'in the realm of' and similar AI markers",
-            "Sentence structure remains overly uniform (same length, same opening patterns)",
-            "Emotional tone still flat or robotic",
-            "Transition phrases between paragraphs are formulaic",
-            "Verify loop (issue #62) reports detector_score > 0.5 on the final"
-            " output — the rewritten text still reads AI-written (e.g. CN officialese"
-            f" {'/'.join(CN_OFFICIALESE_WORDS)} or hollow intros like 值得注意的是)",
-        ],
-        "fixes": [
-            "Replace AI transition phrases with natural conversational alternatives",
-            "Vary sentence length and opening word choices",
-            "Inject appropriate emotional markers (exclamations, rhetorical questions)",
-            "Rewrite formulaic paragraph openings with context-specific hooks",
-            "When the verify loop reports AI-written output, inspect the failing"
-            " checks in the detector detail (e.g. hollow_intros,"
-            " overacademic_vocabulary) and remove the flagged patterns directly —"
-            f" the CN 官腔黑话 patterns ({'/'.join(CN_OFFICIALESE_WORDS)}) are"
-            " detection-only and are NOT rewritten automatically",
-        ],
-        "verify_loop": (
-            "Humanize→verify closed loop (issue #62, B4) — OFF by default.  Enable via"
-            " config gates.humanizer.verify_loop.enabled=true (max_iterations, default 3)"
-            " or env AUTOMEDIA_HUMANIZER_VERIFY_LOOP=1.  The rewritten output is verified"
-            " with the deterministic_taste detector (automedia.detectors); when enabled"
-            " the gate result exposes detector_score (float 0..1, final ai_score; > 0.5"
-            " = still AI-written) and verify_iterations (int).  The loop stops when the"
-            " detector passes, the rewrite stops making progress, or the budget is"
-            " exhausted."
-        ),
-        "docstring_ref": "gates/humanizer.py",
-    },
-    "G2": {
-        "failure_mode": "retry",
-        "description": (
-            "Copy-Review Gate — structural and stylistic review of"
-            " generated copy for readability and flow"
-        ),
-        "common_causes": [
-            "Paragraphs are too long or too short consistently",
-            "Inconsistent tone between sections",
-            "Missing or ineffective hook in the opening",
-            "Call-to-action is weak or absent",
-        ],
-        "fixes": [
-            "Balance paragraph lengths for visual rhythm",
-            "Unify tone across all sections (formal vs conversational)",
-            "Strengthen the opening hook with a bold claim or question",
-            "Ensure CTA is specific, actionable, and visible",
-        ],
-        "docstring_ref": "gates/copy_review.py",
-    },
     "G3": {
         "failure_mode": "stop",
         "description": (
@@ -158,30 +72,6 @@ FAILURE_MODES: dict[str, dict[str, object]] = {
         ],
         "docstring_ref": "gates/html_hard.py",
     },
-    "G6": {
-        "failure_mode": "retry",
-        "description": (
-            "Tone Check Gate — evaluates content against brand tone"
-            " guidelines for voice consistency and style compliance"
-        ),
-        "common_causes": [
-            "Content uses casual language when brand tone is professional",
-            "Tone varies inconsistently between sections of the same piece",
-            "Vocabulary choices conflict with brand personality guidelines",
-            "Emotional register (enthusiastic, measured) does not match brand voice",
-            "Formality level does not match target audience expectations",
-        ],
-        "fixes": [
-            "Rewrite flagged passages to match the brand's defined tone and voice",
-            "Ensure consistent tone throughout the entire piece, not just the opening",
-            "Replace off-brand vocabulary with brand-approved alternatives",
-            "Adjust emotional register to align with brand personality "
-            "(calm, excited, authoritative)",
-            "Reference the brand's tone_guidelines field in the brand profile "
-            "for precise correction",
-        ],
-        "docstring_ref": "gates/g6_tone_check.py",
-    },
     "V0": {
         "failure_mode": "stop",
         "description": "Lint Gate — code quality checks for rendered HyperFrames HTML/JS output",
@@ -235,26 +125,6 @@ FAILURE_MODES: dict[str, dict[str, object]] = {
         ],
         "docstring_ref": "gates/pre_send_whisper.py",
     },
-    "V3": {
-        "failure_mode": "stop",
-        "description": (
-            "Content Semantic Gate — checks semantic consistency"
-            " and topic alignment of generated content"
-        ),
-        "common_causes": [
-            "Content strays from the original topic outline",
-            "Key claims are not supported by the source material",
-            "Section ordering does not match the intended narrative flow",
-            "Redundant or contradictory statements appear in different sections",
-        ],
-        "fixes": [
-            "Re-align content to match the approved topic outline point by point",
-            "Cite or reference source material for every key claim",
-            "Re-order sections to follow the narrative arc defined during planning",
-            "Remove or merge contradictory statements across sections",
-        ],
-        "docstring_ref": "gates/content_semantic.py",
-    },
     "V4": {
         "failure_mode": "stop",
         "description": "TTS Brand Asset Gate — verifies brand audio (TTS) quality and correctness",
@@ -271,23 +141,6 @@ FAILURE_MODES: dict[str, dict[str, object]] = {
             "Select the appropriate voice_id from the voice library",
         ],
         "docstring_ref": "gates/tts_brand_asset.py",
-    },
-    "V5": {
-        "failure_mode": "retry",
-        "description": "MP3 vs SRT Gate — cross-validates audio length against subtitle timing",
-        "common_causes": [
-            "Total MP3 duration is significantly shorter/longer than SRT timeline",
-            "Individual subtitle segments overlap or have excessive gaps",
-            "Words-per-minute exceeds the readable threshold (> 300 WPM)",
-            "Audio file is corrupted or truncated",
-        ],
-        "fixes": [
-            "Re-generate TTS audio with adjusted speed to match SRT timeline",
-            "Merge overlapping segments and redistribute time budget",
-            "Rewrite dense segments to reduce word count",
-            "Verify MP3 integrity: ffprobe should report expected duration",
-        ],
-        "docstring_ref": "gates/mp3_vs_srt.py",
     },
     "V6": {
         "failure_mode": "stop",
@@ -425,44 +278,6 @@ FAILURE_MODES: dict[str, dict[str, object]] = {
             "Verify brand information is present in gate_context",
         ],
         "docstring_ref": "gates/distribution/d1_wechat.py",
-    },
-    "pre-gate": {
-        "failure_mode": "stop",
-        "description": (
-            "Topic Selection Gate — filters and scores candidate topics before pipeline entry"
-        ),
-        "common_causes": [
-            "Topic score is below the minimum threshold",
-            "Topic content is too similar to recently published items",
-            "Topic domain is outside the channel's scope (not AI/media related)",
-            "Source URL is unreachable or returns 404",
-        ],
-        "fixes": [
-            "Re-score topic with adjusted weights or re-collect fresher data",
-            "Deduplicate against the last N published topics by semantic similarity",
-            "Reject topics that do not match the channel's domain keywords",
-            "Retry source URL fetch or mark as dead and skip",
-        ],
-        "docstring_ref": "gates/topic_selection.py",
-    },
-    "CW": {
-        "failure_mode": "stop",
-        "description": (
-            "Content Writer Gate — generates draft content from the topic brief using LLM"
-        ),
-        "common_causes": [
-            "LLM provider returned an error or empty response",
-            "Token limit exceeded for the requested content length",
-            "Topic brief lacks sufficient detail for coherent generation",
-            "Language mismatch between requested language and LLM output",
-        ],
-        "fixes": [
-            "Retry with a different LLM provider or model",
-            "Increase max_tokens or split content into smaller sections",
-            "Enrich the topic brief with more specific instructions and examples",
-            "Explicitly set the target language in the generation prompt",
-        ],
-        "docstring_ref": "gates/content_writer.py",
     },
     "L4": {
         "failure_mode": "stop",

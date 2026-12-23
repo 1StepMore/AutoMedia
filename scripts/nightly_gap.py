@@ -56,7 +56,7 @@ MIN_VIDEO_BYTES = 10 * 1024
 # （keyword_extractor：topic 与源材料齐备时生产三件套），V4 自 #472 起有真实
 # 生产者（TTS 适配层回传 voice 参数，品牌资产同源期望值），同样移除；
 # tests/test_nightly_gap.py 用该审计逐值 pin 这两个常量。
-VIDEO_GATES_MUST_RUN = ("V0", "V1", "V2", "V3", "V4", "V5", "V7")  # 有诚实生产者：必须真跑且 pass
+VIDEO_GATES_MUST_RUN = ("V0", "V1", "V2", "V4", "V7")  # 有诚实生产者：必须真跑且 pass（V3/V5 于 2026-12-23 冻结面 #7 归档删）
 VIDEO_GATES_CAPABILITY_DEBT = ("V6",)  # 无诚实生产者：允许 skip，但须登记
 VIDEO_GATE_DEBT_ISSUE = "#193"
 GATE_REPORT_GLOB = "05_review/gate-report/gate-report-*.json"
@@ -234,13 +234,13 @@ def video_gate_evidence(project_dir: Path) -> dict:
 
     判据（owner 2026-10-07 裁定「带能力债的达标」；#414 起口径与
     ``validation/gate_inputs.py`` 的可达性审计统一）：
-      - 有诚实生产者的 V1/V2/V5/V7 必须真跑且 pass；
-      - 无诚实生产者的 V0/V3/V4/V6 允许 skip，但只允许这四门（能力债登记 #193）；
+      - 有诚实生产者的 V0/V1/V2/V4/V7 必须真跑且 pass；
+      - 无诚实生产者的 V6 允许 skip（能力债登记 #193）；
       - media_stage 注记 ``video_render_failed`` / ``video_render_degraded``
         ⇒ 判红，且判红原因写明「渲染失败 / 降级 slideshow」——修渲染还是
         补产物，一眼可辨（#414）。
     """
-    all_v = ("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7")
+    all_v = ("V0", "V1", "V2", "V4", "V6", "V7")
     buckets: dict[str, list[str]] = {
         "passed": [],
         "skipped": [],

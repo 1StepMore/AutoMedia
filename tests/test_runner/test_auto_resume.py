@@ -122,17 +122,17 @@ class TestFindAutoResumePoint:
     # -- (a) anchor selection: latest passed completed row -------------------
 
     def test_anchor_is_latest_passed_completed_row(self, tmp_path: Path) -> None:
-        """G0..G3 all completed+passed → anchor G3 → resume at G6."""
+        """G3 completed+passed → anchor G3 → resume at V0."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed(g) for g in ["G0", "G1", "G2", "G3"]],
+            [_completed("G3")],
         )
         gate_names = _MODE_MAP["auto"]
 
         result = _find_auto_resume_point(project_dir, "auto", gate_names)
 
-        assert result == "G6"
+        assert result == "V0"
 
     # -- (a2) completed-with-failure does not anchor -------------------------
 
@@ -176,17 +176,17 @@ class TestFindAutoResumePoint:
     # -- (b) fresh mid-pipeline seed ------------------------------------------
 
     def test_resumes_after_last_passed_gate(self, tmp_path: Path) -> None:
-        """G0, G1 completed+passed → anchor G1 → resume at G2."""
+        """G3 completed+passed → anchor G3 → resume at V0."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0"), _completed("G1")],
+            [_completed("G3")],
         )
         gate_names = _MODE_MAP["auto"]
 
         result = _find_auto_resume_point(project_dir, "auto", gate_names)
 
-        assert result == "G2"
+        assert result == "V0"
 
     # -- (c) no history → full run from start ---------------------------------
 
@@ -238,12 +238,12 @@ class TestFindAutoResumePoint:
     # -- (d) anchor outside the effective gate list → None, never raise -------
 
     def test_anchor_not_in_gate_names_returns_none_no_valueerror(self, tmp_path: Path) -> None:
-        """V3 passed but mode is ``text_only`` (no V gates) → ``None`` (full
+        """V1 passed but mode is ``text_only`` (no V gates) → ``None`` (full
         run).  MUST NOT raise ``ValueError`` (unlike explicit ``resume_from``)."""
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("V3")],
+            [_completed("V1")],
         )
         gate_names = _MODE_MAP["text_only"]
 
@@ -272,19 +272,19 @@ class TestFindAutoResumePoint:
         """The helper uses the PASSED ``gate_names`` (the effective list after
         mode/brand/workflow modifiers), not the raw mode list.
 
-        Anchor G1 with G2 excluded from the effective list: the next gate in
-        the effective list is G3, so that is what resume lands on.
+        Anchor V0 with V1 excluded from the effective list: the next gate in
+        the effective list is V2, so that is what resume lands on.
         """
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("G0"), _completed("G1")],
+            [_completed("V0")],
         )
-        effective = [g for g in _MODE_MAP["auto"] if g != "G2"]
+        effective = [g for g in _MODE_MAP["auto"] if g != "V1"]
 
         result = _find_auto_resume_point(project_dir, "auto", effective)
 
-        assert result == "G3"
+        assert result == "V2"
 
     def test_anchor_last_in_effective_list_returns_none(self, tmp_path: Path) -> None:
         """Anchor at the end of the EFFECTIVE list (even though later gates
@@ -292,10 +292,10 @@ class TestFindAutoResumePoint:
         project_dir = _create_project_with_history(
             tmp_path / "20260707_test-topic",
             PROJECT_ID,
-            [_completed("V3")],
+            [_completed("V1")],
         )
-        # Effective list truncated right after V3.
-        effective = _MODE_MAP["auto"][: _MODE_MAP["auto"].index("V3") + 1]
+        # Effective list truncated right after V1.
+        effective = _MODE_MAP["auto"][: _MODE_MAP["auto"].index("V1") + 1]
 
         result = _find_auto_resume_point(project_dir, "auto", effective)
 

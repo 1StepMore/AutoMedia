@@ -44,7 +44,7 @@ class TestFailingGate:
         assert _failing_gate("G3 brand CTA mismatch", None) == "G3"
 
     def test_fallback_to_g_prefix(self) -> None:
-        assert _failing_gate("V5 subtitle sync error", None) == "V5"
+        assert _failing_gate("V2 subtitle sync error", None) == "V2"
 
     def test_returns_none_for_unmatched(self) -> None:
         assert _failing_gate("random system error", None) is None
@@ -150,7 +150,7 @@ class TestOutputFormattedError:
         """When a known gate has FAILURE_MODES entries, 'Suggested fix:' is shown."""
         from automedia.gates.failure_modes import FAILURE_MODES
 
-        gate = "G0"
+        gate = "G3"
         fixes = FAILURE_MODES[gate]["fixes"]
         log = [GateLogEntry(gate, "failed", 1.0, error="Brand CTA mismatch")]
 
@@ -222,7 +222,7 @@ class TestOutputPipelineError:
         """output_pipeline_error shows 'Suggested fix:' for known gates."""
         from automedia.gates.failure_modes import FAILURE_MODES
 
-        gate = "CW"
+        gate = "G3"
         fixes = FAILURE_MODES[gate]["fixes"]
         log = [GateLogEntry(gate, "failed", 2.0, error="LLM returned empty")]
 

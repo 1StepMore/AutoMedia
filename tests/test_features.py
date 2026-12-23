@@ -22,8 +22,8 @@ class TestFeatureTiers:
     def test_tier_keys(self) -> None:
         assert set(FEATURE_TIERS) == {"core", "pro", "enterprise"}
 
-    def test_union_is_exactly_33_gates(self) -> None:
-        assert sum(len(v) for v in FEATURE_TIERS.values()) == 33
+    def test_union_is_exactly_25_gates(self) -> None:
+        assert sum(len(v) for v in FEATURE_TIERS.values()) == 25
 
     def test_union_equals_registry_keys(self) -> None:
         from automedia.gates import base as gate_base
@@ -36,7 +36,7 @@ class TestFeatureTiers:
         union = {name for names in FEATURE_TIERS.values() for name in names}
         assert union == registered
 
-    def test_union_equals_33_canonical_names(self) -> None:
+    def test_union_equals_25_canonical_names(self) -> None:
         from automedia.gates import base as gate_base
 
         registered = {
@@ -44,7 +44,7 @@ class TestFeatureTiers:
             for name, cls in gate_base._registry.get_all().items()
             if getattr(cls, "__module__", "").startswith("automedia.")
         }
-        assert len(registered) == 33
+        assert len(registered) == 25
 
     def test_tier_lists_disjoint(self) -> None:
         core = set(FEATURE_TIERS["core"])
@@ -55,9 +55,7 @@ class TestFeatureTiers:
         assert not pro & enterprise
 
     def test_expected_memberships(self) -> None:
-        assert "pre-gate" in FEATURE_TIERS["core"]
-        assert "CW" in FEATURE_TIERS["core"]
-        assert "G0" in FEATURE_TIERS["core"]
+        assert "G3" in FEATURE_TIERS["core"]
         assert "L3" in FEATURE_TIERS["enterprise"]
         assert "P1" in FEATURE_TIERS["enterprise"]
         assert "V7" in FEATURE_TIERS["pro"]
@@ -91,7 +89,7 @@ class TestAliases:
     def test_known_aliases_present(self) -> None:
         assert FEATURE_ALIASES["video-gate-v7"] == "V7"
         assert FEATURE_ALIASES["director-panel"] == "H0"
-        assert set(FEATURE_ALIASES["video-gates"]) == {f"V{i}" for i in range(8)}
+        assert set(FEATURE_ALIASES["video-gates"]) == {"V0", "V1", "V2", "V4", "V6", "V7"}
         assert set(FEATURE_ALIASES["multi-platform-publish"]) == {f"D{i}" for i in range(1, 8)}
         assert set(FEATURE_ALIASES["gate-history-dashboard"]) == {"L1", "L2"}
 
@@ -109,8 +107,8 @@ class TestCheckTier:
         assert result["available"] is True
 
     def test_core_gate_available(self) -> None:
-        result = check_tier("G0")
-        assert result == {"feature": "G0", "tier": "core", "available": True}
+        result = check_tier("G3")
+        assert result == {"feature": "G3", "tier": "core", "available": True}
 
     def test_alias_resolves_to_canonical(self) -> None:
         result = check_tier("video-gate-v7")
@@ -154,7 +152,7 @@ class TestTierOverride:
     ) -> None:
         monkeypatch.setenv("AUTOMEDIA_FEATURE_TIER", "pro")
         monkeypatch.setenv("AUTOMEDIA_CONFIG_DIR", str(tmp_path))  # no features.yaml
-        assert check_tier("G0")["available"] is True
+        assert check_tier("G3")["available"] is True
         assert check_tier("V7")["available"] is True
         assert check_tier("L3")["available"] is False
         assert check_tier("P1")["available"] is False
@@ -164,8 +162,8 @@ class TestTierOverride:
     ) -> None:
         monkeypatch.setenv("AUTOMEDIA_FEATURE_TIER", "core")
         monkeypatch.setenv("AUTOMEDIA_CONFIG_DIR", str(tmp_path))
-        assert check_tier("pre-gate")["available"] is True
-        assert check_tier("G0")["available"] is True
+        assert check_tier("G3")["available"] is True
+        assert check_tier("G4")["available"] is True
         assert check_tier("V7")["available"] is False
         assert check_tier("L3")["available"] is False
 
@@ -198,7 +196,7 @@ class TestTierOverride:
         monkeypatch.setenv("AUTOMEDIA_CONFIG_DIR", str(config_dir))
         assert check_tier("V7")["available"] is True  # enterprise >= pro
         assert check_tier("P1")["available"] is True
-        assert check_tier("G0")["available"] is True
+        assert check_tier("G3")["available"] is True
 
 
 # ---------------------------------------------------------------------------

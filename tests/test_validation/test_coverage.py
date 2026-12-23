@@ -491,7 +491,7 @@ class TestGateModeSurfaces:
     """Issue #78 A2: the audit computes gate and mode coverage.
 
     Declared sets come from the REAL repo source constants (runner.py
-    ``_MODE_MAP`` + the distribution gates' ``_gate_name`` attributes — 33
+    ``_MODE_MAP`` + the distribution gates' ``_gate_name`` attributes — 25
     gates / 9 modes, never hardcoded); used/covered/missing/phantom mirror
     the mcp/cli logic, boundary scenarios excluded from covered exactly as
     the existing surfaces."""
@@ -501,17 +501,17 @@ class TestGateModeSurfaces:
             tmp_path,
             {
                 "proves.yaml": PROVES_SCENARIO.format(
-                    name="proves-fixture", boundary="false", gates="G0, V1", modes="text_only"
+                    name="proves-fixture", boundary="false", gates="V1, V2", modes="text_only"
                 )
             },
         )
-        assert "G0" in result["covered_gates"]
         assert "V1" in result["covered_gates"]
-        assert "G0" not in result["missing_gates"]
+        assert "V2" in result["covered_gates"]
+        assert "V1" not in result["missing_gates"]
         assert result["covered_modes"] == ["text_only"]
         # Issue #99: missing excludes the registered-but-unreachable gates.
         assert result["missing_gates"] == sorted(
-            set(result["declared_gates"]) - {"G0", "V1"} - set(result["unreachable_gates"])
+            set(result["declared_gates"]) - {"V1", "V2"} - set(result["unreachable_gates"])
         )
         assert result["missing_modes"] == sorted(set(result["declared_modes"]) - {"text_only"})
         assert result["phantom_gates"] == []
@@ -554,7 +554,7 @@ class TestGateModeSurfaces:
         assert result["phantom_modes"] == ["hologram"]
 
     def test_declared_counts_from_recursive_static_scan(self, tmp_path: Path) -> None:
-        """33 gates / 9 modes from the REAL runner.py + recursive
+        """25 gates / 9 modes from the REAL runner.py + recursive
         ``gates/**/*.py`` static scan (empty synthetic library: used = ∅,
         everything reachable missing).  The scan is import-free — it must not
         consult the process-global GateRegistry (collection-time test gates
@@ -563,15 +563,15 @@ class TestGateModeSurfaces:
         command-path or preset reachable."""
         result = _audit(tmp_path, {})
         summary = result["summary"]
-        assert summary["gates_declared"] == 33
+        assert summary["gates_declared"] == 25
         assert summary["modes_declared"] == 9
-        assert len(result["declared_gates"]) == 33
+        assert len(result["declared_gates"]) == 25
         assert len(result["declared_modes"]) == 9
         assert summary["gates_used"] == 0
         assert summary["modes_used"] == 0
         assert result["unreachable_gates"] == []
         assert summary["gates_unreachable"] == 0
-        assert summary["gates_missing"] == 33
+        assert summary["gates_missing"] == 25
         assert summary["modes_missing"] == 9
         assert result["missing_gates"] == sorted(result["declared_gates"])
         assert result["missing_modes"] == result["declared_modes"]
@@ -634,10 +634,10 @@ class TestReachabilityClassification:
         unreachable = set(result["unreachable_gates"])
         command_path = set(COMMAND_PATH_REACHABLE_GATES)
         preset = declared - command_path - unreachable
-        # Every declared gate lands in exactly one bucket; the 20 preset gates
+        # Every declared gate lands in exactly one bucket; the 12 preset gates
         # are non-empty and the 13 command-path gates are a declared subset.
         assert unreachable | command_path | preset == declared
-        assert len(preset) == 20
+        assert len(preset) == 12
         assert command_path <= declared
         assert unreachable == set()
         assert not (unreachable & command_path)

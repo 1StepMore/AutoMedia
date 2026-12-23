@@ -46,7 +46,7 @@ please open an issue with `uname -a` + the command + the output:
 ## Features
 
 - **Three-layer API**: SDK / CLI (21 commands) / MCP Server (64 tools)
-- **33 quality gates**: G0-G6 (copy), V0-V7 (video/quality), H0 (human review), L1-L4 (lifecycle), plus pre-gate, CW, D1-D7 (distribution), and P1-P4 (repurpose)
+- **25 quality gates**: G3-G5 (copy), V0/V1/V2/V4/V6/V7 (video/quality), H0 (human review), L1-L4 (lifecycle), D1-D7 (distribution), P1-P4 (repurpose)
 - **6-layer configuration hierarchy**: defaults → project → user → overrides → env vars
 - **Platform-aware customization**: Platform-scoped prompt templates, per-platform media specs, gate modifier overrides
 - **Workflow system**: Reusable `workflows.yaml` definitions with cascading config merge
@@ -685,7 +685,7 @@ All tools also read `AGENTS.md` for project context — it's the single source o
 |---------|---------------|
 | `core/` | Config loading (6-layer), project management, credential loading, health checks, overrides, media specs, workflow loading |
 | `pipelines/` | Pipeline orchestration, GateEngine (with pause/resume for director mode), audio/video pipelines |
-| `gates/` | 33 gate implementations + failure mode knowledge base |
+| `gates/` | 25 gate implementations + failure mode knowledge base |
 | `hooks/` | GateHook observer protocol (readonly), MD5 tracking, metrics |
 | `adapters/` | Platform publish adapter registry + base classes |
 | `accounts/` | Encrypted credential store, account registry, auth flow engine, session manager |
@@ -734,16 +734,14 @@ Gates are quality checks that run at specific points in the pipeline. Each gate 
 
 | Range | Count | Purpose |
 |-------|-------|---------|
-| Pre-gate | 1 | Topic selection validation |
-| CW | 1 | Content writing (with inline SEO scoring) |
-| G0-G6 | 7 | Copy gates: fact check, humanizer, copy review, brand CTA, WeChat checks, HTML lint, tone check |
-| V0-V7 | 8 | Video gates: lint, vision QA, Whisper, content semantic, TTS brand asset, MP3×SRT, subtitle render, six-step hard check |
+| G3-G5 | 3 | Copy gates: brand CTA, WeChat checklist, HTML hard check |
+| V0/V1/V2/V4/V6/V7 | 6 | Video gates: lint, vision QA, pre-send Whisper, TTS brand asset, subtitle render, six-step hard check |
 | H0 | 1 | Human-in-the-loop review for content and video quality approval |
 | L1-L4 | 4 | Lifecycle gates: publish log schema, archive validation, platform integrity, translation quality |
 | D1-D7 | 7 | Distribution gates: platform-specific standalone rewrites for WeChat, Twitter/X, Zhihu, Xiaohongshu, Bilibili, YouTube, TikTok |
 | P1-P4 | 4 | Repurpose gates: sub-pipeline deep repurpose for WeChat, Twitter/X, Newsletter, Bilibili |
 
-**Total: 33 gates.** Preset order: pre-gate → CW → G0-G3 → G6 → V0-V7 → H0 (G4/G5 and L1-L4 stay registered but are in no preset; L1-L4 run via their lifecycle commands). D-gates invoked via `automedia distribute` CLI/MCP (not in pipeline). P-gates run at end of `repurpose` pipeline mode.
+**Total: 25 gates.** Canonical order: G3 → G4 → G5 → V0 → V1 → V2 → V4 → V6 → V7 → H0 → L1–L4 → P1–P4 (see `pipelines/dag.py`). D-gates invoked via `automedia distribute` CLI/MCP (not in pipeline). P-gates run at end of `repurpose` pipeline mode.
 
 ## Security
 

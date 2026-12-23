@@ -11,8 +11,10 @@ Two halves, one output:
   suite run**.  It emits ``covered`` / ``unproven`` / ``missing`` per surface
   and refuses to count a mock-confidence run, an ``unconfigured`` scenario,
   an ``error_boundary`` probe, or a meta scenario as proof.  A surface can be
-  excluded from ``unproven`` only while a versioned ``boundary_only``
-  allowlist (owner + reason + expiry) covers it.  The CLI
+  excluded from ``unproven`` and ``missing`` only while a versioned
+  ``boundary_only`` allowlist (owner + reason + expiry) covers it; it stays
+  visible under ``allowlisted`` and returns to ``missing`` once the entry
+  expires.  The CLI
   ``automedia validate coverage`` consumes this half and exits 1 while any
   non-allowlisted surface — including S3/L0 (all gates/modes) — is
   ``unproven``.
@@ -34,7 +36,7 @@ is supplied.
   every ``_gate_name`` class attribute found under
   ``src/automedia/gates/**/*.py`` (recursive — ``distribution/`` D1-D7 and
   ``sub_pipelines/`` P1-P4 included).  The scan is import-free and yields the
-  stable 33 gates / 9 modes even when a mode preset no longer references a
+  stable 25 gates / 9 modes even when a mode preset no longer references a
   gate (e.g. G4/G5/L1-L4 stay registered but out of every preset).
 * ``scenario_used`` — every tool-kind ``tool:`` name and every cli-kind
   ``command:`` subcommand declared by the loaded scenarios (including
@@ -645,10 +647,14 @@ def _evidence_coverage(
     Coverage = declared surface ∩ surfaces reached by a ``passed`` step in the
     newest persisted suite run (gap T-01).  ``unproven`` = referenced but not
     proven (and not allowlisted); ``missing`` = declared but referenced by no
-    scenario (Absent).  Only real-confidence proofs count.
+    scenario (Absent), excluding allowlisted surfaces.  An active allowlist
+    entry waives both buckets but never hides the surface: it stays listed in
+    ``allowlisted`` with its owner/reason/expires, and an expired entry puts it
+    back into ``missing``.  Only real-confidence proofs count.
 
-    ``missing_count`` totals every absent surface and is the honest full
-    picture.  ``missing_hard_count`` is the subset that indicates a BROKEN
+    ``missing_count`` totals every absent non-allowlisted surface and is the
+    honest full picture (allowlisted absences are counted separately in
+    ``allowlisted``).  ``missing_hard_count`` is the subset that indicates a BROKEN
     INVARIANT rather than a tracked backlog item, and is what the build gate
     fails on: a *preset*-reachable gate with no scenario is a hole in pipeline
     coverage and counts, while a *command-path*-reachable gate with no scenario
@@ -678,7 +684,11 @@ def _evidence_coverage(
     for surface in SURFACES:
         decl = declared[surface]
         proven = decl & reached[surface]
-        absent = decl - used[surface]
+        waived = decl & allow[surface]
+        # N3: an active allowlist entry waives the surface from ``missing`` as
+        # well as from ``unproven``.  It stays visible in ``allowlisted``
+        # (owner/reason/expires) and returns to ``missing`` once it expires.
+        absent = (decl - used[surface]) - waived
         if surface == "gates":
             # Issue #99: a gate nothing can execute is never "absent" evidence —
             # it is reported separately as unreachable, not a permanent failure.
@@ -689,7 +699,6 @@ def _evidence_coverage(
             missing_hard_count += len(absent - COMMAND_PATH_REACHABLE_GATES)
         else:
             missing_hard_count += len(absent)
-        waived = decl & allow[surface]
         unproven[surface] = sorted((used[surface] & decl) - proven - waived)
         covered[surface] = sorted(proven)
         missing[surface] = sorted(absent)
@@ -825,7 +834,7 @@ def _declared_pipeline_surfaces(
     standalone D-gates (``distribution/`` D1-D7) and the repurpose
     sub-pipelines (``sub_pipelines/`` P1-P4) that a mode list may not
     reference, plus the registered-but-unpreset gates (G4/G5/L1-L4) once a
-    preset drops them — so the declared set stays 33 gates / 9 modes and
+    preset drops them — so the declared set stays 25 gates / 9 modes and
     drifts automatically with the source constants (issue #78 A2).  The
     registry is deliberately NOT imported: it is a process-global singleton
     that collection-time test-gate registration would pollute.

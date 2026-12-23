@@ -217,7 +217,7 @@ def input_reachability_note(reachability: InputReachability) -> str:
     """One honest sentence for the audit output and the gate report.
 
     States all THREE buckets, because the honest reading is not
-    "3 of 33 gates work": most gates declare no required keys at all, so their
+    "3 of 25 gates work": most gates declare no required keys at all, so their
     input reachability is simply not asserted by this audit.
     """
     declared_with = len(reachability.reachable_gates) + len(reachability.unreachable_gates)

@@ -88,7 +88,7 @@ def test_cruel_c_md5_detects_tampered_asset_during_resume(tmp_path: str) -> None
     proj = Path(str(tmp_path))
 
     # Create synthetic gate outputs and record MD5s
-    gate_order = ["CW", "G0", "G1", "G2", "G3", "G4", "G5"]
+    gate_order = ["G3", "V0", "V1", "V2"]
     files: list[tuple[str, Path]] = []
     for name in gate_order:
         f = proj / f"{name}_output.txt"
@@ -96,8 +96,8 @@ def test_cruel_c_md5_detects_tampered_asset_during_resume(tmp_path: str) -> None
         record_md5(str(proj), name, str(f))
         files.append((name, f))
 
-    # Tamper with the G0 output
-    files[2][1].write_text("TAMPERED CONTENT — original checksum will not match")
+    # Tamper with the V0 output (a gate before the resume point)
+    files[1][1].write_text("TAMPERED CONTENT — original checksum will not match")
 
     # Run _verify_resume_integrity as the runner does and capture the warning
     from structlog.testing import capture_logs
@@ -105,7 +105,7 @@ def test_cruel_c_md5_detects_tampered_asset_during_resume(tmp_path: str) -> None
     with capture_logs() as cap:
         _verify_resume_integrity(
             project_dir=str(proj),
-            resume_from="G1",
+            resume_from="V1",
             gate_names_in_mode=gate_order,
         )
 
@@ -114,7 +114,7 @@ def test_cruel_c_md5_detects_tampered_asset_during_resume(tmp_path: str) -> None
         for e in cap
         if "md5" in str(e).lower() and ("mismatch" in str(e).lower() or "fail" in str(e).lower())
     ]
-    assert mismatch_events, "No MD5 mismatch warning logged for tampered gate G0"
+    assert mismatch_events, "No MD5 mismatch warning logged for tampered gate V0"
 
 
 # =============================================================================

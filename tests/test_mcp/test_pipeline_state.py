@@ -45,8 +45,8 @@ def _seed_project(
 ) -> dict[str, Any]:
     """Create a project dir with info file and (optionally) gate history+md5.
 
-    Seeds ``G0:completed`` (passed), ``G1:completed`` (passed: false → failed),
-    ``V1:started`` (pending) and a real md5 record for G0.
+    Seeds ``G3:completed`` (passed), ``V0:completed`` (passed: false → failed),
+    ``V1:started`` (pending) and a real md5 record for G3.
     """
     slug = "test-topic"
     project_dir = tmp_path / f"20260707_{slug}"
@@ -69,8 +69,8 @@ def _seed_project(
             _ensure_schema(conn)
             base_ts = time.time()
             rows: list[tuple[str, dict[str, Any]]] = [
-                ("G0:completed", {"gate": "G0", "project_id": project_id, "passed": True}),
-                ("G1:completed", {"gate": "G1", "project_id": project_id, "passed": False}),
+                ("G3:completed", {"gate": "G3", "project_id": project_id, "passed": True}),
+                ("V0:completed", {"gate": "V0", "project_id": project_id, "passed": False}),
                 ("V1:started", {"gate": "V1", "project_id": project_id}),
             ]
             for i, (action, meta) in enumerate(rows):
@@ -85,7 +85,7 @@ def _seed_project(
 
         asset = project_dir / "g0_asset.txt"
         asset.write_text("synthetic g0 asset", encoding="utf-8")
-        record_md5(str(project_dir), "G0", str(asset))
+        record_md5(str(project_dir), "G3", str(asset))
 
     return {
         "base_dir": str(tmp_path),
@@ -120,13 +120,13 @@ class TestGetPipelineState:
 
         assert len(gates) == len(_MODE_MAP["auto"])
         by_gate = {row["gate"]: row for row in gates}
-        assert by_gate["G0"]["status"] == "passed"
-        assert by_gate["G1"]["status"] == "failed"
+        assert by_gate["G3"]["status"] == "passed"
+        assert by_gate["V0"]["status"] == "failed"
         assert by_gate["V1"]["status"] == "pending"
         assert by_gate["H0"]["status"] == "pending"
-        assert by_gate["G0"]["track"] == "copy"
+        assert by_gate["G3"]["track"] == "copy"
         assert by_gate["V1"]["track"] == "video"
-        assert by_gate["G0"]["md5"]
+        assert by_gate["G3"]["md5"]
 
     def test_no_history_project_all_pending(self, tmp_path: Path) -> None:
         """Project without history.db → all-pending rows, never an error."""

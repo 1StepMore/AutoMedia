@@ -2,21 +2,17 @@
 
 > 给 **agent** 读：下面这些判断必须由代码做。agent 可以决定“写什么、什么口吻、怎么组织”，但不能替代码裁决“能不能发、发之前必须过什么”。每条都以仓库代码为准；指不到代码的条款不写。
 
-已核实 36 条判定点（H1=6 / H2=16 / H3=3 / H4=7 / H5=4）。
+已核实 33 条判定点（H1=6 / H2=15 / H3=3 / H4=6 / H5=3）。
 
 ## 0. 先对齐：G 系列到底是什么（按代码，不按名字猜）
 
 | 代号 | 代码里的类 | 实际判定内容 | 失败模式 | 代码 |
 |:--|:--|:--|:--|:--|
-| G0 | `G0FactCheck` | 对 `source_data` 做 5 步核查：来源域名回溯、数字、时间线、引语、实体 | `retry`，失败记录但 `continue_on_exhaustion=True`，不抹掉下游结论 | `src/automedia/gates/fact_check.py:1081` |
-| G1 | `G1Humanizer` | 9 类 AI 文风模式检测 + 定向改写 | `retry` | `src/automedia/gates/humanizer.py:868` |
-| G2 | `G2CopyReview` | 5 轮文案结构评审：clarity / tone / so-what / evidence / specificity | `retry` | `src/automedia/gates/copy_review.py:662` |
 | G3 | `G3BrandCTA` | 品牌名、CTA、brand identity、blocked words、bridge sentence、CTA 方向同步 | `stop` | `src/automedia/gates/brand_cta.py:607` |
 | G4 | `G4WechatChecklist` | 微信发布前 7 项：标题、摘要、无 Markdown、封面、标签数、正文图数、敏感词 | `stop` | `src/automedia/gates/wechat_checklist.py:177` |
 | G5 | `G5HtmlHard` | HTML 结构完整性：标签闭合/嵌套、正文无 Markdown、标签数 | `stop` | `src/automedia/gates/html_hard.py:322` |
-| G6 | `G6ToneCheckGate` | 品牌口吻一致性 | `retry` | `src/automedia/gates/g6_tone_check.py:295` |
 
-G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 / G5 是 `stop`，G0 是“记录但不阻断下游”的事实核查。
+G3 / G4 / G5 是 `stop`。原 G0 / G1 / G2 / G6（事实核查 / humanizer / copy review / 口吻 rubric）已随冻结面 #7 归档删（2026-12-23，tag `pre-delete/am-llm-gates-20261223`），事实核验与口吻改判归 agent。
 
 ---
 
@@ -85,12 +81,6 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 - **为什么**：错放过去会产生无法检索、无法对账的归档。
 - **代码位置**：`src/automedia/gates/archive_validation.py:84`
 - **证据**：`tests/test_archive_validation.py:237`
-
-### H2-5 事实主张必须能回溯到 `source_data`
-- **条款**：G0 必须检查来源域名、关键数字、时间线、引语和实体；无 `source_data` 时只能标 `skipped`，不得声称“事实已核”。
-- **为什么**：错放过去会让编造的数字/引语带着“已核查”的外观发布。
-- **代码位置**：`src/automedia/gates/fact_check.py:248`
-- **证据**：`tests/test_fact_check.py:119`
 
 ### H2-6 微信标题不得超长
 - **条款**：G4 的 `title_length` 必须拒绝长度 > 9 的标题。
@@ -220,12 +210,6 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 - **代码位置**：`src/automedia/gates/brand_cta.py:445`
 - **证据**：`tests/test_brand_cta.py:136`
 
-### H4-7 业务禁区选题必须由分类器判定并阻断
-- **条款**：pre-gate 必须拒绝公益科普、政府工具、投资、金融、娱乐、体育等禁区；LLM 可用时以 `topic_category` 判定，正则只做兜底。
-- **为什么**：错放过去会让工作室接下水印级/合规风险话题，人工事后拦截成本更高。
-- **代码位置**：`src/automedia/gates/topic_selection.py:376`
-- **证据**：`tests/test_topic_selection.py:327`
-
 ---
 
 ## H5 成本配额（跑飞之前必须自己停）
@@ -235,12 +219,6 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 - **为什么**：错放过去会在供应商故障时把一次任务拖成数小时，烧掉时间和调用额度。
 - **代码位置**：`src/automedia/core/llm_client.py:935`
 - **证据**：`tests/test_llm_chain_budget.py:63`
-
-### H5-2 G1 的定向改写次数必须有上限
-- **条款**：G1 的 LLM-judge 改写必须受 `llm.text_generation.max_rewrite_attempts`（默认 2）约束，超限标记 `non_retryable`。
-- **为什么**：错放过去会陷入“改一版再改一版”的无限循环，成本和延迟都失控。
-- **代码位置**：`src/automedia/gates/humanizer.py:843`
-- **证据**：`tests/gates/test_g1_rewrite_budget.py:62`
 
 ### H5-3 内容再生成次数必须有上限
 - **条款**：GateEngine 的 level-2 再生成必须受 `max_regenerations`（默认 2）约束，耗尽后记录显式失败。
@@ -261,9 +239,9 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 | 项 | 处置 | 原因 / 代码依据 |
 |:--|:--|:--|
 | 按美元金额的 LLM 成本硬上限 | 明确不做 | 仓库只有墙钟预算与次数预算（H5-1/H5-2/H5-3），没有 `max_cost` / `cost_cap` 一类配置 |
-| 无 `source_data` 时的事实核验 | 明确不做 | G0 返回 `skipped` + `passed=True`，表示“未核验”，不产生事实通过的证据；返回 `verified: false`，下游可据此区分「通过」与「未核验」（`src/automedia/gates/fact_check.py:1121`） |
-| 标题措辞、口吻、文章结构的好坏 | 不列为发布硬闸 | 由 G1/G2/G6 这类 `retry` rubric 评分，属于 agent/人的创作判断 |
-| 选题价值、受众匹配、发布时间 | 不列为发布硬闸 | 代码只做禁区分类（H4-7）与去重（H3-1），其余归 agent/owner |
+| 事实核验（原 G0） | 随门退役 | 2026-12-23 归档删（冻结面 #7）；不再产生“事实已核”的证据，事实可追溯性归 agent |「通过」与「未核验」（`src/automedia/gates/fact_check.py:1121`） |
+| 标题措辞、口吻、文章结构的好坏 | 不列为发布硬闸 | 由 agent 判断（原 G1/G2/G6 rubric 已于 2026-12-23 归档删） |
+| 选题价值、受众匹配、发布时间 | 不列为发布硬闸 | 代码只做标题去重（H3-1），其余归 agent/owner |
 | 平台侧最终审核与限流结果 | 不在本仓裁决 | 发布器只做错误分类与有限重试，平台是否通过不在代码控制内（`src/automedia/adapters/publish_engine.py:57`） |
 | 用 `--force` / `skip_review` / `on_timeout=approve` 绕过闸门 | 不作为 agent 的默认判断 | 这些是显式人工/配置决定；默认姿态是拒绝（H1-1/H1-3） |
 
@@ -273,9 +251,9 @@ G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 /
 |:--|:--|:--|
 | 选题方向、受众、发布时机 | agent / owner | 禁区分类 + 标题去重 |
 | 标题用词、口吻、段落结构 | agent | 标题长度、摘要长度、CTA/identity、口吻 rubric |
-| 事实来源选择与解释框架 | agent | `source_data` 的可追溯性（G0） |
+| 事实来源选择与解释框架 | agent | 无代码强制（原 G0 已退役，见上表） |
 | 用哪个平台、哪个账号 | agent / owner | 平台枚举、路径白名单、凭证预检 |
-| 改写到什么程度 | agent | 改写次数与墙钟预算（H5） |
+| 改写到什么程度 | agent | 墙钟与再生成次数预算（H5-1/H5-3/H5-4） |
 | 最终发布、归档、强制绕过 | 人类 | H0 默认拒绝、归档默认拒绝（H1） |
 
 **一句话**：agent 负责“内容好不好”，代码负责“能不能发、发出去会不会收不回来、有没有越权和跑飞”。

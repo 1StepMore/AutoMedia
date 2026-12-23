@@ -14,7 +14,6 @@ from automedia.detectors import (
     BaseDetector,
     DetectorRegistry,
     DetectorResult,
-    DeterministicTasteDetector,
     GPTZeroStyleApiDetector,
 )
 
@@ -27,14 +26,14 @@ class TestDetectorRegistrySingleton:
         assert DetectorRegistry() is DetectorRegistry()
 
     def test_list_is_sorted_and_contains_builtins(self) -> None:
-        """list() returns sorted names including both built-in detectors."""
+        """list() returns sorted names including the built-in detector."""
         names = DetectorRegistry().list()
         assert names == sorted(names)
-        assert names == ["deterministic_taste", "gptzero_style_api"]
+        assert names == ["gptzero_style_api"]
 
     def test_get_returns_detector_class(self) -> None:
         """get() resolves a registered detector by name."""
-        assert DetectorRegistry().get("deterministic_taste") is DeterministicTasteDetector
+        assert DetectorRegistry().get("gptzero_style_api") is GPTZeroStyleApiDetector
 
     def test_get_unknown_raises_keyerror(self) -> None:
         """get() raises KeyError with the available names for an unknown key."""
@@ -43,15 +42,15 @@ class TestDetectorRegistrySingleton:
 
     def test_contains(self) -> None:
         """'in' works on the registry."""
-        assert "deterministic_taste" in DetectorRegistry()
+        assert "gptzero_style_api" in DetectorRegistry()
         assert "no_such_detector" not in DetectorRegistry()
 
     def test_get_all_returns_copy(self) -> None:
         """get_all() returns a detached copy of the name→class mapping."""
         mapping = DetectorRegistry().get_all()
-        assert mapping["deterministic_taste"] is DeterministicTasteDetector
-        mapping["deterministic_taste"] = None  # mutating the copy must not leak
-        assert DetectorRegistry().get("deterministic_taste") is DeterministicTasteDetector
+        assert mapping["gptzero_style_api"] is GPTZeroStyleApiDetector
+        mapping["gptzero_style_api"] = None  # mutating the copy must not leak
+        assert DetectorRegistry().get("gptzero_style_api") is GPTZeroStyleApiDetector
 
 
 class TestDetectorRegistryValidation:
@@ -59,8 +58,8 @@ class TestDetectorRegistryValidation:
 
     def test_duplicate_registration_rejected(self) -> None:
         """Registering an already-registered detector raises KeyError."""
-        with pytest.raises(KeyError, match="deterministic_taste"):
-            DetectorRegistry().register(DeterministicTasteDetector)
+        with pytest.raises(KeyError, match="gptzero_style_api"):
+            DetectorRegistry().register(GPTZeroStyleApiDetector)
 
     def test_warns_when_env_required_unset(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Registering an env-gated detector with its env var unset warns.
@@ -102,13 +101,11 @@ class TestDetectorRegistryClear:
         registry.clear()
         try:
             assert len(registry) == 0
-            assert "deterministic_taste" not in registry
-            registry.register(DeterministicTasteDetector)
+            assert "gptzero_style_api" not in registry
             registry.register(GPTZeroStyleApiDetector)
-            assert len(registry) == 2
-            assert "deterministic_taste" in registry
+            assert len(registry) == 1
+            assert "gptzero_style_api" in registry
         finally:
             # Restore the full registry for the rest of the suite.
             registry.clear()
-            registry.register(DeterministicTasteDetector)
             registry.register(GPTZeroStyleApiDetector)

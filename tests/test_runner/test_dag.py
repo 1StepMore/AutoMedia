@@ -39,10 +39,10 @@ from automedia.pipelines.dag import (
 from automedia.pipelines.runner import _MODE_MAP
 
 # Canonical track assignment (per the graph-engineering-rollout spec).
-_COPY_TRACK = {"CW", "G0", "G1", "G2", "G3", "G4", "G5", "G6"}
-_VIDEO_TRACK = {"V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7"}
+_COPY_TRACK = {"G3", "G4", "G5"}
+_VIDEO_TRACK = {"V0", "V1", "V2", "V4", "V6", "V7"}
 _LIFECYCLE_TRACK = {"L1", "L2", "L3", "L4"}
-_QA_TRACK = {"pre-gate", "H0", "P1", "P2", "P3", "P4"}
+_QA_TRACK = {"H0", "P1", "P2", "P3", "P4"}
 
 
 class TestTopologicalOrderEquivalence:
@@ -98,25 +98,6 @@ class TestTopologicalOrderEquivalence:
                 if parent in subset:
                     assert position[parent] < position[gate], f"{parent} must precede {gate}"
 
-    def test_g6_never_precedes_cw(self) -> None:
-        """REGRESSION LOCK for the bug the old tie-break hid.
-
-        G6 depends on G5, which is in no preset, so under present-parents
-        semantics G6 becomes "ready" immediately.  With an input-order
-        tie-break that let it emit first and inspect content CW had not yet
-        written.  Declaration-order tie-break keeps CW ahead of it.
-        """
-        for mode in ("text_with_cover", "image-carousel", "social-thread"):
-            gates = _MODE_MAP[mode]
-            shuffler = random.Random(f"g6-{mode}")
-            shuffled = list(gates)
-            shuffle_attempts = 20
-            for _ in range(shuffle_attempts):
-                shuffler.shuffle(shuffled)
-                ordered = topological_order(AUTO_GATE_DAG, shuffled)
-                assert ordered.index("CW") < ordered.index("G6"), mode
-
-
 class TestDeclarationOrderIsSemantic:
     """``AUTO_GATE_DAG`` insertion order IS the tie-break, so it is pinned.
 
@@ -127,21 +108,13 @@ class TestDeclarationOrderIsSemantic:
     """
 
     EXPECTED_ORDER: tuple[str, ...] = (
-        "pre-gate",
-        "CW",
-        "G0",
-        "G1",
-        "G2",
         "G3",
         "G4",
         "G5",
-        "G6",
         "V0",
         "V1",
         "V2",
-        "V3",
         "V4",
-        "V5",
         "V6",
         "V7",
         "H0",
@@ -164,12 +137,11 @@ class TestDeclarationOrderIsSemantic:
         assert len(GATE_ORDER) == len(AUTO_GATE_DAG)
 
     def test_track_blocks_appear_in_the_documented_order(self) -> None:
-        """pre-gate → copy → video → H0 → lifecycle → repurpose."""
+        """copy → video → H0 → lifecycle → repurpose."""
         index = {name: i for i, name in enumerate(GATE_ORDER)}
         blocks = [
-            ("pre-gate",),
-            ("CW", "G0", "G1", "G2", "G3", "G4", "G5", "G6"),
-            ("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7"),
+            ("G3", "G4", "G5"),
+            ("V0", "V1", "V2", "V4", "V6", "V7"),
             ("H0",),
             ("L1", "L2", "L3", "L4"),
             ("P1", "P2", "P3", "P4"),
@@ -187,12 +159,12 @@ class TestDeclarationOrderIsSemantic:
     ) -> None:
         """A dependent declared BEFORE its parent must be rejected.
 
-        Simulated by patching the order so CW (which depends on pre-gate) comes
-        first — the exact shape a careless reorder would produce.
+        Simulated by patching the order so G4 (which depends on G3) comes
+        before G3 — the exact shape a careless reorder would produce.
         """
-        # Move pre-gate to the END: same key set (so the drift guard passes),
-        # but CW now sits before the parent it depends on.
-        rotated = (*(name for name in GATE_ORDER if name != "pre-gate"), "pre-gate")
+        # Move G3 to the END: same key set (so the drift guard passes),
+        # but G4 now sits before the parent it depends on.
+        rotated = (*(name for name in GATE_ORDER if name != "G3"), "G3")
         monkeypatch.setattr(dag, "GATE_ORDER", rotated)
 
         with pytest.raises(RuntimeError, match="declared LATER"):
@@ -206,8 +178,8 @@ class TestDeclarationOrderIsSemantic:
 
     def test_unknown_parent_is_rejected(self, monkeypatch: pytest.MonkeyPatch) -> None:
         broken = dict(AUTO_GATE_DAG)
-        broken["CW"] = GateNode(
-            name="CW", track="copy", depends_on=("does-not-exist",), failure_mode="stop"
+        broken["G3"] = GateNode(
+            name="G3", track="copy", depends_on=("does-not-exist",), failure_mode="stop"
         )
         monkeypatch.setattr(dag, "AUTO_GATE_DAG", broken)
 
@@ -269,12 +241,12 @@ class TestDownstreamReverseTopologicalClosure:
         for gate in _COPY_TRACK | _VIDEO_TRACK:
             assert gate not in result, f"{gate!r} must not be downstream of H0"
 
-    def test_downstream_v3_covers_video_then_h0(self) -> None:
-        """V3 sits mid-video-track; everything after it, plus H0, must follow."""
-        result = downstream(AUTO_GATE_DAG, "V3")
+    def test_downstream_v1_covers_video_then_h0(self) -> None:
+        """V1 sits mid-video-track; everything after it, plus H0, must follow."""
+        result = downstream(AUTO_GATE_DAG, "V1")
         assert result == [
+            "V2",
             "V4",
-            "V5",
             "V6",
             "V7",
             "H0",
@@ -290,25 +262,12 @@ class TestDownstreamReverseTopologicalClosure:
         # H0 comes after the V7 chain.
         assert result.index("H0") > result.index("V7")
 
-    def test_downstream_cw_covers_both_tracks(self) -> None:
-        """CW forks into the copy track (G0..G6) and video track (V0..V7)."""
-        result = downstream(AUTO_GATE_DAG, "CW")
+    def test_downstream_g3_covers_copy_tail_then_h0(self) -> None:
+        """G3 is the copy-track root: G4/G5, H0, lifecycle and repurpose follow."""
+        result = downstream(AUTO_GATE_DAG, "G3")
         assert result == [
-            "G0",
-            "G1",
-            "G2",
-            "G3",
             "G4",
             "G5",
-            "G6",
-            "V0",
-            "V1",
-            "V2",
-            "V3",
-            "V4",
-            "V5",
-            "V6",
-            "V7",
             "H0",
             "L1",
             "L2",
@@ -330,54 +289,28 @@ class TestDownstreamReverseTopologicalClosure:
         """
         assert downstream(AUTO_GATE_DAG, "L4") == []
 
-    def test_downstream_g0_no_video_gates(self) -> None:
-        """G0's subtree is copy→H0→lifecycle→repurpose; never video.
-
-        V0 depends on CW directly, not on G0, so the video track is NOT part
-        of G0's downstream closure.
-        """
-        result = downstream(AUTO_GATE_DAG, "G0")
-        assert result == [
-            "G1",
-            "G2",
-            "G3",
-            "G4",
-            "G5",
-            "G6",
-            "H0",
-            "L1",
-            "L2",
-            "L3",
-            "L4",
-            "P1",
-            "P2",
-            "P3",
-            "P4",
-        ]
-        assert not (set(result) & _VIDEO_TRACK)
-
     def test_downstream_g3_affected_set_in_auto_mode(self) -> None:
-        """G3 failure affects G6 + H0 in auto mode, NOT video.
+        """G3 failure affects H0 only in auto mode, NOT video.
 
         The DAG closure contains G4/G5 and the lifecycle gates, but ``auto``
         presets none of them, so they are filtered out of the affected set.
         """
         result = downstream(AUTO_GATE_DAG, "G3")
         affected = [g for g in result if g in _MODE_MAP["auto"]]
-        assert affected == ["G6", "H0"]
-        assert not (set(affected) & _VIDEO_TRACK)  # V0 depends on CW, not G3
+        assert affected == ["H0"]
+        assert not (set(affected) & _VIDEO_TRACK)  # V0 is an independent root
 
 
 class TestTrackAssignment:
     """Every gate node carries a ``track``; the canonical assignment holds."""
 
     def test_copy_track(self) -> None:
-        """CW and G0-G6 are the copy track."""
+        """G3-G5 are the copy track."""
         for name in _COPY_TRACK:
             assert AUTO_GATE_DAG[name].track == "copy", name
 
     def test_video_track(self) -> None:
-        """V0-V7 are the video track."""
+        """V0,V1,V2,V4,V6,V7 are the video track."""
         for name in _VIDEO_TRACK:
             assert AUTO_GATE_DAG[name].track == "video", name
 
@@ -387,7 +320,7 @@ class TestTrackAssignment:
             assert AUTO_GATE_DAG[name].track == "lifecycle", name
 
     def test_qa_track(self) -> None:
-        """pre-gate, H0 and the repurpose gates are the qa track."""
+        """H0 and the repurpose gates are the qa track."""
         for name in _QA_TRACK:
             assert AUTO_GATE_DAG[name].track == "qa", name
 
@@ -426,35 +359,35 @@ class TestFailureModeMatchesRegisteredClass:
 class TestDependsOnEdges:
     """Spot-check the canonical ``depends_on`` edge table."""
 
-    def test_pre_gate_has_no_dependencies(self) -> None:
-        """pre-gate is the DAG root."""
-        assert AUTO_GATE_DAG["pre-gate"].depends_on == ()
+    def test_roots_have_no_dependencies(self) -> None:
+        """G3 and V0 are the only DAG roots."""
+        roots = {name for name, node in AUTO_GATE_DAG.items() if not node.depends_on}
+        assert roots == {"G3", "V0"}
+        assert AUTO_GATE_DAG["G3"].depends_on == ()
+        assert AUTO_GATE_DAG["V0"].depends_on == ()
 
-    def test_cw_depends_on_pre_gate(self) -> None:
-        assert AUTO_GATE_DAG["CW"].depends_on == ("pre-gate",)
+    def test_g4_depends_on_g3(self) -> None:
+        assert AUTO_GATE_DAG["G4"].depends_on == ("G3",)
 
-    def test_g6_depends_on_the_copy_track_not_on_unpreset_g5(self) -> None:
-        """G6 depends on G3, not G5.
+    def test_v4_depends_on_v2(self) -> None:
+        """V3 is gone: V4 chains directly off V2."""
+        assert AUTO_GATE_DAG["V4"].depends_on == ("V2",)
 
-        G5 (html_hard) is in no preset, so "G6 depends on G5" declared an
-        ordering that can never happen: under present-parents semantics the
-        edge was silently dropped and G6 became ready immediately.  G3 is the
-        last copy gate every copy-bearing mode actually runs, so the edge now
-        encodes a real predecessor.
-        """
-        assert AUTO_GATE_DAG["G6"].depends_on == ("G3",)
+    def test_v6_depends_on_v4(self) -> None:
+        """V5 is gone: V6 chains directly off V4."""
+        assert AUTO_GATE_DAG["V6"].depends_on == ("V4",)
 
-    def test_v0_depends_on_cw_and_is_parallel(self) -> None:
-        """V0 runs async-parallel off CW, independent of the copy track."""
-        assert AUTO_GATE_DAG["V0"].depends_on == ("CW",)
+    def test_v0_is_a_parallel_root(self) -> None:
+        """V0 is an independent async-parallel root."""
+        assert AUTO_GATE_DAG["V0"].depends_on == ()
         assert AUTO_GATE_DAG["V0"].async_parallel is True
 
     def test_h0_depends_on_both_track_termini(self) -> None:
-        """H0 joins the copy and video tracks."""
-        assert AUTO_GATE_DAG["H0"].depends_on == ("G6", "V7")
+        """H0 joins the copy and video tracks (G3 is the copy terminal)."""
+        assert AUTO_GATE_DAG["H0"].depends_on == ("G3", "V7")
 
-    def test_l1_depends_on_h0_and_termini(self) -> None:
-        assert AUTO_GATE_DAG["L1"].depends_on == ("H0", "G6", "V7")
+    def test_l1_depends_on_h0_and_v7(self) -> None:
+        assert AUTO_GATE_DAG["L1"].depends_on == ("H0", "V7")
 
     def test_p4_depends_on_p3(self) -> None:
         """Repurpose gates form their own chain."""
@@ -464,9 +397,9 @@ class TestDependsOnEdges:
         assert AUTO_GATE_DAG["L4"].depends_on == ("L3",)
 
     def test_every_non_root_gate_has_dependencies(self) -> None:
-        """Only pre-gate may have an empty ``depends_on``."""
+        """Only G3 and V0 may have an empty ``depends_on``."""
         for name, node in AUTO_GATE_DAG.items():
-            if name == "pre-gate":
+            if name in {"G3", "V0"}:
                 continue
             assert node.depends_on, f"{name!r} must declare depends_on"
 
