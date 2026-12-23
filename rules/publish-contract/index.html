@@ -2056,7 +2056,7 @@
 <blockquote>
 <p>给 <strong>agent</strong> 读：下面这些判断必须由代码做。agent 可以决定“写什么、什么口吻、怎么组织”，但不能替代码裁决“能不能发、发之前必须过什么”。每条都以仓库代码为准；指不到代码的条款不写。</p>
 </blockquote>
-<p>已核实 36 条判定点（H1=6 / H2=16 / H3=3 / H4=7 / H5=4）。</p>
+<p>已核实 33 条判定点（H1=6 / H2=15 / H3=3 / H4=6 / H5=3）。</p>
 <h2 id="0-g">0. 先对齐：G 系列到底是什么（按代码，不按名字猜）<a class="headerlink" href="#0-g" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2069,27 +2069,6 @@
 </tr>
 </thead>
 <tbody>
-<tr>
-<td style="text-align: left;">G0</td>
-<td style="text-align: left;"><code>G0FactCheck</code></td>
-<td style="text-align: left;">对 <code>source_data</code> 做 5 步核查：来源域名回溯、数字、时间线、引语、实体</td>
-<td style="text-align: left;"><code>retry</code>，失败记录但 <code>continue_on_exhaustion=True</code>，不抹掉下游结论</td>
-<td style="text-align: left;"><code>src/automedia/gates/fact_check.py:1081</code></td>
-</tr>
-<tr>
-<td style="text-align: left;">G1</td>
-<td style="text-align: left;"><code>G1Humanizer</code></td>
-<td style="text-align: left;">9 类 AI 文风模式检测 + 定向改写</td>
-<td style="text-align: left;"><code>retry</code></td>
-<td style="text-align: left;"><code>src/automedia/gates/humanizer.py:868</code></td>
-</tr>
-<tr>
-<td style="text-align: left;">G2</td>
-<td style="text-align: left;"><code>G2CopyReview</code></td>
-<td style="text-align: left;">5 轮文案结构评审：clarity / tone / so-what / evidence / specificity</td>
-<td style="text-align: left;"><code>retry</code></td>
-<td style="text-align: left;"><code>src/automedia/gates/copy_review.py:662</code></td>
-</tr>
 <tr>
 <td style="text-align: left;">G3</td>
 <td style="text-align: left;"><code>G3BrandCTA</code></td>
@@ -2111,16 +2090,9 @@
 <td style="text-align: left;"><code>stop</code></td>
 <td style="text-align: left;"><code>src/automedia/gates/html_hard.py:322</code></td>
 </tr>
-<tr>
-<td style="text-align: left;">G6</td>
-<td style="text-align: left;"><code>G6ToneCheckGate</code></td>
-<td style="text-align: left;">品牌口吻一致性</td>
-<td style="text-align: left;"><code>retry</code></td>
-<td style="text-align: left;"><code>src/automedia/gates/g6_tone_check.py:295</code></td>
-</tr>
 </tbody>
 </table>
-<p>G1 / G2 / G6 是“可重试的质量 rubric”，不是发布硬闸；G3 / G4 / G5 是 <code>stop</code>，G0 是“记录但不阻断下游”的事实核查。</p>
+<p>G3 / G4 / G5 是 <code>stop</code>。原 G0 / G1 / G2 / G6（事实核查 / humanizer / copy review / 口吻 rubric）已随冻结面 #7 归档删（2026-12-23，tag <code>pre-delete/am-llm-gates-20261223</code>），事实核验与口吻改判归 agent。</p>
 <hr />
 <h2 id="h1">H1 不可逆闸（一旦放过去就收不回来）<a class="headerlink" href="#h1" title="Permanent link">&para;</a></h2>
 <h3 id="h1-1-approve-h0-reject">H1-1 未经明确 approve 的发布必须停；H0 超时按 reject<a class="headerlink" href="#h1-1-approve-h0-reject" title="Permanent link">&para;</a></h3>
@@ -2194,13 +2166,6 @@
 <li><strong>为什么</strong>：错放过去会产生无法检索、无法对账的归档。</li>
 <li><strong>代码位置</strong>：<code>src/automedia/gates/archive_validation.py:84</code></li>
 <li><strong>证据</strong>：<code>tests/test_archive_validation.py:237</code></li>
-</ul>
-<h3 id="h2-5-source_data">H2-5 事实主张必须能回溯到 <code>source_data</code><a class="headerlink" href="#h2-5-source_data" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>条款</strong>：G0 必须检查来源域名、关键数字、时间线、引语和实体；无 <code>source_data</code> 时只能标 <code>skipped</code>，不得声称“事实已核”。</li>
-<li><strong>为什么</strong>：错放过去会让编造的数字/引语带着“已核查”的外观发布。</li>
-<li><strong>代码位置</strong>：<code>src/automedia/gates/fact_check.py:248</code></li>
-<li><strong>证据</strong>：<code>tests/test_fact_check.py:119</code></li>
 </ul>
 <h3 id="h2-6">H2-6 微信标题不得超长<a class="headerlink" href="#h2-6" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2346,13 +2311,6 @@
 <li><strong>代码位置</strong>：<code>src/automedia/gates/brand_cta.py:445</code></li>
 <li><strong>证据</strong>：<code>tests/test_brand_cta.py:136</code></li>
 </ul>
-<h3 id="h4-7">H4-7 业务禁区选题必须由分类器判定并阻断<a class="headerlink" href="#h4-7" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>条款</strong>：pre-gate 必须拒绝公益科普、政府工具、投资、金融、娱乐、体育等禁区；LLM 可用时以 <code>topic_category</code> 判定，正则只做兜底。</li>
-<li><strong>为什么</strong>：错放过去会让工作室接下水印级/合规风险话题，人工事后拦截成本更高。</li>
-<li><strong>代码位置</strong>：<code>src/automedia/gates/topic_selection.py:376</code></li>
-<li><strong>证据</strong>：<code>tests/test_topic_selection.py:327</code></li>
-</ul>
 <hr />
 <h2 id="h5">H5 成本配额（跑飞之前必须自己停）<a class="headerlink" href="#h5" title="Permanent link">&para;</a></h2>
 <h3 id="h5-1-llm">H5-1 LLM 供应商链必须有墙钟总预算<a class="headerlink" href="#h5-1-llm" title="Permanent link">&para;</a></h3>
@@ -2361,13 +2319,6 @@
 <li><strong>为什么</strong>：错放过去会在供应商故障时把一次任务拖成数小时，烧掉时间和调用额度。</li>
 <li><strong>代码位置</strong>：<code>src/automedia/core/llm_client.py:935</code></li>
 <li><strong>证据</strong>：<code>tests/test_llm_chain_budget.py:63</code></li>
-</ul>
-<h3 id="h5-2-g1">H5-2 G1 的定向改写次数必须有上限<a class="headerlink" href="#h5-2-g1" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>条款</strong>：G1 的 LLM-judge 改写必须受 <code>llm.text_generation.max_rewrite_attempts</code>（默认 2）约束，超限标记 <code>non_retryable</code>。</li>
-<li><strong>为什么</strong>：错放过去会陷入“改一版再改一版”的无限循环，成本和延迟都失控。</li>
-<li><strong>代码位置</strong>：<code>src/automedia/gates/humanizer.py:843</code></li>
-<li><strong>证据</strong>：<code>tests/gates/test_g1_rewrite_budget.py:62</code></li>
 </ul>
 <h3 id="h5-3">H5-3 内容再生成次数必须有上限<a class="headerlink" href="#h5-3" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2400,19 +2351,19 @@
 <td style="text-align: left;">仓库只有墙钟预算与次数预算（H5-1/H5-2/H5-3），没有 <code>max_cost</code> / <code>cost_cap</code> 一类配置</td>
 </tr>
 <tr>
-<td style="text-align: left;">无 <code>source_data</code> 时的事实核验</td>
-<td style="text-align: left;">明确不做</td>
-<td style="text-align: left;">G0 返回 <code>skipped</code> + <code>passed=True</code>，表示“未核验”，不产生事实通过的证据；返回 <code>verified: false</code>，下游可据此区分「通过」与「未核验」（<code>src/automedia/gates/fact_check.py:1121</code>）</td>
+<td style="text-align: left;">事实核验（原 G0）</td>
+<td style="text-align: left;">随门退役</td>
+<td style="text-align: left;">2026-12-23 归档删（冻结面 #7）；不再产生“事实已核”的证据，事实可追溯性归 agent</td>
 </tr>
 <tr>
 <td style="text-align: left;">标题措辞、口吻、文章结构的好坏</td>
 <td style="text-align: left;">不列为发布硬闸</td>
-<td style="text-align: left;">由 G1/G2/G6 这类 <code>retry</code> rubric 评分，属于 agent/人的创作判断</td>
+<td style="text-align: left;">由 agent 判断（原 G1/G2/G6 rubric 已于 2026-12-23 归档删）</td>
 </tr>
 <tr>
 <td style="text-align: left;">选题价值、受众匹配、发布时间</td>
 <td style="text-align: left;">不列为发布硬闸</td>
-<td style="text-align: left;">代码只做禁区分类（H4-7）与去重（H3-1），其余归 agent/owner</td>
+<td style="text-align: left;">代码只做标题去重（H3-1），其余归 agent/owner</td>
 </tr>
 <tr>
 <td style="text-align: left;">平台侧最终审核与限流结果</td>
@@ -2449,7 +2400,7 @@
 <tr>
 <td style="text-align: left;">事实来源选择与解释框架</td>
 <td style="text-align: left;">agent</td>
-<td style="text-align: left;"><code>source_data</code> 的可追溯性（G0）</td>
+<td style="text-align: left;">无代码强制（原 G0 已退役，见上表）</td>
 </tr>
 <tr>
 <td style="text-align: left;">用哪个平台、哪个账号</td>
@@ -2459,7 +2410,7 @@
 <tr>
 <td style="text-align: left;">改写到什么程度</td>
 <td style="text-align: left;">agent</td>
-<td style="text-align: left;">改写次数与墙钟预算（H5）</td>
+<td style="text-align: left;">墙钟与再生成次数预算（H5-1/H5-3/H5-4）</td>
 </tr>
 <tr>
 <td style="text-align: left;">最终发布、归档、强制绕过</td>
