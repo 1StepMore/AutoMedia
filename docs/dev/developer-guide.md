@@ -422,7 +422,7 @@ Beyond RL8 (automated), the remaining red lines rely on developer discipline and
 
 ### Gate List
 
-33 gates across six phases plus standalone distribution gates and repurpose sub-pipelines. Preset gate order: pre-gate `→` CW `→` G0-G6 `→` V0-V7 `→` H0. D-gates (D1-D7) are standalone and invoked via CLI/MCP — not part of the standard pipeline. P-gates (P1-P4) run as sub-pipelines at the end of `repurpose` mode. L1-L4 are registered but belong to no preset; they run through their own lifecycle commands.
+25 gates across six phases plus standalone distribution gates and repurpose sub-pipelines. Preset gate order: pre-gate `→` CW `→` G0-G6 `→` V0-V7 `→` H0. D-gates (D1-D7) are standalone and invoked via CLI/MCP — not part of the standard pipeline. P-gates (P1-P4) run as sub-pipelines at the end of `repurpose` mode. L1-L4 are registered but belong to no preset; they run through their own lifecycle commands.
 
 | Phase | Gate | Name | Failure Mode |
 |-------|------|------|-------------|
@@ -558,4 +558,4 @@ Four account management tools added to the MCP surface:
 | ADR-003 | docs/adr/ADR-003-platform-rename-stdlib-conflict.md | Rename `platform/` to Avoid stdlib Conflict |
 | ADR-004 | docs/adr/ADR-004-mcp-server-decomposition.md | Decompose `mcp/server.py` Monolith |
 | ADR-005 | docs/adr/ADR-005-issue-driven-commits.md | Issue-Driven Atomic Commit Discipline |
-| ADR-006 | docs/adr/ADR-006-graph-engineering-dag.md | Explicit Per-Mode Gate DAG: additive order-equivalent graph over `_MODE_MAP` (26 nodes), with opt-in `--auto-resume`, failure localization, and a read-only state view |
+| ADR-006 | docs/adr/ADR-006-graph-engineering-dag.md | Explicit Per-Mode Gate DAG: additive order-equivalent graph over `_MODE_MAP` (18 nodes), with opt-in `--auto-resume`, failure localization, and a read-only state view |

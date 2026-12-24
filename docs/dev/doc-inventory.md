@@ -50,7 +50,7 @@
 | docs/dev/matrix-verdict-policy.md | 1938 | file |
 | docs/dev/override-reference.md | 10342 | file |
 | docs/dev/plans | — | dir |
-| docs/dev/plans/NIGHTLY.md | 33440 | file |
+| docs/dev/plans/NIGHTLY.md | 33744 | file |
 | docs/dev/plans/infrastructure-remediation-plan-20261030.md | 15934 | file |
 | docs/dev/production-capability-matrix.md | 3782 | file |
 | docs/dev/production-capability-report.md | 13210 | file |
