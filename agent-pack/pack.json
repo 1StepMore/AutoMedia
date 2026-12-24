@@ -1,0 +1,24 @@
+{
+  "schema": "agent-pack/1",
+  "name": "automedia",
+  "version": "1.0.0",
+  "description": "AutoMedia-repo — one portable agent pack: entry doc + skills (progressive disclosure) + MCP server config.",
+  "entry": {
+    "read_first": "AGENTS.md",
+    "skills_dir": ".opencode/skills"
+  },
+  "mcp": {
+    "name": "automedia",
+    "transport": "stdio",
+    "command": [
+      "python3",
+      "-m",
+      "automedia.mcp.server"
+    ],
+    "env": {}
+  },
+  "harnesses": [
+    "opencode",
+    "codebuddy"
+  ]
+}
