@@ -4,7 +4,7 @@
 
 | Path | Size (bytes) | Type |
 |------|-------------:|------|
-| AGENTS.md | 15703 | file |
+| AGENTS.md | 9468 | file |
 | README.md | 38766 | file |
 | docs/AGENTS.md | 827 | file |
 | docs/adr | — | dir |
@@ -25,7 +25,7 @@
 | docs/dev/KNOWN_ISSUES.md | 6797 | file |
 | docs/dev/adapter-credentials-matrix.md | 4425 | file |
 | docs/dev/agent-era-doc-architecture.md | 18625 | file |
-| docs/dev/agent-reference.md | 27423 | file |
+| docs/dev/agent-reference.md | 33236 | file |
 | docs/dev/agent-troubleshooting.md | 29017 | file |
 | docs/dev/api-gotchas.md | 10981 | file |
 | docs/dev/autonomy.md | 8199 | file |
@@ -33,7 +33,7 @@
 | docs/dev/codebase-audit-20261022.md | 45053 | file |
 | docs/dev/competitive-landscape-20260915.md | 16144 | file |
 | docs/dev/cron-troubleshooting.md | 5174 | file |
-| docs/dev/cross-audit-evidence.md | 1710 | file |
+| docs/dev/cross-audit-evidence.md | 2798 | file |
 | docs/dev/deep-module-rfc-001.md | 16703 | file |
 | docs/dev/developer-guide.md | 25497 | file |
 | docs/dev/doc-update-audit-20261029.md | 17929 | file |
