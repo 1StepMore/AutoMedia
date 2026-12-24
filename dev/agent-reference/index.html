@@ -1690,6 +1690,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#agent-governance-roles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Agent Governance: Roles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cross-repo-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-repo boundary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-architecture-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Architecture Decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#project-overview-numbers-moved-from-agentsmd-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Project Overview numbers (moved from AGENTS.md §1)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3234,6 +3278,103 @@ still guards this table against real MCP signatures — now scanning this sectio
 </tr>
 </tbody>
 </table>
+<h2 id="agent-governance-roles">Agent Governance: Roles<a class="headerlink" href="#agent-governance-roles" title="Permanent link">&para;</a></h2>
+<p>Moved from <code>AGENTS.md</code> §0 (2026-12-25 接入面减薄). <code>AGENTS.md</code> keeps the safety
+clause, the conflict priority and the "read your contract first" rule; the full
+role matrix lives here.</p>
+<table>
+<thead>
+<tr>
+<th>Assigned role</th>
+<th>Contract (single source of truth)</th>
+<th>Read order (strict sequence)</th>
+<th>Fixed return format</th>
+<th>Never touch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coder</td>
+<td><code>.agents/roles/coder.md</code></td>
+<td>root AGENTS.md §0 → nearest directory AGENTS.md → constitution → contract → assigned issue spec</td>
+<td>4-section PR description</td>
+<td>main direct push, CI gates, roles/, constitution, expectations, secrets, new deps</td>
+</tr>
+<tr>
+<td>Maintainer</td>
+<td><code>.agents/roles/maintainer.md</code></td>
+<td>root AGENTS.md §0 → constitution → contract → <code>docs/dev/DEBT.md</code></td>
+<td>verdict + basis + follow-up</td>
+<td>landing code directly, changing API semantics, overriding Tester, bypassing PR</td>
+</tr>
+<tr>
+<td>Tester</td>
+<td><code>.agents/roles/tester.md</code></td>
+<td>root AGENTS.md §0 → constitution → expectations INDEX → contract</td>
+<td>fixed JSON verdict</td>
+<td>product source, expectations, CI gates</td>
+</tr>
+<tr>
+<td>User</td>
+<td><code>.agents/roles/user.md</code></td>
+<td><code>docs/user/</code> → contract</td>
+<td>issue four-section report</td>
+<td>any repo write</td>
+</tr>
+<tr>
+<td>Unclear / conflicting</td>
+<td>—</td>
+<td>—</td>
+<td><code>ESCALATE: &lt;reason&gt;</code></td>
+<td>stop all actions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Conflict priority (tiebreaker):</strong> direct Owner instruction &gt; role contract
+(<code>.agents/roles/*.md</code>) &gt; nearest directory <code>AGENTS.md</code> &gt; <code>AGENTS.md</code> defaults —
+the safety clause outranks everything. The 2nd/3rd ordering is a repo-local
+convention (official agents.md behavior is "closest file wins; user prompt
+overrides everything"). Hard boundaries are enforced by CI/rulesets, not prose.</p>
+<p><strong>Self-drive (any agent/harness, any machine):</strong> before any work run
+<code>python3 scripts/agent/autonomy.py gate</code> — lease &gt; clock; <strong>exit 3 = not your
+turn, stop</strong> (not an error). The same script lists claimable items, claims one
+(writes <code>status:claimed</code> + <code>owner:*</code> + a claim comment) and reports what this
+machine is missing. Contract, blocker classes (E1–E6), harness-side checklist
+and the DoD matrix reading: <a href="../autonomy/">autonomy.md</a> (goals: <a href="../goals/">goals.md</a>).</p>
+<p><strong>Naming disambiguation:</strong> the product pipeline gates are G0–G6 / D1–D7 / P1–P4.
+The repo-governance SOP (<code>.agents/audit/</code>) uses its own separate governance
+G0–G4 / D1–D8 / P0–P5 numbering — the two systems are unrelated.</p>
+<h2 id="cross-repo-boundary">Cross-repo boundary<a class="headerlink" href="#cross-repo-boundary" title="Permanent link">&para;</a></h2>
+<p>AutoInfo, the three Omni_* modules, and e2e-test-suite are <strong>separate product
+lines this repo does not own</strong> — not modules, not fixtures, not dependencies.</p>
+<ul>
+<li>Do not modify those repos: no edits, no branches, no commits, no
+  <code>git checkout/fetch/merge/push</code> inside their work trees.</li>
+<li>Do not open PRs or issues in their trackers; their issues/PRs/backlogs are
+  never work items here — <strong>even when a file in this repo mentions them</strong>.</li>
+<li>Do not "fix it in passing" because a script here calls their CLI. A defect
+  observed there belongs to them: file an issue <strong>in this repo</strong> naming the
+  owning repo + evidence (file:line, command, output).</li>
+<li>A mention of another repo in this tree is <strong>a reference, never scope</strong>.</li>
+</ul>
+<h2 id="key-architecture-decisions">Key Architecture Decisions<a class="headerlink" href="#key-architecture-decisions" title="Permanent link">&para;</a></h2>
+<p>Moved from <code>AGENTS.md</code> §4 (2026-12-25 接入面减薄).</p>
+<ul>
+<li><strong>Gate Engine:</strong> ordered gates with <code>failure_mode</code>: <code>"stop"</code> halts the pipeline, <code>"rewrite"</code> retries. Preset order: pre-gate → CW → G0-G3 → G6 → V0-V7 → H0 (G4/G5 and L1-L4 stay registered but are in no preset; L1-L4 run via their lifecycle commands). Nine modes (<code>auto</code>, <code>text_only</code>, <code>text_with_cover</code>, <code>video_only</code>, <code>qa_only</code>, <code>image-carousel</code>, <code>social-thread</code>, <code>short-video</code>, <code>repurpose</code>) select gate subsets; D-gates (D1-D7) run standalone via CLI/MCP, P-gates (P1-P4) end repurpose. See <code>automedia/pipelines/gate_plan.py</code>.</li>
+<li><strong>6-Layer Configuration:</strong> built-in <code>defaults.yaml</code> → project <code>.automedia/</code> → user <code>~/.automedia/</code> → override rules → override prompts → <code>AUTOMEDIA_*</code> env vars + explicit overrides. See <code>automedia/core/config_loader.py</code>.</li>
+<li><strong>GateHook Observer Protocol:</strong> readonly observers; never mutate or skip gates. Lifecycle: <code>before_gate()</code>, <code>after_gate()</code>, <code>on_gate_failed()</code>; each returns <code>None</code>. See <code>automedia/hooks/protocol.py</code>.</li>
+<li><strong>MD5 Tracking:</strong> gates write product checksums to <code>pipeline_md5.json</code> in the project dir. See <code>automedia/core/md5_tracker.py</code>.</li>
+<li><strong>External Scheduling:</strong> no built-in scheduler; external crond calls <code>automedia cron run --due</code> (dispatches every schedule entry due now; <code>automedia cron run &lt;job&gt;</code> remains the explicit single-job path). See <code>automedia/cron/</code>.</li>
+<li><strong>Three-Entry-Point Design:</strong> CLI, MCP, and SDK all delegate to <code>run_full_pipeline()</code>; MCP also exposes Omni triad tools (extract, translate, convert).</li>
+<li><strong>Gate Auto-Registration:</strong> <code>BaseGate</code> subclasses auto-register in the global <code>GateRegistry</code> singleton via <code>__init_subclass__</code>.</li>
+<li><strong>Gate order — one authority:</strong> <code>pipelines/gate_plan.py</code> (<code>MODE_GATE_NAMES</code>, 9 modes) declares the ordered gate list every mode executes. <code>pipelines/dag.py</code> (<code>AUTO_GATE_DAG</code>, 18 nodes) describes the dependency EDGES among the same gates and powers topological/downstream/state queries; a test pins the DAG's topological order to the plan for every mode. <code>runner._MODE_MAP</code> is that same plan object, re-exported.</li>
+</ul>
+<h2 id="project-overview-numbers-moved-from-agentsmd-1">Project Overview numbers (moved from AGENTS.md §1)<a class="headerlink" href="#project-overview-numbers-moved-from-agentsmd-1" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Size:</strong> 68,000+ LOC across 260+ Python files (<code>src/automedia/</code> core) · 165,000+ LOC across 600+ Python files (repo, <code>.py</code> only, git-tracked) · 1,000+ git-tracked files (as-of 2026-10-24; <code>scripts/check-doc-consistency.py</code> derives and gates these)</li>
+<li><strong>Key Dependencies:</strong> typer (CLI), mcp (Python SDK), Pydantic 2.x, PyYAML, tenacity, Pillow</li>
+<li><strong>Windows prerequisites:</strong> the per-platform install table lives in README only — Python 3.11+ Windows row is <code>winget install Python.Python.3.11</code> (README.md:138); deliberately not duplicated (single source, avoid drift).</li>
+</ul>
 
 
 

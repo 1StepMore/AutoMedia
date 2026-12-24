@@ -2098,6 +2098,37 @@
 审计结论<strong>写回 <code>manifest.json</code> 并提交</strong>：没有提交就没有通过，聊天里的"看过了"不算。</p>
 <h2 id="_4">本仓矩阵<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <p><code>production-matrix</code>（<code>automedia validate matrix</code>）</p>
+<h2 id="vs-moved-from-agentsmd-11b">假模型 vs 真模型（硬规矩 · moved from AGENTS.md §11b）<a class="headerlink" href="#vs-moved-from-agentsmd-11b" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">用途</th>
+<th style="text-align: left;">允许 <code>AUTOMEDIA_FAKE_LLM=1</code></th>
+<th style="text-align: left;">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">链路 / 契约 / 门覆盖（路径能跑通、schema 对、gate 执行了）</td>
+<td style="text-align: left;">✅</td>
+<td style="text-align: left;">必须记 <code>confidence=mock</code>，<strong>不得</strong>称"内容合格/质量通过"</td>
+</tr>
+<tr>
+<td style="text-align: left;">质量验收（内容可用性、评分、文案/摘要/翻译质量）</td>
+<td style="text-align: left;">❌</td>
+<td style="text-align: left;"><strong>必须真模型</strong>；fake 的质量结论无效</td>
+</tr>
+<tr>
+<td style="text-align: left;">对客交付包验收</td>
+<td style="text-align: left;">❌</td>
+<td style="text-align: left;">同上</td>
+</tr>
+</tbody>
+</table>
+<p>真跑需要 <code>AUTOMEDIA_LLM_API_KEY</code>（+ 需要 <code>AUTOMEDIA_LLM_BASE_URL</code> / <code>AUTOMEDIA_LLM_MODEL</code> 走兼容端点时一并给）。
+<strong>缺模型的取用阶梯（不许跳步，也不许硬编码厂商）</strong>：① 先用<strong>本 harness 自带的默认模型</strong>；② 再用<strong>本机已有的 OpenAI 兼容端点/凭据</strong>（只读使用）；
+③ 都不行 ⇒ 向<strong>屏幕前的人类</strong>要（<code>blocked:no-llm-key</code>，写清要 base_url + key + 模型名）——<strong>免不免费由那个人决定</strong>。
+不许用 fake 冒充真跑，也不许因此跳过质量验收。详见 <a href="../run-with-real-llm/">run-with-real-llm.md</a>。</p>
 
 
 
