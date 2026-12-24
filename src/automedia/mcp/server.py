@@ -4,6 +4,13 @@ Provides an MCP-compliant server exposing AutoMedia pipeline operations
 as LLM-callable tools.  All file-system operations are gated behind a
 path allowlist loaded from ``mcp_allowlist.yaml``.
 
+Tool surface: all 64 tools are always registered (``tools_count`` stays 64),
+but the default advertised surface is the *workflow* surface — three meta
+tools (``tools_discover`` / ``tools_schema`` / ``tools_call``) that expose
+the whole catalog through discovery + dispatch
+(:mod:`automedia.mcp.surface`).  ``AUTOMEDIA_MCP_SURFACE=full`` (aliases
+``legacy`` / ``flat``) restores the flat 64-tool ``tools/list``.
+
 .. note::
 
    **Dual-allowlist architecture:** This module implements the *MCP server*
@@ -530,6 +537,78 @@ def _instrument_tool_dispatch(mcp: FastMCP) -> None:
             bind_contextvars(**saved)
 
     manager.call_tool = _call_tool_with_trace  # type: ignore[method-assign]
+
+
+# ---------------------------------------------------------------------------
+# Workflow surface (default advertised tools/list)
+# ---------------------------------------------------------------------------
+
+
+def _install_surface(mcp: FastMCP) -> None:
+    """Advertise the workflow surface instead of the flat 64-tool catalog.
+
+    The 64 real tools stay registered in the FastMCP tool manager, so
+    ``tools_count`` and every by-name ``call_tool`` dispatch are unchanged.
+    Only the low-level ``tools/list`` handler is replaced: in ``workflow`` mode
+    it returns the three meta tools, and the tool-manager ``call_tool`` is
+    wrapped so ``tools_call`` dispatches to the named real tool.
+
+    In ``full`` mode (``AUTOMEDIA_MCP_SURFACE=full`` / ``legacy`` / ``flat``)
+    the flat catalog is advertised and the wrapper is a pass-through.
+    """
+    from mcp.types import Tool as MCPTool
+
+    from automedia.mcp.surface import (
+        META_TOOL_NAMES,
+        SurfaceArgumentError,
+        build_surface_tools,
+        discover_surface,
+        resolve_call,
+        schema_for,
+        surface_mode,
+    )
+
+    catalog = [
+        MCPTool(
+            name=tool.name,
+            description=tool.description,
+            inputSchema=tool.parameters,
+        )
+        for tool in mcp._tool_manager._tools.values()
+    ]
+    meta_tools = build_surface_tools(catalog)
+
+    @mcp._mcp_server.list_tools()
+    async def _list_surface_tools() -> list[MCPTool]:
+        """Advertise the meta tools (workflow) or the flat catalog (full)."""
+        if surface_mode() == "full":
+            return catalog
+        return meta_tools
+
+    manager = mcp._tool_manager
+    original = manager.call_tool
+
+    async def _call_tool_with_surface(
+        name: str,
+        arguments: dict[str, Any],
+        context: Any = None,  # noqa: ANN401 — FastMCP dispatch boundary; mirrors ToolManager.call_tool
+        convert_result: bool = False,
+    ) -> Any:  # noqa: ANN401 — returns tool-specific payloads the wrapper must pass through
+        if name in META_TOOL_NAMES:
+            try:
+                if name == "tools_discover":
+                    return discover_surface(arguments, catalog)
+                if name == "tools_schema":
+                    return schema_for(arguments, catalog)
+                target, call_args = resolve_call(arguments, catalog)
+                return await original(
+                    target, call_args, context=context, convert_result=convert_result
+                )
+            except SurfaceArgumentError as exc:
+                return {"error": str(exc), "success": False}
+        return await original(name, arguments, context=context, convert_result=convert_result)
+
+    manager.call_tool = _call_tool_with_surface  # type: ignore[method-assign]
 
 
 # ---------------------------------------------------------------------------
@@ -1245,6 +1324,10 @@ def create_server() -> FastMCP:
 
     # Pass AutoMedia version to MCP protocol-level server info
     mcp._mcp_server.version = _automedia_version
+
+    # Advertise the workflow surface (default) or the flat catalog (full).
+    # Installed BEFORE the trace wrapper so meta-tool results are stamped too.
+    _install_surface(mcp)
 
     # Bind + stamp a correlation id for every tool invocation (issue #13).
     _instrument_tool_dispatch(mcp)

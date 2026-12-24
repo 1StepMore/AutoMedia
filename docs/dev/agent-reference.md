@@ -20,7 +20,7 @@ AutoMedia/
 │       ├── templates/          # Render templates: hyperframes/ (HTML/Jinja2 scene templates + package.json), remotion/ (React composition sources)
 │       ├── hooks/              # Readonly observer protocol: protocol, cost_tracker, pipeline_history
 │       ├── cli/                # Typer CLI: app.py + command modules under commands/ (21 commands)
-│       ├── mcp/                # FastMCP server, 64 tools; mcp_allowlist.yaml path allowlist; tools/* handler modules
+│       ├── mcp/                # FastMCP server, 64 tools registered (default `workflow` surface advertises three meta tools; `AUTOMEDIA_MCP_SURFACE=full` = flat); mcp_allowlist.yaml path allowlist; tools/* handler modules
 │       ├── adapters/           # Publish adapters: base, registry, publish_engine, platforms/
 │       ├── accounts/           # PRD-4: AES-256-GCM credential store, registry, sessions, auth flows
 │       ├── omni/               # Omni Triad: ol_adapter, opp_adapter, orf_adapter, registry, config, allowlist
@@ -277,6 +277,13 @@ Skills for agents who USE AutoMedia (calling MCP tools to produce content) live 
 > Moved here from AGENTS.md §9 (2026-11-08, ops(A1)): the deep-detail tables live in
 > this reference; AGENTS.md keeps one-line pointers. `scripts/check-doc-consistency.py`
 > still guards this table against real MCP signatures — now scanning this section.
+
+All 64 tools are always registered. The default `workflow` surface advertises only
+three meta tools — `tools_discover` (categories + tool names), `tools_schema`
+(one tool's full inputSchema) and `tools_call` (dispatch by name) — while
+`AUTOMEDIA_MCP_SURFACE=full` (aliases `legacy` / `flat`) restores this flat
+64-tool catalog. The table below documents the flat catalog, which is the source
+of truth for every tool either surface can reach.
 
 stdio transport. Start with `python -m automedia.mcp.server`. File ops gated by the `mcp_allowlist.yaml` path allowlist.
 

@@ -4,8 +4,8 @@
 
 | Path | Size (bytes) | Type |
 |------|-------------:|------|
-| AGENTS.md | 9468 | file |
-| README.md | 38766 | file |
+| AGENTS.md | 9815 | file |
+| README.md | 39535 | file |
 | docs/AGENTS.md | 827 | file |
 | docs/adr | — | dir |
 | docs/adr/ADR-001-singleton-registry-unification.md | 4740 | file |
@@ -25,7 +25,7 @@
 | docs/dev/KNOWN_ISSUES.md | 6797 | file |
 | docs/dev/adapter-credentials-matrix.md | 4425 | file |
 | docs/dev/agent-era-doc-architecture.md | 18625 | file |
-| docs/dev/agent-reference.md | 33236 | file |
+| docs/dev/agent-reference.md | 33788 | file |
 | docs/dev/agent-troubleshooting.md | 29017 | file |
 | docs/dev/api-gotchas.md | 10981 | file |
 | docs/dev/autonomy.md | 8199 | file |
@@ -100,7 +100,7 @@
 | docs/dev/validation-loop-log.md | 9998 | file |
 | docs/dev/七阶段AI开发流程-用CodingAgent交付成品的方法论.md | 11945 | file |
 | docs/glossary.md | 13315 | file |
-| docs/index.md | 6944 | file |
+| docs/index.md | 7139 | file |
 | docs/rules | — | dir |
 | docs/rules/publish-contract.md | 16831 | file |
 | docs/skills | — | dir |

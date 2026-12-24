@@ -4,7 +4,7 @@
 AutoMedia is an automated media production pipeline. Python 3.11+ with typer CLI, mcp SDK, Pydantic 2.x.
 
 ## Entry Points
-- MCP Server: `python -m automedia.mcp.server` (64 tools)
+- MCP Server: `python -m automedia.mcp.server` (64 tools registered; default `workflow` surface advertises three meta tools, `AUTOMEDIA_MCP_SURFACE=full` = flat)
 - CLI: `automedia <subcommand>` (21 commands)
 - SDK: `from automedia import run_full_pipeline`
 

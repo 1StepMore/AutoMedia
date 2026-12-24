@@ -968,6 +968,15 @@ def _build_exclusion_set() -> frozenset[str]:
 
     excluded.update(VALID_MODES)
 
+    # MCP surface vocabulary: the three meta tools advertised by the default
+    # ``workflow`` surface and the accepted ``AUTOMEDIA_MCP_SURFACE`` values.
+    # Code-derived from ``automedia.mcp.surface`` so the docs can name them
+    # without tripping the resolver.
+    from automedia.mcp.surface import META_TOOL_NAMES, SURFACE_MODE_VALUES
+
+    excluded.update(META_TOOL_NAMES)
+    excluded.update(SURFACE_MODE_VALUES)
+
     _add_yaml_keys(excluded)
 
     env_names: set[str] = set()
