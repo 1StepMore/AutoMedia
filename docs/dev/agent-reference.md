@@ -373,3 +373,68 @@ stdio transport. Start with `python -m automedia.mcp.server`. File ops gated by 
 | `automedia pipeline` | Pipeline DAG export and state inspection (export-dag, state) |
 | `automedia rollback` | Archive project, revert to draft |
 | `automedia validate` | Validation suite (list, run, report, diff, coverage, matrix, sign) |
+
+
+## Agent Governance: Roles
+
+Moved from `AGENTS.md` §0 (2026-12-25 接入面减薄). `AGENTS.md` keeps the safety
+clause, the conflict priority and the "read your contract first" rule; the full
+role matrix lives here.
+
+| Assigned role | Contract (single source of truth) | Read order (strict sequence) | Fixed return format | Never touch |
+|---|---|---|---|---|
+| Coder | `.agents/roles/coder.md` | root AGENTS.md §0 → nearest directory AGENTS.md → constitution → contract → assigned issue spec | 4-section PR description | main direct push, CI gates, roles/, constitution, expectations, secrets, new deps |
+| Maintainer | `.agents/roles/maintainer.md` | root AGENTS.md §0 → constitution → contract → `docs/dev/DEBT.md` | verdict + basis + follow-up | landing code directly, changing API semantics, overriding Tester, bypassing PR |
+| Tester | `.agents/roles/tester.md` | root AGENTS.md §0 → constitution → expectations INDEX → contract | fixed JSON verdict | product source, expectations, CI gates |
+| User | `.agents/roles/user.md` | `docs/user/` → contract | issue four-section report | any repo write |
+| Unclear / conflicting | — | — | `ESCALATE: <reason>` | stop all actions |
+
+**Conflict priority (tiebreaker):** direct Owner instruction > role contract
+(`.agents/roles/*.md`) > nearest directory `AGENTS.md` > `AGENTS.md` defaults —
+the safety clause outranks everything. The 2nd/3rd ordering is a repo-local
+convention (official agents.md behavior is "closest file wins; user prompt
+overrides everything"). Hard boundaries are enforced by CI/rulesets, not prose.
+
+**Self-drive (any agent/harness, any machine):** before any work run
+`python3 scripts/agent/autonomy.py gate` — lease > clock; **exit 3 = not your
+turn, stop** (not an error). The same script lists claimable items, claims one
+(writes `status:claimed` + `owner:*` + a claim comment) and reports what this
+machine is missing. Contract, blocker classes (E1–E6), harness-side checklist
+and the DoD matrix reading: [autonomy.md](autonomy.md) (goals: [goals.md](goals.md)).
+
+**Naming disambiguation:** the product pipeline gates are G0–G6 / D1–D7 / P1–P4.
+The repo-governance SOP (`.agents/audit/`) uses its own separate governance
+G0–G4 / D1–D8 / P0–P5 numbering — the two systems are unrelated.
+
+## Cross-repo boundary
+
+AutoInfo, the three Omni_* modules, and e2e-test-suite are **separate product
+lines this repo does not own** — not modules, not fixtures, not dependencies.
+
+- Do not modify those repos: no edits, no branches, no commits, no
+  `git checkout/fetch/merge/push` inside their work trees.
+- Do not open PRs or issues in their trackers; their issues/PRs/backlogs are
+  never work items here — **even when a file in this repo mentions them**.
+- Do not "fix it in passing" because a script here calls their CLI. A defect
+  observed there belongs to them: file an issue **in this repo** naming the
+  owning repo + evidence (file:line, command, output).
+- A mention of another repo in this tree is **a reference, never scope**.
+
+## Key Architecture Decisions
+
+Moved from `AGENTS.md` §4 (2026-12-25 接入面减薄).
+
+- **Gate Engine:** ordered gates with `failure_mode`: `"stop"` halts the pipeline, `"rewrite"` retries. Preset order: pre-gate → CW → G0-G3 → G6 → V0-V7 → H0 (G4/G5 and L1-L4 stay registered but are in no preset; L1-L4 run via their lifecycle commands). Nine modes (`auto`, `text_only`, `text_with_cover`, `video_only`, `qa_only`, `image-carousel`, `social-thread`, `short-video`, `repurpose`) select gate subsets; D-gates (D1-D7) run standalone via CLI/MCP, P-gates (P1-P4) end repurpose. See `automedia/pipelines/gate_plan.py`.
+- **6-Layer Configuration:** built-in `defaults.yaml` → project `.automedia/` → user `~/.automedia/` → override rules → override prompts → `AUTOMEDIA_*` env vars + explicit overrides. See `automedia/core/config_loader.py`.
+- **GateHook Observer Protocol:** readonly observers; never mutate or skip gates. Lifecycle: `before_gate()`, `after_gate()`, `on_gate_failed()`; each returns `None`. See `automedia/hooks/protocol.py`.
+- **MD5 Tracking:** gates write product checksums to `pipeline_md5.json` in the project dir. See `automedia/core/md5_tracker.py`.
+- **External Scheduling:** no built-in scheduler; external crond calls `automedia cron run --due` (dispatches every schedule entry due now; `automedia cron run <job>` remains the explicit single-job path). See `automedia/cron/`.
+- **Three-Entry-Point Design:** CLI, MCP, and SDK all delegate to `run_full_pipeline()`; MCP also exposes Omni triad tools (extract, translate, convert).
+- **Gate Auto-Registration:** `BaseGate` subclasses auto-register in the global `GateRegistry` singleton via `__init_subclass__`.
+- **Gate order — one authority:** `pipelines/gate_plan.py` (`MODE_GATE_NAMES`, 9 modes) declares the ordered gate list every mode executes. `pipelines/dag.py` (`AUTO_GATE_DAG`, 18 nodes) describes the dependency EDGES among the same gates and powers topological/downstream/state queries; a test pins the DAG's topological order to the plan for every mode. `runner._MODE_MAP` is that same plan object, re-exported.
+
+## Project Overview numbers (moved from AGENTS.md §1)
+
+- **Size:** 68,000+ LOC across 260+ Python files (`src/automedia/` core) · 165,000+ LOC across 600+ Python files (repo, `.py` only, git-tracked) · 1,000+ git-tracked files (as-of 2026-10-24; `scripts/check-doc-consistency.py` derives and gates these)
+- **Key Dependencies:** typer (CLI), mcp (Python SDK), Pydantic 2.x, PyYAML, tenacity, Pillow
+- **Windows prerequisites:** the per-platform install table lives in README only — Python 3.11+ Windows row is `winget install Python.Python.3.11` (README.md:138); deliberately not duplicated (single source, avoid drift).

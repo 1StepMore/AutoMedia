@@ -30,3 +30,17 @@ code 侧（视频 / 音频模态）产的格 → 主人侧 harness 审；主人�
 ## 本仓矩阵
 
 `production-matrix`（`automedia validate matrix`）
+
+
+## 假模型 vs 真模型（硬规矩 · moved from AGENTS.md §11b）
+
+| 用途 | 允许 `AUTOMEDIA_FAKE_LLM=1` | 说明 |
+|:--|:--|:--|
+| 链路 / 契约 / 门覆盖（路径能跑通、schema 对、gate 执行了） | ✅ | 必须记 `confidence=mock`，**不得**称"内容合格/质量通过" |
+| 质量验收（内容可用性、评分、文案/摘要/翻译质量） | ❌ | **必须真模型**；fake 的质量结论无效 |
+| 对客交付包验收 | ❌ | 同上 |
+
+真跑需要 `AUTOMEDIA_LLM_API_KEY`（+ 需要 `AUTOMEDIA_LLM_BASE_URL` / `AUTOMEDIA_LLM_MODEL` 走兼容端点时一并给）。
+**缺模型的取用阶梯（不许跳步，也不许硬编码厂商）**：① 先用**本 harness 自带的默认模型**；② 再用**本机已有的 OpenAI 兼容端点/凭据**（只读使用）；
+③ 都不行 ⇒ 向**屏幕前的人类**要（`blocked:no-llm-key`，写清要 base_url + key + 模型名）——**免不免费由那个人决定**。
+不许用 fake 冒充真跑，也不许因此跳过质量验收。详见 [run-with-real-llm.md](run-with-real-llm.md)。
