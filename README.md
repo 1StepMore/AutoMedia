@@ -45,7 +45,7 @@ please open an issue with `uname -a` + the command + the output:
 
 ## Features
 
-- **Three-layer API**: SDK / CLI (21 commands) / MCP Server (64 tools)
+- **Three-layer API**: SDK / CLI (21 commands) / MCP Server (64 tools registered; the default `workflow` surface advertises three meta tools — `tools_discover` / `tools_schema` / `tools_call` — and `AUTOMEDIA_MCP_SURFACE=full` restores the flat 64-tool catalog)
 - **25 quality gates**: G3-G5 (copy), V0/V1/V2/V4/V6/V7 (video/quality), H0 (human review), L1-L4 (lifecycle), D1-D7 (distribution), P1-P4 (repurpose)
 - **6-layer configuration hierarchy**: defaults → project → user → overrides → env vars
 - **Platform-aware customization**: Platform-scoped prompt templates, per-platform media specs, gate modifier overrides
@@ -469,6 +469,12 @@ Start:
 python -m automedia.mcp.server
 ```
 
+All 64 tools are always registered (`health_check` reports 64). The default
+`workflow` surface advertises only three meta tools — `tools_discover`,
+`tools_schema`, `tools_call` — which expose the whole catalog through
+discovery + dispatch. Set `AUTOMEDIA_MCP_SURFACE=full` (aliases `legacy` /
+`flat`) to advertise the flat 64-tool catalog instead.
+
 | Tool | Description |
 |------|-------------|
 | `health_check` | Return server health status (version, uptime, tool count) |
@@ -678,6 +684,10 @@ All tools also read `AGENTS.md` for project context — it's the single source o
   |  mcp/ cli/ hitl/ omni/ prompts/           |
   +--------------------------------------------+
 ```
+
+The MCP server always registers 64 tools; the default `workflow` surface
+advertises three meta tools (`tools_discover` / `tools_schema` / `tools_call`)
+and `AUTOMEDIA_MCP_SURFACE=full` restores the flat 64-tool catalog.
 
 ### Core Subpackages
 

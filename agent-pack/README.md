@@ -16,7 +16,7 @@ agent-pack/
 |:--|:--|:--|
 | Entry doc | `AGENTS.md` (repo root) | first thing an agent reads |
 | Skills | `.opencode/skills/` — 4 skills（flat md：project-validation / doc-sync / validation-runner / deep-modules） | index = name + description; bodies load on demand |
-| MCP server | `python3 -m automedia.mcp.server` (stdio, 64 tools) | tool surface |
+| MCP server | `python3 -m automedia.mcp.server` (stdio, 64 tools registered; default `workflow` surface advertises three meta tools, `AUTOMEDIA_MCP_SURFACE=full` = flat) | tool surface |
 
 ## Install
 

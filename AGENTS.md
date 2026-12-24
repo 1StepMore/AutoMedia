@@ -27,7 +27,7 @@ First file an AI coding agent reads. **Keep it small** — this is the map; deep
 ## 2. Three Entry Points
 | Layer | Command | Description |
 |-------|---------|-------------|
-| MCP Server | `python -m automedia.mcp.server` | JSON-RPC over stdio, 64 tools |
+| MCP Server | `python -m automedia.mcp.server` | JSON-RPC over stdio, 64 tools registered (default `workflow` surface advertises three meta tools; `AUTOMEDIA_MCP_SURFACE=full` = flat) |
 | CLI | `automedia <subcommand>` | 21 commands via typer |
 | SDK | `from automedia import run_full_pipeline` | Python API |
 
@@ -83,7 +83,7 @@ Full recipes (add a gate / CLI command / platform adapter / MCP tool / env var):
 [agent-reference §Common Task Patterns](docs/dev/agent-reference.md#common-task-patterns).
 
 ## 9. MCP Tools Quick Reference
-All 64 tools with full parameter tables: [agent-reference §MCP Tools Quick Reference](docs/dev/agent-reference.md#mcp-tools-quick-reference-64-tools). stdio transport; start with `python -m automedia.mcp.server`; file ops gated by the `mcp_allowlist.yaml` path allowlist.
+All 64 tools with full parameter tables: [agent-reference §MCP Tools Quick Reference](docs/dev/agent-reference.md#mcp-tools-quick-reference-64-tools). The default `workflow` surface advertises three meta tools (`tools_discover` / `tools_schema` / `tools_call`) that expose the whole catalog through discovery + dispatch; set `AUTOMEDIA_MCP_SURFACE=full` to advertise the flat 64-tool catalog. stdio transport; start with `python -m automedia.mcp.server`; file ops gated by the `mcp_allowlist.yaml` path allowlist.
 
 ## 10. CLI Commands Quick Reference
 All 21 commands: [agent-reference §CLI Commands Quick Reference](docs/dev/agent-reference.md#cli-commands-quick-reference-21-commands).
