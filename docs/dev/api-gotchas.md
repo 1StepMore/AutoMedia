@@ -180,7 +180,7 @@ Different modes execute different Gate subsets:
 them. Lists come from `automedia/pipelines/gate_plan.py` (`MODE_GATE_NAMES`).
 
 **Gotcha:** `qa_only` only runs 5 gates, far fewer than the full pipeline's
-33 gates. Do not use `qa_only` results to judge whether the entire pipeline
+25 gates. Do not use `qa_only` results to judge whether the entire pipeline
 is working correctly. `text_with_cover` gate list is identical to `text_only`
 but additionally generates a cover image.
 

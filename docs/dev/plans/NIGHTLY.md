@@ -1,3 +1,8 @@
+## 2026-12-23 — frozen LLM gate deletion (ruling)
+
+- Owner ruling 2026-12-23: deleted 8 frozen main-chain LLM self-eval gates (pre-gate, CW, G0, G1, G2, G6, V3, V5) and their helpers; trial migrations did not pass, capability gap accepted.
+- Counts: 25 gates / 9 modes / 18 DAG nodes / 158 scenarios.
+
 > **本文件是本仓唯一权威的「不眠计划」文档**（=【冻结区】DoD/验收命令 + 【活区】差距矩阵/队列/账本）。
 > 历史上的镜像文件 `docs/NIGHTLY.md` 已删除；旧引用一律指向本文件。
 

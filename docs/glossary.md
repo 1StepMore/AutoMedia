@@ -64,7 +64,7 @@ The sequential executor that runs the ordered gate list for a pipeline. It suppo
 
 ## AUTO_GATE_DAG / dag.py
 
-The canonical gate dependency graph defined in `automedia/pipelines/dag.py`: 26 nodes (the 22 copy/video/lifecycle gates — pre-gate, CW, G0-G6, V0-V7, H0, L1-L4 — plus P1-P4) with `depends_on` edges. Note the DAG is a structural superset of every preset: `auto` mode executes 16 of these 22 (`G4`, `G5` and `L1`-`L4` belong to no preset). It is an additive, order-equivalent representation of `MODE_GATE_NAMES` — `topological_order(AUTO_GATE_DAG, mode_gates)` reproduces every mode list byte-for-byte. It also answers structural questions `MODE_GATE_NAMES` cannot, like "which gates are downstream of G0?".
+The canonical gate dependency graph defined in `automedia/pipelines/dag.py`: 18 nodes (the 22 copy/video/lifecycle gates — pre-gate, CW, G0-G6, V0-V7, H0, L1-L4 — plus P1-P4) with `depends_on` edges. Note the DAG is a structural superset of every preset: `auto` mode executes 16 of these 22 (`G4`, `G5` and `L1`-`L4` belong to no preset). It is an additive, order-equivalent representation of `MODE_GATE_NAMES` — `topological_order(AUTO_GATE_DAG, mode_gates)` reproduces every mode list byte-for-byte. It also answers structural questions `MODE_GATE_NAMES` cannot, like "which gates are downstream of G0?".
 
 **See:** `automedia/pipelines/dag.py`
 
@@ -154,7 +154,7 @@ User-level overrides that adjust behavior without touching the package: YAML rul
 
 ## feature tiers (FEATURE_TIERS / check_tier)
 
-Declarative open-core tier markers: every gate (33 total) is assigned to core, pro, or enterprise in `FEATURE_TIERS`. `check_tier(name)` reports a feature's tier and availability. With no override everything is available, so the free local install runs all 33 gates; setting `AUTOMEDIA_FEATURE_TIER=core|pro|enterprise` (or a user-level `~/.automedia/features.yaml`) excludes gates above that tier when gate lists are composed. Marker only: it never blocks execution itself and contains no license logic. The tier union is checked against the gate registry at import.
+Declarative open-core tier markers: every gate (33 total) is assigned to core, pro, or enterprise in `FEATURE_TIERS`. `check_tier(name)` reports a feature's tier and availability. With no override everything is available, so the free local install runs all 25 gates; setting `AUTOMEDIA_FEATURE_TIER=core|pro|enterprise` (or a user-level `~/.automedia/features.yaml`) excludes gates above that tier when gate lists are composed. Marker only: it never blocks execution itself and contains no license logic. The tier union is checked against the gate registry at import.
 
 **See:** `automedia/features/__init__.py`, `automedia/pipelines/runner.py` (`_filter_gates_by_tier`)
 

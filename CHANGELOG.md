@@ -1,3 +1,7 @@
+## [Unreleased]
+
+* **gates:** delete 8 frozen LLM self-eval gates (pre-gate, CW, G0, G1, G2, G6, V3, V5) and their helpers (#859 follow-up)
+
 # Changelog
 
 ## [1.18.7](https://github.com/1StepMore/AutoMedia/compare/automedia-v1.18.6...automedia-v1.18.7) (2026-12-18)
