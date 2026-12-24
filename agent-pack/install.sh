@@ -56,6 +56,7 @@ SKILLS_DIR="$(read_pack "p['entry']['skills_dir']")"
 MCP_NAME="$(read_pack "p['mcp']['name']")"
 MCP_CMD="$(read_pack "' '.join(p['mcp']['command'])")"
 MCP_ENV="$(read_pack "p['mcp'].get('env', {})")"
+OC_PROTOCOL="$(read_pack "p['mcp'].get('opencode_protocol', '')")"
 # ${REPO_ROOT} in pack.json is resolved against the repo this pack ships in.
 MCP_CMD="${MCP_CMD//\$\{REPO_ROOT\}/$REPO_ROOT}"
 MCP_ENV="${MCP_ENV//\$\{REPO_ROOT\}/$REPO_ROOT}"
@@ -117,10 +118,44 @@ do_opencode() {
   install_skills "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
   if [ "$UNINSTALL" = "1" ]; then
     echo "(opencode mcp entry: remove manually with 'opencode mcp remove $MCP_NAME --global' if present)"
-  elif opencode mcp list 2>/dev/null | grep -q "$MCP_NAME"; then
+  elif oc_names="$(opencode mcp list 2>/dev/null || true)"; printf '%s\n' "$oc_names" | awk -v n="$MCP_NAME" '$2==n{f=1} END{exit !f}'; then
     echo "opencode: MCP '$MCP_NAME' already configured — left as is"
   else
     run opencode mcp add "$MCP_NAME" "${ENV_ARGS_OPENCODE[@]}" --global -- $MCP_CMD
+  fi
+  # Some MCP servers speak a newer protocol than the opencode client negotiates
+  # (mcp>=2.x: "server supports 2026-07-28" -> handshake rejected). The pack can
+  # opt in with mcp.opencode_protocol (e.g. "legacy"); we then stamp that field
+  # into the server's entry in opencode.jsonc (the CLI has no flag for it).
+  if [ -n "$OC_PROTOCOL" ] && [ "$UNINSTALL" != "1" ]; then
+    if [ "$DRY_RUN" = "1" ]; then
+      echo "+ set opencode protocol=$OC_PROTOCOL for '$MCP_NAME' in opencode.jsonc"
+    else
+      python3 - "$MCP_NAME" "$OC_PROTOCOL" <<'PY'
+import os, sys
+name, proto = sys.argv[1], sys.argv[2]
+path = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                    "opencode", "opencode.jsonc")
+s = open(path, encoding="utf-8").read()
+i = s.find(f'"{name}": {{')
+if i < 0:
+    sys.exit(f"opencode config: server '{name}' not found")
+j = s.find("{", i)
+depth, k = 0, j
+while True:
+    if s[k] == "{":
+        depth += 1
+    elif s[k] == "}":
+        depth -= 1
+    if depth == 0:
+        break
+    k += 1
+if '"protocol"' in s[j:k + 1]:
+    sys.exit(0)
+s = s[:j + 1] + f'\n        "protocol": "{proto}",' + s[j + 1:]
+open(path, "w", encoding="utf-8").write(s)
+PY
+    fi
   fi
 }
 
@@ -129,7 +164,7 @@ do_codebuddy() {
   install_skills "$HOME/.codebuddy/skills"
   if [ "$UNINSTALL" = "1" ]; then
     run codebuddy mcp remove "$MCP_NAME" || true
-  elif codebuddy mcp ls 2>/dev/null | grep -q "$MCP_NAME"; then
+  elif cb_names="$(codebuddy mcp ls 2>/dev/null || true)"; printf '%s\n' "$cb_names" | awk -v n="$MCP_NAME" '$1==n":"{f=1} END{exit !f}'; then
     echo "codebuddy: MCP '$MCP_NAME' already configured — left as is"
   else
     # codebuddy's -e is variadic and would swallow the positional name, so the
