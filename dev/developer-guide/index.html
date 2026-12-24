@@ -3188,7 +3188,7 @@ point; that suspension has since been lifted and the canonical repo is restored.
 <p>Note: RL numbering matches AGENTS.md section 5. Original RL9 (decision provenance) has been removed.</p>
 </blockquote>
 <h3 id="gate-list">Gate List<a class="headerlink" href="#gate-list" title="Permanent link">&para;</a></h3>
-<p>33 gates across six phases plus standalone distribution gates and repurpose sub-pipelines. Preset gate order: pre-gate <code>→</code> CW <code>→</code> G0-G6 <code>→</code> V0-V7 <code>→</code> H0. D-gates (D1-D7) are standalone and invoked via CLI/MCP — not part of the standard pipeline. P-gates (P1-P4) run as sub-pipelines at the end of <code>repurpose</code> mode. L1-L4 are registered but belong to no preset; they run through their own lifecycle commands.</p>
+<p>25 gates across six phases plus standalone distribution gates and repurpose sub-pipelines. Preset gate order: pre-gate <code>→</code> CW <code>→</code> G0-G6 <code>→</code> V0-V7 <code>→</code> H0. D-gates (D1-D7) are standalone and invoked via CLI/MCP — not part of the standard pipeline. P-gates (P1-P4) run as sub-pipelines at the end of <code>repurpose</code> mode. L1-L4 are registered but belong to no preset; they run through their own lifecycle commands.</p>
 <table>
 <thead>
 <tr>
@@ -3559,7 +3559,7 @@ point; that suspension has since been lifted and the canonical repo is restored.
 <tr>
 <td>ADR-006</td>
 <td>docs/adr/ADR-006-graph-engineering-dag.md</td>
-<td>Explicit Per-Mode Gate DAG: additive order-equivalent graph over <code>_MODE_MAP</code> (26 nodes), with opt-in <code>--auto-resume</code>, failure localization, and a read-only state view</td>
+<td>Explicit Per-Mode Gate DAG: additive order-equivalent graph over <code>_MODE_MAP</code> (18 nodes), with opt-in <code>--auto-resume</code>, failure localization, and a read-only state view</td>
 </tr>
 </tbody>
 </table>

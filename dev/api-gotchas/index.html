@@ -2672,7 +2672,7 @@ a <code>ValueError</code> is raised.</p>
 <p><code>L1</code>-<code>L4</code> are registered but belong to no preset — the lifecycle commands run
 them. Lists come from <code>automedia/pipelines/gate_plan.py</code> (<code>MODE_GATE_NAMES</code>).</p>
 <p><strong>Gotcha:</strong> <code>qa_only</code> only runs 5 gates, far fewer than the full pipeline's
-33 gates. Do not use <code>qa_only</code> results to judge whether the entire pipeline
+25 gates. Do not use <code>qa_only</code> results to judge whether the entire pipeline
 is working correctly. <code>text_with_cover</code> gate list is identical to <code>text_only</code>
 but additionally generates a cover image.</p>
 <h2 id="gate-development">Gate Development<a class="headerlink" href="#gate-development" title="Permanent link">&para;</a></h2>
