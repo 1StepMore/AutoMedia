@@ -65,7 +65,7 @@ webui = ["fastapi>=0.115", "uvicorn>=0.30"]
 tts-piper = ["piper-tts>=1.2"]
 # av 19 removed the ``metadata_errors`` kwarg that faster-whisper 1.2.x still
 # passes to ``av.open``; the extra must stay below it until upstream adapts.
-asr-faster = ["faster-whisper>=1.0", "av<19"]
+asr-faster = ["faster-whisper>=1.0", "av<20"]
 
 omni-core = ["lxml>=6", "python-docx>=1.2", "python-pptx>=1.0", "openpyxl>=3.1", "pandas>=2"]
 omni-pdf = ["pymupdf>=1.24"]
