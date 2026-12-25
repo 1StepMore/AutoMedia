@@ -134,7 +134,7 @@ def test_runner_uses_writer_when_no_draft(
         brand="my-brand",
         mode="text_only",
         project=project,  # type: ignore[arg-type]
-        config={},
+        config={"llm": {"text_generation": {"provider": "openai", "api_key": "k", "model": "m"}}},
         tenant_id="local",
         brand_profile=None,
         director=False,
@@ -190,3 +190,88 @@ def test_runner_keeps_placeholder_for_qa_only(
 
     assert ctx["content"] == "[content skipped in qa_only mode]"
     assert ctx["draft"] == "[content skipped in qa_only mode]"
+
+
+def test_runner_writes_draft_when_provider_configured(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Provider configured + text-producing mode => write_draft runs and draft lands."""
+    from automedia.pipelines import runner
+
+    project_dir = tmp_path / "proj"
+    (project_dir / "01_content" / "drafts").mkdir(parents=True)
+    project = SimpleNamespace(project_dir=str(project_dir), project_id="p1")
+
+    content = "# Real draft\n\nBody.\n"
+    monkeypatch.setattr(
+        "automedia.pipelines.draft_writer.llm_complete",
+        lambda *args, **kwargs: content,
+    )
+    monkeypatch.setattr(runner, "_check_hyperframes", lambda mode="auto": False)
+    monkeypatch.setattr(runner, "_resolve_source_material", lambda **kwargs: None)
+
+    ctx = runner._build_pipeline_context(
+        topic="Test topic",
+        brand="my-brand",
+        mode="text_only",
+        project=project,  # type: ignore[arg-type]
+        config={"llm": {"text_generation": {"provider": "openai", "api_key": "k", "model": "m"}}},
+        tenant_id="local",
+        brand_profile=None,
+        director=False,
+        force_provenance=False,
+        default_lang=None,
+        source_path="",
+        source_url="",
+        correlation_id="corr-1",
+        gate_names=["G0"],
+        skip_review=True,
+    )
+
+    drafts = list((project_dir / "01_content" / "drafts").glob("*_draft.md"))
+    assert len(drafts) == 1
+    assert drafts[0].read_text(encoding="utf-8") == content
+    assert ctx["content"] == content
+    assert ctx["draft"] == content
+    assert not ctx["content"].startswith("[content skipped")
+
+
+def test_runner_skips_draft_when_provider_unconfigured(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No provider configured => no draft write, placeholder kept, nothing on disk."""
+    from automedia.pipelines import runner
+
+    project_dir = tmp_path / "proj"
+    (project_dir / "01_content" / "drafts").mkdir(parents=True)
+    project = SimpleNamespace(project_dir=str(project_dir), project_id="p1")
+
+    def _should_not_be_called(gate_context: dict[str, Any]) -> Path:
+        raise AssertionError("write_draft must not be called when provider is unconfigured")
+
+    monkeypatch.setattr("automedia.pipelines.draft_writer.write_draft", _should_not_be_called)
+    monkeypatch.setattr(runner, "_check_hyperframes", lambda mode="auto": False)
+    monkeypatch.setattr(runner, "_resolve_source_material", lambda **kwargs: None)
+
+    ctx = runner._build_pipeline_context(
+        topic="Test topic",
+        brand="my-brand",
+        mode="text_only",
+        project=project,  # type: ignore[arg-type]
+        config={},
+        tenant_id="local",
+        brand_profile=None,
+        director=False,
+        force_provenance=False,
+        default_lang=None,
+        source_path="",
+        source_url="",
+        correlation_id="corr-1",
+        gate_names=["G0"],
+        skip_review=True,
+    )
+
+    assert ctx["content"] == "[content skipped in text_only mode]"
+    assert ctx["draft"] == "[content skipped in text_only mode]"
+    drafts = list((project_dir / "01_content" / "drafts").glob("*_draft.md"))
+    assert drafts == []

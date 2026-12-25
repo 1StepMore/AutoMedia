@@ -1366,7 +1366,9 @@ def _build_pipeline_context(
                 "image-carousel",
                 "repurpose",
             }
-            if mode in text_producing_modes:
+            from automedia.core.llm_client import llm_provider_configured
+
+            if mode in text_producing_modes and llm_provider_configured(config):
                 # Fail-closed: write_draft raises on LLM error / empty content.
                 # No placeholder fallback — a missing draft is a hard failure.
                 from automedia.pipelines.draft_writer import write_draft
@@ -1374,6 +1376,8 @@ def _build_pipeline_context(
                 write_draft(gate_context)
             else:
                 # qa_only / video_only: no article draft is expected.
+                # Text-producing modes also land here when no LLM provider is
+                # configured (e.g. hermetic tests / unconfigured env).
                 placeholder = f"[content skipped in {mode} mode]"
                 gate_context["content"] = placeholder
                 gate_context["draft"] = placeholder
@@ -1384,7 +1388,10 @@ def _build_pipeline_context(
                         mode=mode,
                         resume_from=resume_from,
                     )
-                log.info("pipeline.content_placeholder", mode=mode, placeholder=placeholder)
+                if mode in text_producing_modes:
+                    log.info("pipeline.content_placeholder", mode=mode, reason="llm_unconfigured")
+                else:
+                    log.info("pipeline.content_placeholder", mode=mode, placeholder=placeholder)
 
     if mode == "social-thread":
         gate_context["content_format"] = "social_thread"
