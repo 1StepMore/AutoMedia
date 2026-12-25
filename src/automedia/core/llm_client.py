@@ -764,6 +764,23 @@ def _iter_provider_specs(
     return chain
 
 
+def llm_provider_configured(
+    config: dict[str, Any] | None,
+    task_type: str = "text_generation",
+) -> bool:
+    """True when *config* resolves at least one provider spec for *task_type*.
+
+    Read-only probe: it never builds a client and never reads credentials —
+    it only reports whether ``_iter_provider_specs`` would yield a chain.
+    """
+    if not isinstance(config, dict):
+        return False
+    try:
+        return bool(_iter_provider_specs(config, task_type))
+    except Exception:  # probe must never raise
+        return False
+
+
 def _retryable_fallback_errors() -> tuple[type[BaseException], ...]:
     """Exception types that justify switching to the next provider.
 
