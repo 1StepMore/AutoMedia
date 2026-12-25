@@ -1357,17 +1357,34 @@ def _build_pipeline_context(
                 chars=len(draft_text),
             )
         else:
-            placeholder = f"[content skipped in {mode} mode]"
-            gate_context["content"] = placeholder
-            gate_context["draft"] = placeholder
-            if resume_from is not None:
-                log.warning(
-                    "pipeline.resume.draft_missing",
-                    project_dir=project.project_dir,
-                    mode=mode,
-                    resume_from=resume_from,
-                )
-            log.info("pipeline.content_placeholder", mode=mode, placeholder=placeholder)
+            text_producing_modes = {
+                "auto",
+                "text_only",
+                "text_with_cover",
+                "social-thread",
+                "short-video",
+                "image-carousel",
+                "repurpose",
+            }
+            if mode in text_producing_modes:
+                # Fail-closed: write_draft raises on LLM error / empty content.
+                # No placeholder fallback — a missing draft is a hard failure.
+                from automedia.pipelines.draft_writer import write_draft
+
+                write_draft(gate_context)
+            else:
+                # qa_only / video_only: no article draft is expected.
+                placeholder = f"[content skipped in {mode} mode]"
+                gate_context["content"] = placeholder
+                gate_context["draft"] = placeholder
+                if resume_from is not None:
+                    log.warning(
+                        "pipeline.resume.draft_missing",
+                        project_dir=project.project_dir,
+                        mode=mode,
+                        resume_from=resume_from,
+                    )
+                log.info("pipeline.content_placeholder", mode=mode, placeholder=placeholder)
 
     if mode == "social-thread":
         gate_context["content_format"] = "social_thread"
