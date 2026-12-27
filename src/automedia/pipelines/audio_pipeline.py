@@ -44,7 +44,12 @@ DEFAULT_LANGUAGE: str = "zh"
 #: ``口播：`` / ``旁白：`` / ``画外音：``（含 ``口播文案：``）——标签本体不念，
 #: 标签之后到行尾才是口播（#654）。加粗标记先由 emphasis 剥离，因此
 #: ``**口播**：`` / ``- **口播**：`` 无需在此单独处理。
-_SPOKEN_LABEL_RE = re.compile(r"(?:口播|旁白|画外音)(?:文案)?\s*[:：]")
+#: #878：盲审稿把标签包进方括号（``[口播]：`` / ``【旁白】：``），旧正则要求
+#: 标签紧跟冒号，方括号挡在中间 ⇒ 整稿被判成"无口播标签"，走词表层清洗，
+#: 于是 ``【黄金开头】`` / ``[口播]：`` 一路进了 TTS 与 SRT。方括号改为可选。
+_SPOKEN_LABEL_RE = re.compile(
+    r"[\[【]?\s*(?:口播|旁白|画外音)(?:文案)?\s*[\]】]?\s*[:：]"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -62,6 +67,7 @@ def _labelled_spoken_segments(text: str) -> list[str]:
         strip_emoji,
         strip_emphasis_markers,
         strip_stage_directions,
+        strip_structure_labels,
         trim_line_edges,
     )
 
@@ -76,7 +82,13 @@ def _labelled_spoken_segments(text: str) -> list[str]:
         for position, match in enumerate(labels):
             end = match.end()
             stop = labels[position + 1].start() if position + 1 < len(labels) else len(line)
-            segment = trim_line_edges(strip_emoji(line[end:stop]))
+            # #878: a section tag can sit *after* the spoken text
+            # (``…改稿。【正文】``) rather than before the label, so peeling
+            # the label alone still leaves ``【正文】`` / ``【高潮/反转】`` in
+            # the cue.  Strip the structure from the collected segment too.
+            segment = trim_line_edges(
+                strip_emoji(strip_structure_labels(line[end:stop]))
+            )
             if segment:
                 spoken.append(segment)
     return spoken
@@ -456,12 +468,24 @@ class AudioPipeline:
 
         os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
 
+        # #878: the transcript is a *last-resort* SRT source (the script path is
+        # preferred), but when it is used it must not carry script scaffolding
+        # either — the blind-review SRT carried ``【黄金开头】`` / ``[口播]：``
+        # / ``【正文】`` verbatim because this path applied no cleaning at all.
+        # Run each segment through the shared narration cleaner; a segment that
+        # held nothing but scaffolding produces no cue.
+        from automedia.core.text_cleaning import strip_narration_markup
+
         lines: list[str] = []
-        for idx, seg in enumerate(segments, start=1):
+        written = 0
+        for seg in segments:
+            text = strip_narration_markup(str(seg.get("text", ""))).strip()
+            if not text:
+                continue
+            written += 1
             start = self._seconds_to_srt_time(seg.get("start", 0.0))
             end = self._seconds_to_srt_time(seg.get("end", 0.0))
-            text = seg.get("text", "").strip()
-            lines.append(f"{idx}")
+            lines.append(f"{written}")
             lines.append(f"{start} --> {end}")
             lines.append(text)
             lines.append("")  # blank line separator
@@ -471,7 +495,7 @@ class AudioPipeline:
         with open(output_path, "w", encoding="utf-8") as fh:
             fh.write(srt_content)
 
-        logger.info("generate_srt: wrote %d segments → %s", len(segments), output_path)
+        logger.info("generate_srt: wrote %d cues → %s", written, output_path)
         return os.path.abspath(output_path)
 
     # ------------------------------------------------------------------
