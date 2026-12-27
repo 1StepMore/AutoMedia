@@ -640,6 +640,30 @@ def _stdin_is_interactive() -> bool:
     return bool(stdin is not None and stdin.isatty())
 
 
+def _resolve_block_on_hitl(
+    config: dict[str, Any],
+    block_on_hitl: bool | None,
+    wait_for_review: bool,
+    skip_review: bool,
+) -> bool:
+    """Resolve whether H0 may block, preferring the non-blocking park path.
+
+    An explicit *block_on_hitl* wins.  *wait_for_review* still forces blocking.
+    ``gate_engine.wait_for_hitl: false`` opts out of blocking permanently (it
+    overrides the TTY default, so a terminal run can park too).  Otherwise the
+    default policy applies: block on an interactive stdin, park everywhere else
+    so a headless run never sleeps out the 3600s review budget.
+    """
+    if block_on_hitl is not None:
+        return block_on_hitl
+    if wait_for_review:
+        return True
+    raw_gate_config = config.get("gate_engine") if isinstance(config, dict) else None
+    if isinstance(raw_gate_config, dict) and raw_gate_config.get("wait_for_hitl") is False:
+        return False
+    return not skip_review and _stdin_is_interactive()
+
+
 def run_full_pipeline(
     topic: str,
     brand: str,
@@ -897,10 +921,12 @@ def _run_pipeline(
             platforms=platforms,
         )
 
-        if block_on_hitl is None:
-            # Default policy: an explicit --wait-for-review always blocks; a
-            # headless run parks instead of waiting out the review budget.
-            block_on_hitl = wait_for_review or (not skip_review and _stdin_is_interactive())
+        block_on_hitl = _resolve_block_on_hitl(
+            config,
+            block_on_hitl,
+            wait_for_review,
+            skip_review,
+        )
 
         if wait_for_review:
             if progress is None:

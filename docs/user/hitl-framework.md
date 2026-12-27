@@ -94,6 +94,11 @@ review budget. `--hitl-block` opts back into the blocking behaviour for a human
 tailing the logs. `--skip-review` and `--wait-for-review` are mutually
 exclusive; `--skip-review` and `--hitl-block` are too.
 
+`gate_engine.wait_for_hitl: false` pins the non-blocking policy for every run,
+including one started from an interactive terminal, so an unattended job cannot
+be flipped back to blocking by whoever holds the terminal. A parked run says so
+in its own output (`fix_hint` in `--json`) and exits 3 immediately.
+
 A parked run is resumed by passing its project id, which preserves the decision
 already delivered to the project directory:
 
