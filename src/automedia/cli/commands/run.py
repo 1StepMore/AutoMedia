@@ -548,7 +548,11 @@ def run_cmd(
             raise typer.Exit(code=1)
 
         # Warn once if HyperFrames is missing and mode may need video
-        if mode != "text_only" and shutil.which("hyperframes") is None:
+        if (
+            get_output_mode() == OutputMode.TEXT
+            and mode != "text_only"
+            and shutil.which("hyperframes") is None
+        ):
             typer.secho(
                 "⚠ HyperFrames not detected. Video quality gates (V0-V7) will be skipped.",
                 fg=typer.colors.YELLOW,
@@ -715,7 +719,11 @@ def run_cmd(
             typer.echo(f"Source URL: {source_url}")
 
     # Warn if HyperFrames is missing and mode may need video
-    if mode != "text_only" and shutil.which("hyperframes") is None:
+    if (
+        get_output_mode() == OutputMode.TEXT
+        and mode != "text_only"
+        and shutil.which("hyperframes") is None
+    ):
         typer.secho(
             "⚠ HyperFrames not detected. Video quality gates (V0-V7) will be skipped.",
             fg=typer.colors.YELLOW,
