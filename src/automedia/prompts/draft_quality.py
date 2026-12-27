@@ -78,6 +78,20 @@ UNSOURCED_EVIDENCE_TOKENS: tuple[str, ...] = (
     "调研发现",
 )
 
+#: Narration wording defects (#880): homophone slips and broken spoken clauses
+#: that reach the 口播 / SRT track verbatim.  Each entry is
+#: ``(pattern, human-readable reason)``.
+_NARRATION_WORDING_CHECKS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(r"(?:品牌|企业|公司|商家)\s*听\s*(?:播客|电台|节目|广播)"),
+        "同音错字：品牌「听播客」应为「做播客」",
+    ),
+    (
+        re.compile(r"更没(?:更新|上线|变化|动静)"),
+        "口播病句：比较句「更没更新」不通顺",
+    ),
+)
+
 #: A count claim over comparable products — ``三款`` / ``两款`` / ``5 款``.
 _COUNT_CLAIM_RE = re.compile(r"([一二两三四五六七八九十\d]+)\s*款")
 
@@ -190,6 +204,22 @@ def comparison_count_hits(content: str) -> list[DraftQualityHit]:
     return hits
 
 
+def narration_wording_hits(content: str) -> list[DraftQualityHit]:
+    """Homophone slips / broken spoken clauses in the narration (#880).
+
+    Blind review of the short-video line judged both the draft and its SRT FAIL
+    on 「品牌听播客」（应为「品牌做播客」) and 「这个点，它更没更新」.  These read
+    aloud as wrong or broken, so they cannot be shipped in any 口播 line.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    for pattern, reason in _NARRATION_WORDING_CHECKS:
+        match = pattern.search(text)
+        if match:
+            hits.append(DraftQualityHit("narration_wording", reason, match.group(0)))
+    return hits
+
+
 def _to_int(token: str) -> int | None:
     if token.isdigit():
         return int(token)
@@ -203,6 +233,7 @@ def draft_quality_violations(content: str, source_content: str = "") -> list[Dra
         *repeated_frame_hits(content),
         *unsourced_evidence_hits(content, source_content),
         *comparison_count_hits(content),
+        *narration_wording_hits(content),
     ]
 
 
@@ -212,6 +243,9 @@ def prompt_vars() -> dict[str, str]:
     return {
         "draft_quality_placeholder_brand_tokens": "、".join(PLACEHOLDER_BRAND_TOKENS),
         "draft_quality_unsourced_evidence_tokens": "、".join(UNSOURCED_EVIDENCE_TOKENS),
+        "draft_quality_narration_banned_examples": (
+            "「品牌听播客」（应为「品牌做播客」）；「这个点，它更没更新」（比较句缺中心语，应为「这个点它更新了没有」）"
+        ),
     }
 
 
@@ -224,6 +258,7 @@ __all__ = [
     "comparison_count_hits",
     "draft_quality_violations",
     "is_placeholder_brand",
+    "narration_wording_hits",
     "placeholder_brand_hits",
     "prompt_vars",
     "repeated_frame_hits",
