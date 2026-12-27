@@ -159,10 +159,7 @@ class TopicDeduplicator:
         """
         if not title or not pool_topics:
             return False
-        for existing in pool_topics:
-            if _is_same_topic(title, existing, self._threshold):
-                return True
-        return False
+        return any(_is_same_topic(title, existing, self._threshold) for existing in pool_topics)
 
     def mark_cluster_duplicates(self, topics: list[dict]) -> list[str]:
         """Identify cluster-level duplicates in a list of topics.
