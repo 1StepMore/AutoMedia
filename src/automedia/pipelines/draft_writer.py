@@ -20,6 +20,11 @@ from structlog import get_logger
 from automedia.core.layout import CONTENT
 from automedia.core.llm_client import LLMError, llm_complete
 from automedia.prompts import load_prompt
+from automedia.prompts.draft_quality import (
+    DraftQualityError,
+    draft_quality_violations,
+    is_placeholder_brand,
+)
 
 log = get_logger(__name__)
 
@@ -67,7 +72,12 @@ def _build_user_message(gate_context: dict[str, Any]) -> str:
     pipeline_mode: str = str(gate_context.get("mode", "") or "")
     is_short_video: bool = pipeline_mode == "short-video"
 
-    user_message = f"Topic: {topic}\nBrand: {brand}"
+    # #878: a brand that never resolved is a placeholder (``my-brand``).  Do
+    # not hand it to the writer as if it were the real name, or the placeholder
+    # is published verbatim.  A real brand still gets the normal Brand: line.
+    user_message = f"Topic: {topic}"
+    if brand.strip() and not is_placeholder_brand(brand):
+        user_message += f"\nBrand: {brand}"
     if brand_profile:
         voice = brand_profile.get("tone_guidelines", "") or brand_profile.get("voice", "")
         if voice:
@@ -80,7 +90,7 @@ def _build_user_message(gate_context: dict[str, Any]) -> str:
                     if isinstance(alias, str) and alias.strip():
                         primary_name = alias.strip()
                         break
-        if primary_name:
+        if primary_name and not is_placeholder_brand(primary_name):
             user_message += (
                 "\nBrand name — the exact brand name must appear naturally "
                 "exactly once in the body, "
@@ -199,6 +209,18 @@ def write_draft(gate_context: dict[str, Any]) -> Path:
 
     if not content.strip():
         raise RuntimeError("write_draft: LLM returned empty content")
+
+    # #878: deterministic draft-quality enforcement.  A draft carrying a
+    # placeholder brand, a repeated template frame, an unsourced evidence
+    # claim, or a comparison count it does not enumerate is not publishable.
+    # Fail closed rather than writing it — the module contract forbids a
+    # placeholder fallback.
+    source_content = str(gate_context.get("source_content", "") or "")
+    violations = draft_quality_violations(content, source_content)
+    if violations:
+        detail = "; ".join(f"{hit.kind}({hit.detail})" for hit in violations[:5])
+        log.error("draft_writer.quality_violation", topic=topic, detail=detail)
+        raise DraftQualityError(f"write_draft: draft failed quality constraints: {detail}")
 
     content_dir = os.path.join(project_dir, CONTENT, "drafts")
     os.makedirs(content_dir, exist_ok=True)

@@ -26,6 +26,7 @@ from pathlib import Path
 from jinja2 import Template
 
 from automedia.core.paths import get_user_config_dir
+from automedia.prompts import draft_quality
 from automedia.prompts.hook_claims import prompt_vars
 
 # ---------------------------------------------------------------------------
@@ -47,6 +48,9 @@ _HOOK_CLAIMS_TEMPLATES: frozenset[str] = frozenset(
         "humanizer_g1_rewrite",
     }
 )
+
+# Templates that render the shared DRAFT QUALITY constraints (#878).
+_DRAFT_QUALITY_TEMPLATES: frozenset[str] = frozenset({"content_writer"})
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -95,6 +99,13 @@ def load_prompt(name: str, platform: str | None = None, **kwargs: object) -> str
     # explicit kwarg can still override any of them.
     if name in _HOOK_CLAIMS_TEMPLATES:
         for var_key, var_value in prompt_vars().items():
+            kwargs.setdefault(var_key, var_value)
+
+    # Shared DRAFT QUALITY variables (#878) — same setdefault contract, so the
+    # content-writer template renders the one copy of the placeholder-brand and
+    # unsourced-evidence lists that the deterministic checks enforce.
+    if name in _DRAFT_QUALITY_TEMPLATES:
+        for var_key, var_value in draft_quality.prompt_vars().items():
             kwargs.setdefault(var_key, var_value)
 
     # 0. Workflow-level inline override (highest priority)

@@ -182,6 +182,28 @@ _SECTION_HEADING_PREFIX_RE = re.compile(
 #: 原样保留。
 _LINE_LEVEL_TAG_RE = re.compile(r"^【([^【】。！？；]{1,20})】$")
 
+#: Inline ``【黄金开头】`` / ``【高潮/反转】`` section tags (#878).  The
+#: blind-review SRT carried them *inside* a spoken cue
+#: (``【黄金开头】[口播]：小团队做内容，`` / ``改稿。【正文】``), so the
+#: whole-line rule (:data:`_LINE_LEVEL_TAG_RE`) never fired.  Only the
+#: heading-word family is dropped inline — an ordinary ``【重点】`` survives,
+#: the same allowlist stance #693 takes for the whole-line form.
+_INLINE_SECTION_TAG_RE = re.compile(
+    r"【\s*(?:"
+    + "|".join(_SECTION_HEADING_WORDS)
+    + r")(?:\s*[/、·・\-－—_|｜]\s*(?:"
+    + "|".join(_SECTION_HEADING_WORDS)
+    + r"))*\s*(?:[（(]\s*\d{1,2}:\d{2}\s*[-–—~至]\s*\d{1,2}:\d{2}\s*[）)])?\s*】"
+)
+
+#: Bracketed spoken label — ``[口播]：`` / ``【旁白】：`` / ``[画外音]：``
+#: (#878).  The blind-review script wrapped the label in brackets, so the
+#: plain :data:`_SPOKEN_PREFIX_RE` (``口播：``) missed it and the label was
+#: narrated and captioned.  The label is peeled; the words after it survive.
+_BRACKETED_SPOKEN_PREFIX_RE = re.compile(
+    r"[\[【]\s*(?:口播|旁白|画外音)(?:文案)?\s*[\]】]\s*(?:[:：]\s*)?"
+)
+
 
 def _is_section_heading_line(line: str) -> bool:
     """整行都是小节标题词（允许分隔符连接）→ True（#461）。
@@ -355,6 +377,11 @@ def strip_structure_labels(text: str) -> str:
         line = _SHORT_CUE_TAG_RE.sub("", line)
         line = _SHOT_HEADER_RE.sub("", line)
         line = _TIMECODE_SPAN_RE.sub("", line)
+        # #878：行内的 ``【黄金开头】`` 小节标签与 ``[口播]：`` 方括号口播标签
+        # 不在整行规则（_LINE_LEVEL_TAG_RE / _SPOKEN_PREFIX_RE）覆盖范围内，
+        # 必须单独剥掉，否则会随口播进 TTS 与 SRT。
+        line = _INLINE_SECTION_TAG_RE.sub("", line)
+        line = _BRACKETED_SPOKEN_PREFIX_RE.sub("", line)
         line = _SPOKEN_PREFIX_RE.sub("", line)
         segments = [seg for seg in _SEGMENT_SPLIT_RE.split(line) if seg]
         structured = "".join(
