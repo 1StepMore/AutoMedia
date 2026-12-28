@@ -3493,7 +3493,7 @@ automedia<span class="w"> </span>run<span class="w"> </span>--project-id<span cl
 <td></td>
 <td><code>bool</code></td>
 <td><code>False</code></td>
-<td>Auto-pass the H0 human-review gate for unattended runs. Default pauses for human approval. Mutually exclusive with <code>--wait-for-review</code> and <code>--hitl-block</code></td>
+<td>Auto-pass the H0 human-review gate for unattended runs. Without it, H0 parks immediately (exit 3) when stdin is not a TTY, and waits for a human on an interactive terminal. Mutually exclusive with <code>--wait-for-review</code> and <code>--hitl-block</code></td>
 </tr>
 <tr>
 <td><code>--wait-for-review</code></td>
@@ -3595,6 +3595,12 @@ automedia<span class="w"> </span>run<span class="w"> </span>--project-id<span cl
 H0</code> requires <code>--project-id</code>: without a project id the runner mints a brand-new
 project instead of resuming the parked one. <code>--topic</code> and <code>--brand</code> remain
 required CLI options on resume.</p>
+<p>The parked output names the ways to make an unattended run proceed: text mode
+prints a <code>fix_hint</code> block, <code>--json</code> carries the same text in a <code>fix_hint</code> field.
+It covers <code>--skip-review</code>, the persistent
+<code>gate_engine.wait_for_hitl: false</code> (park even on a TTY), and
+<code>--hitl-block --hitl-on-timeout approve</code> for a blocking run that auto-approves at
+timeout.</p>
 <h2 id="automedia-pool"><code>automedia pool</code><a class="headerlink" href="#automedia-pool" title="Permanent link">&para;</a></h2>
 <p>Manage the topic pool.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># List topics (filterable by status)</span>

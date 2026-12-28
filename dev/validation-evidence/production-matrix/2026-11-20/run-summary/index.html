@@ -2175,7 +2175,7 @@ run records：<code>validation-runs/20261120-0326xx~0327xx</code>。</p>
 机器声明的旗标（场景描述原文）；本机 LLM 可达，诚实状态 = unconfigured。
 本机强行置旗标产生的一轮红（20261120-032912）是<strong>误用旗标的产物</strong>，不作为缺陷证据——
 真实断言（LLM 不可达时必须回结构化 LLM_ERROR + 恢复指引）在没有端点的机器上由旗标机器判。</p>
-<p><em><em>produce-</em> 视频链（基建修复记录，非抖动重试）</em>*：
+<p><em><em>produce-</em> 视频链（基建修复记录，非抖动重试）</em><em>：
 - 第 1 次（整库 suite）与第 2 次（batch3a，<code>AUTOMEDIA_ENGINES_VIDEO_DEFAULT</code>）失败根因相同：
   内置 <code>video.chain: [remotion, hyperframes]</code>（#351）中 remotion 在链解析探活通过、
   执行时才报 WSL node workspace 缺失，且按 deterministic 失败不换引擎。
@@ -2189,7 +2189,7 @@ run records：<code>validation-runs/20261120-0326xx~0327xx</code>。</p>
   管线 V0–V7 门链全过（V1/V3/V6 真跑不再 skip）。剩余红步 = 定位/属性步的
   MSYS env.exe（/tmp→用户 Temp）与 python（/tmp→盘符根）路径语义错位 = blocked:env。
 - <strong>视频轨 Vision QA（抽帧亲验，visual-judge 不可用回退）</strong>：主/副标题中文渲染正常
-  （frame-0030.png、frame-0900.png 已入库 <code>video-track/render/</code>）；但模板<strong>装饰元素</strong>
+  （frame-0030.png、frame-0900.png 已入库 <code>video-track/render/</code>）；但模板</em><em>装饰元素</em>*
   存在 tofu 字形（"AutoMedia ☒☒☒"）与截断（"a vibrant digi…"）——记 quality 缺陷，
   主内容合格、装饰不合格，视频轨本机判 = 真跑成立 + 装饰缺陷待修（模板字体回退）。
 - <strong>音频格阈值差距（如实记）</strong>：场景自设生产级门槛 ≥60s / ≥128 kbps；真产物 41.2s @ 48 kbps
