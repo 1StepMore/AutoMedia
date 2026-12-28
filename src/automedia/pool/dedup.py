@@ -19,7 +19,8 @@ derived from the topic-identity rubric:
   present in the other (reordering, added qualifier/detail, alternate
   wording), they describe the same subject-and-action event.
 
-Threshold: content similarity > 0.75 → duplicate (configurable).
+Threshold: content similarity > threshold → duplicate; the default threshold
+comes from the runtime registry ``rules/AM-H3-1.yaml`` (rule AM-H3-1).
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ from collections import Counter
 from difflib import SequenceMatcher
 
 from structlog import get_logger
+
+from automedia.pool.decision_rules import rule_param
 
 log = get_logger(__name__)
 
@@ -122,13 +125,15 @@ class TopicDeduplicator:
 
     Parameters
     ----------
-    threshold : float
+    threshold : float | None
         Similarity threshold above which two titles are considered duplicates.
-        Default is 0.75.
+        ``None`` reads the default from the ``AM-H3-1`` decision rule registry.
     """
 
-    def __init__(self, threshold: float = 0.75) -> None:
+    def __init__(self, threshold: float | None = None) -> None:
         """Initialize the deduplicator with a similarity threshold."""
+        if threshold is None:
+            threshold = float(rule_param("AM-H3-1", "threshold"))
         self._threshold = threshold
 
     # ------------------------------------------------------------------
