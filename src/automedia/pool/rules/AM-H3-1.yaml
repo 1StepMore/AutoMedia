@@ -1,0 +1,6 @@
+id: AM-H3-1
+class: H3
+version: 1
+clause: 选题标题相似度 > threshold 视为同一选题
+params:
+  threshold: 0.75

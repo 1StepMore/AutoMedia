@@ -154,6 +154,7 @@ G3 / G4 / G5 是 `stop`。原 G0 / G1 / G2 / G6（事实核查 / humanizer / cop
 
 ### H3-1 选题标题相似度超过 0.75 视为重复
 - **条款**：`TopicDeduplicator.is_duplicate` 必须在标题相似度 `> 0.75` 时返回 `True`。
+- **阈值真源** = `src/automedia/pool/rules/AM-H3-1.yaml`（文档值由测试校验）。
 - **为什么**：错放过去会把同一选题反复入库/发布，流量和品牌都被自己稀释。
 - **代码位置**：`src/automedia/pool/dedup.py:34`
 - **证据**：`tests/test_dedup.py:38`
