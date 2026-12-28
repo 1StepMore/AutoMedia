@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -48,7 +47,7 @@ def load_rule(rule_id: str) -> dict:
     return data
 
 
-def rule_param(rule_id: str, key: str) -> Any:
+def rule_param(rule_id: str, key: str) -> float | int | str | bool:
     """Return ``params.<key>`` from a rule, failing fast when missing."""
     rule = load_rule(rule_id)
     params = rule.get("params")
