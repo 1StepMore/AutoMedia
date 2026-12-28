@@ -10,6 +10,7 @@ the downstream quality gate still decides.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -84,8 +85,19 @@ def _parse_issues(raw: str) -> list[ReviewIssue]:
     return issues
 
 
-def _review_message(content: str, topic: str, source_content: str) -> str:
+def _review_message(
+    content: str,
+    topic: str,
+    source_content: str,
+    violations: list[str] | None = None,
+) -> str:
     message = f"选题：{topic}\n\n请审校以下稿件：\n---\n{content}\n---"
+    if violations:
+        rendered = "\n".join(f"- {violation}" for violation in violations)
+        message += (
+            "\n\n确定性质量违规（必须一并处理，给出具体 quote 与 fix）：\n"
+            f"{rendered}"
+        )
     if (source_content or "").strip():
         message += (
             "\n\n参考资料（判断是否有据时以它为准）：\n"
@@ -95,7 +107,11 @@ def _review_message(content: str, topic: str, source_content: str) -> str:
 
 
 def _rewrite_message(
-    content: str, topic: str, issues: list[ReviewIssue], source_content: str
+    content: str,
+    topic: str,
+    issues: list[ReviewIssue],
+    source_content: str,
+    violations: list[str] | None = None,
 ) -> str:
     payload = {
         "issues": [
@@ -108,6 +124,14 @@ def _rewrite_message(
         f"选题：{topic}\n\n"
         "请根据下面的审校问题清单定向修订原文，只修改问题点到的地方，"
         "其余表述保持不变。输出完整修订稿本身，不要输出解释、问题清单或 Markdown 代码围栏。\n\n"
+    )
+    if violations:
+        rendered_violations = "\n".join(f"- {violation}" for violation in violations)
+        message += (
+            "硬性约束（必须全部修掉）：\n"
+            f"{rendered_violations}\n\n"
+        )
+    message += (
         f"审校问题清单：\n{rendered_issues}\n\n"
         f"原文：\n---\n{content}\n---"
     )
@@ -148,6 +172,29 @@ def _violation_descriptions(content: str, source_content: str) -> list[str]:
     ]
 
 
+def _resolve_max_rounds(max_rounds: int, config: dict[str, Any] | None) -> int:
+    if isinstance(config, dict):
+        quality_cfg = config.get("quality")
+        if isinstance(quality_cfg, dict):
+            override = quality_cfg.get("review_rounds")
+            if isinstance(override, int) and not isinstance(override, bool):
+                return override
+    return max_rounds
+
+
+def _llm_complete_with_retry(
+    message: str, *, config: dict[str, Any] | None, system_prompt: str
+) -> str:
+    try:
+        return llm_complete(message, config=config, system_prompt=system_prompt)
+    except Exception as exc:
+        if "429" not in str(exc):
+            raise
+        log.warning("review_pass.rate_limited", error=str(exc))
+        time.sleep(35)
+        return llm_complete(message, config=config, system_prompt=system_prompt)
+
+
 def review_and_revise(
     content: str,
     *,
@@ -163,6 +210,7 @@ def review_and_revise(
     ``review_pass_error`` entry so the deterministic quality gate still runs.
     """
     original = content or ""
+    max_rounds = _resolve_max_rounds(max_rounds, config)
     if max_rounds <= 0 or not original.strip():
         return original, []
 
@@ -173,38 +221,39 @@ def review_and_revise(
 
     try:
         for round_index in range(max_rounds):
-            raw_review = llm_complete(
-                _review_message(current, topic, source_content),
+            violations = _violation_descriptions(current, source_content)
+            raw_review = _llm_complete_with_retry(
+                _review_message(current, topic, source_content, violations),
                 config=config,
                 system_prompt=reviewer_prompt,
             )
             issues = _parse_issues(raw_review)
-            if issues:
-                rewritten = llm_complete(
-                    _rewrite_message(current, topic, issues, source_content),
+            if issues or violations:
+                rewritten = _llm_complete_with_retry(
+                    _rewrite_message(current, topic, issues, source_content, violations),
                     config=config,
                     system_prompt=writer_prompt,
                 )
                 if not rewritten.strip():
                     raise ValueError("rewrite returned empty content")
                 current = _finalize(rewritten)
-                violations = _violation_descriptions(current, source_content)
-                if not violations:
+                remaining = _violation_descriptions(current, source_content)
+                if not remaining:
                     unresolved = []
-                    if round_index == max_rounds - 1:
+                    if not issues or round_index == max_rounds - 1:
                         return current, []
                     continue
                 unresolved = [
                     *(_issue_description(issue) for issue in issues),
-                    *violations,
+                    *remaining,
                 ]
                 continue
 
             current = _finalize(current)
-            violations = _violation_descriptions(current, source_content)
-            if not violations:
+            remaining = _violation_descriptions(current, source_content)
+            if not remaining:
                 return current, []
-            unresolved = violations
+            unresolved = remaining
         return current, unresolved
     except Exception as exc:
         log.warning("review_pass.error", error=str(exc))

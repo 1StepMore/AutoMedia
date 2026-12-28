@@ -12,6 +12,11 @@ from automedia.pipelines.review_pass import review_and_revise
 
 _CLEAN_CONTENT = "# 标题\n\n小团队选内容工具，先看总成本，再看单月价格。\n"
 _REVIEWER_MARKER = "资深内容审校"
+_VIOLATING_SPEECH = (
+    "**镜头1（0:00-0:03）**\n"
+    "口播：这是开头语速快得根本来不及听完我还没有说完就已经结束了观众根本听不清。\n"
+    "[画面：主播正面特写]\n"
+)
 
 
 def _review_json(issues: list[dict[str, str]]) -> str:
@@ -114,6 +119,63 @@ class TestReviewAndRevise:
         assert content == _CLEAN_CONTENT
         assert issues == []
         assert calls == ["review"]
+
+    def test_deterministic_violation_is_fed_to_rewrite_without_semantic_issue(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[str] = []
+        rewrite_messages: list[str] = []
+
+        def fake_llm(prompt: str, **kwargs: Any) -> str:
+            if _is_reviewer_call(kwargs):
+                calls.append("review")
+                return _review_json([])
+            calls.append("rewrite")
+            rewrite_messages.append(prompt)
+            return _CLEAN_CONTENT
+
+        monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
+
+        content, issues = review_and_revise(
+            _VIOLATING_SPEECH,
+            topic="内容工具怎么选",
+            config={},
+            max_rounds=2,
+        )
+
+        assert content == _CLEAN_CONTENT
+        assert issues == []
+        assert calls == ["review", "rewrite"]
+        assert len(rewrite_messages) == 1
+        assert "speech_rate" in rewrite_messages[0]
+
+    def test_persistent_violation_reports_speech_rate_after_max_rounds(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        review_calls = 0
+        rewrite_calls = 0
+
+        def fake_llm(prompt: str, **kwargs: Any) -> str:
+            nonlocal review_calls, rewrite_calls
+            if _is_reviewer_call(kwargs):
+                review_calls += 1
+                return _review_json([])
+            rewrite_calls += 1
+            return _VIOLATING_SPEECH
+
+        monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
+
+        content, issues = review_and_revise(
+            _VIOLATING_SPEECH,
+            topic="内容工具怎么选",
+            config={},
+            max_rounds=2,
+        )
+
+        assert content == _VIOLATING_SPEECH
+        assert review_calls == 2
+        assert rewrite_calls == 2
+        assert any("speech_rate" in issue for issue in issues)
 
     def test_invalid_json_returns_original_without_raising(
         self, monkeypatch: pytest.MonkeyPatch
