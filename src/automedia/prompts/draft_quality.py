@@ -343,16 +343,51 @@ _DURATION_RANGE_RE = re.compile(
     r"(?<![\d:])(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})(?![\d:])"
 )
 
-#: Claimed footer stats (digit group is group 2; swapped for the real value).
+#: Footer-stat label wrapper + separator: bold/【】 around the label and either a
+#: colon or plain whitespace before the value (#892).
+_LABEL_SEP = r"\*{0,2}\s*[【\[]?\s*"
+_LABEL_END = r"\s*[】\]]?\s*\*{0,2}\s*(?:[:：]\s*|\s+)\*{0,2}\s*"
+
+#: Claimed footer stats (value group is group 2; swapped for the real value).
 _SPOKEN_TOTAL_RE = re.compile(
-    r"(口播(?:文案|总)?字数\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:约\s*)?)(\d+)(\s*字)"
+    r"(" + _LABEL_SEP + r"口播(?:文案|总)?字数" + _LABEL_END + r"(?:约\s*)?)"
+    r"(\d+)(\s*字)"
 )
 _SHOT_TOTAL_RE = re.compile(
-    r"((?:分镜(?:数量|数)?)\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*)(\d+)(\s*个(?:镜头)?)"
+    r"(" + _LABEL_SEP + r"(?:分镜(?:数量|数)?)" + _LABEL_END + r")"
+    r"(\d+)(\s*个(?:镜头)?)"
 )
 _DURATION_TOTAL_RE = re.compile(
-    r"((?:目标)?时长\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:约\s*)?)(\d+)(\s*秒)"
+    r"(" + _LABEL_SEP + r"(?:目标)?时长" + _LABEL_END + r"(?:约\s*)?)"
+    r"(\d{1,2}:\d{2}(?::\d{2})?|\d+)(\s*(?:秒|s)?)"
 )
+
+
+def _duration_token_seconds(token: str) -> int | None:
+    """Parse ``N`` / ``m:ss`` / ``h:mm:ss`` into seconds (#892)."""
+    if ":" not in token:
+        return int(token) if token.isdigit() else None
+    parts = token.split(":")
+    if len(parts) not in (2, 3):
+        return None
+    try:
+        nums = [int(part) for part in parts]
+    except ValueError:
+        return None
+    if len(nums) == 2:
+        return nums[0] * 60 + nums[1]
+    return nums[0] * 3600 + nums[1] * 60 + nums[2]
+
+
+def _format_duration_like(original: str, seconds: int) -> str:
+    """Render *seconds* in the same shape as *original* (#892)."""
+    if ":" not in original:
+        return str(seconds)
+    if original.count(":") == 2:
+        hours = seconds // 3600
+        minutes = (seconds % 3600) // 60
+        return f"{hours}:{minutes:02d}:{seconds % 60:02d}"
+    return f"{seconds // 60}:{seconds % 60:02d}"
 
 
 def _spoken_text(content: str) -> str:
@@ -435,8 +470,8 @@ def footer_stats_hits(content: str) -> list[DraftQualityHit]:
     duration = timeline_duration_seconds(text)
     if duration is not None:
         for match in _DURATION_TOTAL_RE.finditer(text):
-            claimed = int(match.group(2))
-            if claimed != duration:
+            claimed = _duration_token_seconds(match.group(2))
+            if claimed is not None and claimed != duration:
                 hits.append(
                     DraftQualityHit(
                         "stats_mismatch",
@@ -463,7 +498,12 @@ def correct_footer_stats(content: str) -> str:
     duration = timeline_duration_seconds(text)
     if duration is not None:
         text = _DURATION_TOTAL_RE.sub(
-            lambda match: f"{match.group(1)}{duration}{match.group(3)}", text
+            lambda match: (
+                f"{match.group(1)}"
+                f"{_format_duration_like(match.group(2), duration)}"
+                f"{match.group(3)}"
+            ),
+            text,
         )
     return text
 
