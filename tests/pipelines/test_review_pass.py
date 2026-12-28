@@ -52,7 +52,7 @@ class TestReviewAndRevise:
         monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
 
         content, issues = review_and_revise(
-            "大多数工具都更快。\n",
+            "# 标题\n\n大多数工具都更快。\n\n小团队选内容工具怎么选。\n",
             topic="内容工具怎么选",
             config={},
             max_rounds=1,
@@ -87,7 +87,7 @@ class TestReviewAndRevise:
         monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
 
         content, _issues = review_and_revise(
-            "跑题了。\n",
+            "# 标题\n\n跑题了，来说点别的。\n\n小团队选内容工具怎么选。\n",
             topic="内容工具怎么选",
             config={},
             max_rounds=2,
@@ -145,9 +145,10 @@ class TestReviewAndRevise:
 
         assert content == _CLEAN_CONTENT
         assert issues == []
-        assert calls == ["review", "rewrite"]
+        assert calls == ["rewrite"]
         assert len(rewrite_messages) == 1
         assert "speech_rate" in rewrite_messages[0]
+        assert "字数÷时长" in rewrite_messages[0] or "字/秒" in rewrite_messages[0]
 
     def test_persistent_violation_reports_speech_rate_after_max_rounds(
         self, monkeypatch: pytest.MonkeyPatch
@@ -173,7 +174,7 @@ class TestReviewAndRevise:
         )
 
         assert content == _VIOLATING_SPEECH
-        assert review_calls == 2
+        assert review_calls == 0
         assert rewrite_calls == 2
         assert any("speech_rate" in issue for issue in issues)
 
@@ -200,9 +201,31 @@ class TestReviewAndRevise:
         )
 
         assert content == original
-        assert len(issues) == 1
-        assert "review_pass_error" in issues[0]
+        assert issues == []
         assert calls == ["review"]
+
+    def test_oversized_rewrite_is_rejected(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        rewrite_calls = 0
+
+        def fake_llm(prompt: str, **kwargs: Any) -> str:
+            nonlocal rewrite_calls
+            rewrite_calls += 1
+            return _VIOLATING_SPEECH * 2
+
+        monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
+
+        content, issues = review_and_revise(
+            _VIOLATING_SPEECH,
+            topic="内容工具怎么选",
+            config={},
+            max_rounds=1,
+        )
+
+        assert content == _VIOLATING_SPEECH
+        assert rewrite_calls == 1
+        assert any("speech_rate" in issue for issue in issues)
 
     def test_llm_error_returns_original_without_raising(
         self, monkeypatch: pytest.MonkeyPatch
