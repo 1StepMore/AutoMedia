@@ -22,6 +22,7 @@ from automedia.core.llm_client import LLMError, llm_complete
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
     DraftQualityError,
+    correct_footer_stats,
     draft_quality_violations,
     is_placeholder_brand,
     normalize_timecodes,
@@ -213,6 +214,11 @@ def write_draft(gate_context: dict[str, Any]) -> Path:
 
     # #886: carry overflow seconds so every script timecode is M:SS (SS < 60).
     content = normalize_timecodes(content)
+
+    # #890: footer stats (口播字数 / 分镜数 / 目标时长) are deterministic
+    # functions of the script; rewrite any LLM claim to the computed value
+    # before the quality check can see a stale number.
+    content = correct_footer_stats(content)
 
     # #878: deterministic draft-quality enforcement.  A draft carrying a
     # placeholder brand, a repeated template frame, an unsourced evidence
