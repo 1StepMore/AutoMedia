@@ -41,4 +41,9 @@ Requirements:
 - Rejected examples: {{ draft_quality_narration_banned_examples }}.
 - Do not coin broken clauses such as 「它更没更新」; write the full spoken clause (「这个点它更新了没有」). Read each line back once before returning it — if it cannot be spoken naturally in one breath, rewrite it.
 
+## SCRIPT CONSISTENCY — hard constraints (#886, #887)
+
+- TIMECODES: every section time label must be `M:SS` with seconds 00-59 (e.g. `0:00-0:03`, `0:55-1:00`). Never write `0:60`; carry 60 s into the next minute as `1:00`.
+- SINGLE STEP LIST: within one script the `[文字：A → B → C]` step list, any `N 个关键词` / `×N` count and the 口播 enumeration (`A、B、C`) must quote the same ordered list — same items, same order, same count. Never write three steps on screen and four keywords in narration.
+
 Return only the article content, no explanations.

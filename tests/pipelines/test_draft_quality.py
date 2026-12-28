@@ -27,13 +27,30 @@ from automedia.prompts.draft_quality import (
     comparison_count_hits,
     draft_quality_violations,
     is_placeholder_brand,
+    normalize_timecodes,
     placeholder_brand_hits,
     repeated_frame_hits,
+    step_list_consistency_hits,
+    timecode_hits,
     unsourced_evidence_hits,
 )
 
 #: Synthetic fragments in the blind-review shapes — no production text.
 _PLACEHOLDER_DRAFT = "# 标题\n\n对 my-brand 这类账号来说，这是第一步。\n"
+_INVALID_TIMECODE_DRAFT = "**引导互动（0:50-0:60）**\n\n口播：「点个关注。」\n"
+_STEP_MISMATCH_DRAFT = (
+    "**【0:11-0:19】**\n"
+    "口播：「它先扒一遍，归类好。」\n"
+    "[文字：搜集 → 归类 → 排队]\n\n"
+    "---\n\n"
+    "**【0:19-0:28】**\n"
+    "口播：「它干的是脏活——搜集、归类、出初稿、标重点。」\n"
+)
+_STEP_CONSISTENT_DRAFT = (
+    "**【0:11-0:19】**\n"
+    "口播：「它先搜集、归类、排队。」\n"
+    "[文字：搜集 → 归类 → 排队]\n"
+)
 _TEMPLATE_DRAFT = (
     "更稳的做法，是让开头画面说清主题。\n"
     "更常见的做法，是把画面拆成片段。\n"
@@ -100,6 +117,72 @@ class TestUserMessageBrand:
         assert "Brand: 壹目贯维" in message
 
 
+class TestTimecode:
+    def test_zero_sixty_is_flagged(self) -> None:
+        hits = timecode_hits(_INVALID_TIMECODE_DRAFT)
+        assert [hit.kind for hit in hits] == ["invalid_timecode"]
+
+    def test_valid_timecodes_pass(self) -> None:
+        assert not timecode_hits("**引导互动（0:50-1:00）**\n")
+
+    def test_normalize_carries_seconds_into_minutes(self) -> None:
+        assert normalize_timecodes(_INVALID_TIMECODE_DRAFT) == (
+            "**引导互动（0:50-1:00）**\n\n口播：「点个关注。」\n"
+        )
+        assert normalize_timecodes("1:75") == "2:15"
+
+    def test_writer_normalizes_and_writes_legal_timecode(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        project_dir = _make_project_dir(tmp_path)
+        monkeypatch.setattr(
+            "automedia.pipelines.draft_writer.llm_complete",
+            lambda *args, **kwargs: _INVALID_TIMECODE_DRAFT,
+        )
+        out = write_draft(
+            {
+                "topic": "T",
+                "brand": "壹目贯维",
+                "project_dir": str(project_dir),
+                "config": {},
+                "mode": "short-video",
+            }
+        )
+        written = out.read_text(encoding="utf-8")
+        assert "0:60" not in written
+        assert "0:50-1:00" in written
+
+
+class TestStepListConsistency:
+    def test_three_steps_vs_four_keywords_is_flagged(self) -> None:
+        hits = step_list_consistency_hits(_STEP_MISMATCH_DRAFT)
+        assert [hit.kind for hit in hits] == ["step_list_mismatch"]
+        assert hits[0].detail == "文字 3 步 vs 口播 4 步"
+
+    def test_matching_step_lists_pass(self) -> None:
+        assert not step_list_consistency_hits(_STEP_CONSISTENT_DRAFT)
+
+    def test_writer_rejects_mismatched_step_lists(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        project_dir = _make_project_dir(tmp_path)
+        monkeypatch.setattr(
+            "automedia.pipelines.draft_writer.llm_complete",
+            lambda *args, **kwargs: _STEP_MISMATCH_DRAFT,
+        )
+        with pytest.raises(DraftQualityError):
+            write_draft(
+                {
+                    "topic": "T",
+                    "brand": "壹目贯维",
+                    "project_dir": str(project_dir),
+                    "config": {},
+                    "mode": "short-video",
+                }
+            )
+        assert list((project_dir / "01_content" / "drafts").glob("*_draft.md")) == []
+
+
 class TestWriterEnforcesQuality:
     def _ctx(self, project_dir: Path) -> dict[str, Any]:
         return {
@@ -149,3 +232,10 @@ class TestPromptCarriesConstraints:
     def test_draft_quality_violations_order_is_stable(self) -> None:
         kinds = [hit.kind for hit in draft_quality_violations(_PLACEHOLDER_DRAFT)]
         assert kinds == ["placeholder_brand"]
+
+    @pytest.mark.parametrize("platform", ["douyin", "tiktok"])
+    def test_platform_templates_forbid_0_60_and_split_step_lists(self, platform: str) -> None:
+        prompt = load_prompt("content_writer", platform=platform)
+        assert "0:55-0:60" not in prompt
+        assert "0:55-1:00" in prompt
+        assert "A → B → C" in prompt or "A -> B -> C" in prompt
