@@ -33,6 +33,9 @@ from automedia.prompts.draft_quality import (
     placeholder_brand_hits,
     repeated_frame_hits,
     shot_count,
+    shot_count_mismatch_hits,
+    shot_numbering_hits,
+    speech_rate_hits,
     spoken_char_count,
     step_list_consistency_hits,
     timecode_hits,
@@ -377,3 +380,76 @@ class TestPromptCarriesConstraints:
         assert "0:55-0:60" not in prompt
         assert "0:55-1:00" in prompt
         assert "A → B → C" in prompt or "A -> B -> C" in prompt
+
+
+#: Synthetic am03-shaped fragment: footer says 6 shots while the body has 3,
+#: shot numbering starts at 2, and the 3-second opening has ~34 spoken chars.
+_AM03_SAMPLE = (
+    "**镜头2（0:00-0:03）**\n"
+    "口播：这是开头语速快得根本来不及听完我还没有说完就已经结束了观众根本听不清。\n"
+    "[画面：主播正面特写]\n\n"
+    "**镜头3（0:03-0:06）**\n"
+    "口播：很多工具都说自己能省时间。\n"
+    "[画面：屏幕对比]\n\n"
+    "**镜头4（0:06-0:14）**\n"
+    "口播：其实先看总成本再决定。\n"
+    "[画面：账本特写]\n\n"
+    "---\n"
+    "**分镜数：6**\n"
+)
+_EMPTY_SHOT_SAMPLE = (
+    "**镜头1（0:00-0:10）**\n"
+    "[画面：空镜，只有风景]\n"
+)
+_MISSING_N_SHOT_SAMPLE = "**分镜数：**\n\n[画面：主播正面镜头]\n"
+
+
+class TestShotAndSpeechChecks:
+    def test_bare_colon_footer_without_suffix_is_corrected(self) -> None:
+        corrected = correct_footer_stats(_AM03_SAMPLE)
+        assert "**分镜数：3**" in corrected
+        assert "分镜数：6" not in corrected
+        assert not shot_count_mismatch_hits(corrected)
+
+    def test_shot_count_mismatch_is_reported(self) -> None:
+        hits = shot_count_mismatch_hits(_AM03_SAMPLE)
+        assert [hit.kind for hit in hits] == ["shot_count_mismatch"]
+        assert "分镜数 6 != 3" in hits[0].detail
+
+    def test_missing_shot_count_number_is_reported(self) -> None:
+        hits = shot_count_mismatch_hits(_MISSING_N_SHOT_SAMPLE)
+        assert [hit.kind for hit in hits] == ["shot_count_mismatch"]
+        assert "缺失" in hits[0].detail
+
+    def test_shot_numbering_starting_at_two_is_reported(self) -> None:
+        hits = shot_numbering_hits(_AM03_SAMPLE)
+        assert [hit.kind for hit in hits] == ["shot_numbering"]
+        assert "[2, 3, 4]" in hits[0].detail
+
+    def test_shot_numbering_gap_and_duplicate_are_reported(self) -> None:
+        gap = "**镜头1**\n[画面：a]\n**镜头3**\n[画面：b]\n"
+        dup = "**镜头1**\n[画面：a]\n**镜头1**\n[画面：b]\n"
+        assert shot_numbering_hits(gap)
+        assert shot_numbering_hits(dup)
+
+    def test_continuous_shot_numbering_passes(self) -> None:
+        text = (
+            "**镜头1（0:00-0:02）**\n口播：你好世界。\n[画面：a]\n\n"
+            "**镜头2（0:02-0:04）**\n口播：再见朋友。\n[画面：b]\n"
+        )
+        assert not shot_numbering_hits(text)
+
+    def test_too_fast_segment_is_reported(self) -> None:
+        hits = speech_rate_hits(_AM03_SAMPLE)
+        assert [hit.kind for hit in hits] == ["speech_rate"]
+        assert "字/秒" in hits[0].detail
+        assert ">" in hits[0].detail
+
+    def test_empty_shot_is_reported(self) -> None:
+        hits = speech_rate_hits(_EMPTY_SHOT_SAMPLE)
+        assert [hit.kind for hit in hits] == ["speech_rate"]
+        assert "空镜" in hits[0].detail
+
+    def test_am03_fragment_triggers_all_three_new_hit_kinds(self) -> None:
+        kinds = {hit.kind for hit in draft_quality_violations(_AM03_SAMPLE)}
+        assert {"shot_count_mismatch", "shot_numbering", "speech_rate"} <= kinds
