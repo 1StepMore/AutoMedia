@@ -85,6 +85,30 @@ _FOOTER_CONSISTENT_DRAFT = (
     "**目标时长：约60秒**\n"
     "**口播总字数：约23字 | 分镜：2个镜头**\n"
 )
+_BOLD_LABEL_FOOTER_DRAFT = (
+    "**【黄金开头 0:00-0:03】**\n"
+    "口播：很多品牌的播客，做了几期就停了。\n"
+    "[画面：主播正面镜头，表情无奈]\n\n"
+    "---\n\n"
+    "**【引导互动 0:53-1:00】**\n"
+    "口播：评论区聊聊你的卡点。\n"
+    "[画面：主播指向屏幕下方]\n\n"
+    "**【口播总字数】** 约230字\n"
+    "**【分镜数】** 5个镜头\n"
+    "**【目标时长】** 约60秒\n"
+)
+_COLON_MMSS_FOOTER_DRAFT = (
+    "**【黄金开头 0:00-0:03】**\n"
+    "口播：很多品牌的播客，做了几期就停了。\n"
+    "[画面：主播正面镜头，表情无奈]\n\n"
+    "---\n\n"
+    "**【引导互动 0:53-1:00】**\n"
+    "口播：评论区聊聊你的卡点。\n"
+    "[画面：主播指向屏幕下方]\n\n"
+    "**口播总字数：约344字**\n"
+    "**分镜数：8个**\n"
+    "**目标时长：0:55**\n"
+)
 
 
 def _make_project_dir(tmp_path: Path) -> Path:
@@ -272,6 +296,39 @@ class TestFooterStats:
         assert "分镜：2个镜头" in corrected
         assert "目标时长：约60秒" in corrected
         assert not footer_stats_hits(corrected)
+
+    def test_bold_label_without_colon_claims_are_flagged_and_rewritten(self) -> None:
+        hits = footer_stats_hits(_BOLD_LABEL_FOOTER_DRAFT)
+        details = [hit.detail for hit in hits]
+        assert "口播字数 230 != 23" in details
+        assert "分镜数 5 != 2" in details
+        corrected = correct_footer_stats(_BOLD_LABEL_FOOTER_DRAFT)
+        assert "**【口播总字数】** 约23字" in corrected
+        assert "**【分镜数】** 2个镜头" in corrected
+        assert "**【目标时长】** 约60秒" in corrected
+        assert not footer_stats_hits(corrected)
+
+    def test_mmss_duration_claim_is_flagged_and_rewritten(self) -> None:
+        hits = footer_stats_hits(_COLON_MMSS_FOOTER_DRAFT)
+        details = [hit.detail for hit in hits]
+        assert "口播字数 344 != 23" in details
+        assert "分镜数 8 != 2" in details
+        assert "目标时长 55 != 60" in details
+        corrected = correct_footer_stats(_COLON_MMSS_FOOTER_DRAFT)
+        assert "**口播总字数：约23字**" in corrected
+        assert "**分镜数：2个**" in corrected
+        assert "**目标时长：1:00**" in corrected
+        assert not footer_stats_hits(corrected)
+
+    def test_timeline_range_is_not_treated_as_duration_claim(self) -> None:
+        text = (
+            "**【黄金开头 0:00-0:03】**\n"
+            "口播：很多品牌的播客，做了几期就停了。\n"
+            "[画面：主播正面镜头，表情无奈]\n"
+        )
+        assert timeline_duration_seconds(text) == 3
+        assert not footer_stats_hits(text)
+        assert correct_footer_stats(text) == text
 
     def test_stats_mismatch_reaches_draft_quality_violations(self) -> None:
         kinds = [hit.kind for hit in draft_quality_violations(_FOOTER_MISMATCH_DRAFT)]
