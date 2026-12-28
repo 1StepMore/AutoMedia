@@ -33,6 +33,29 @@ AUTOMEDIA_CREDENTIALS_MISSING = "AUTOMEDIA_CREDENTIALS_MISSING"
 AUTOMEDIA_UNKNOWN_PLATFORM = "AUTOMEDIA_UNKNOWN_PLATFORM"
 AUTOMEDIA_USAGE_ERROR = "AUTOMEDIA_USAGE_ERROR"
 
+# §1.6 error contract: every known code carries a non-empty fix hint and a
+# retryability flag so agent callers can act without parsing free text.
+_DEFAULT_FIX_HINT = "Check the error message, fix the underlying issue, then retry"
+
+FIX_HINTS: dict[str, str] = {
+    AUTOMEDIA_ERROR: "Check the error message and logs, fix the issue, then retry",
+    AUTOMEDIA_CONFIG_MISSING: "Run 'automedia init' to create the configuration",
+    AUTOMEDIA_CREDENTIALS_MISSING: (
+        "Configure an API key in model_config.yaml or set AUTOMEDIA_LLM_API_KEY"
+    ),
+    AUTOMEDIA_UNKNOWN_PLATFORM: "Run 'automedia platforms' to list supported platforms",
+    AUTOMEDIA_USAGE_ERROR: "Check command usage with --help and fix the arguments",
+}
+
+# Whether retrying the exact same request may succeed without user changes.
+RETRYABLE: dict[str, bool] = {
+    AUTOMEDIA_ERROR: False,
+    AUTOMEDIA_CONFIG_MISSING: False,
+    AUTOMEDIA_CREDENTIALS_MISSING: False,
+    AUTOMEDIA_UNKNOWN_PLATFORM: False,
+    AUTOMEDIA_USAGE_ERROR: False,
+}
+
 
 class OutputMode(Enum):
     """CLI output mode."""
@@ -63,13 +86,15 @@ def error_envelope(
     *,
     hint: str | None = None,
     warnings: list[str] | None = None,
+    retryable: bool | None = None,
 ) -> dict[str, Any]:
     """Build the unified JSON error envelope.
 
     ``status`` and ``error`` keep the pre-existing contract **byte for byte**
     (``error`` stays a plain string — ``tests/test_cli/test_missing_arg_rc_semantics.py``
     pins it, and external scripts read it). The new fields are purely additive:
-    ``code`` (stable identifier) and ``hint`` (present only when supplied).
+    ``code`` (stable identifier), ``hint`` (present only when supplied),
+    ``fix_hint`` (always non-empty) and ``retryable`` (§1.6 contract).
     """
     envelope: dict[str, Any] = {
         "status": "error",
@@ -78,6 +103,12 @@ def error_envelope(
     }
     if hint:
         envelope["hint"] = hint
+    resolved_fix_hint = hint or FIX_HINTS.get(code) or _DEFAULT_FIX_HINT
+    envelope["fix_hint"] = resolved_fix_hint
+    if retryable is None:
+        envelope["retryable"] = RETRYABLE.get(code, False)
+    else:
+        envelope["retryable"] = bool(retryable)
     envelope["warnings"] = list(warnings or [])
     return envelope
 
@@ -88,9 +119,10 @@ def output_error_json(
     code: str = AUTOMEDIA_ERROR,
     hint: str | None = None,
     warnings: list[str] | None = None,
+    retryable: bool | None = None,
 ) -> None:
     """Print a JSON error envelope to stdout."""
-    output_json(error_envelope(code, error, hint=hint, warnings=warnings))
+    output_json(error_envelope(code, error, hint=hint, warnings=warnings, retryable=retryable))
 
 
 def output_error(
