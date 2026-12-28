@@ -2249,6 +2249,7 @@
 <h3 id="h3-1-075">H3-1 选题标题相似度超过 0.75 视为重复<a class="headerlink" href="#h3-1-075" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>条款</strong>：<code>TopicDeduplicator.is_duplicate</code> 必须在标题相似度 <code>&gt; 0.75</code> 时返回 <code>True</code>。</li>
+<li><strong>阈值真源</strong> = <code>src/automedia/pool/rules/AM-H3-1.yaml</code>（文档值由测试校验）。</li>
 <li><strong>为什么</strong>：错放过去会把同一选题反复入库/发布，流量和品牌都被自己稀释。</li>
 <li><strong>代码位置</strong>：<code>src/automedia/pool/dedup.py:34</code></li>
 <li><strong>证据</strong>：<code>tests/test_dedup.py:38</code></li>
