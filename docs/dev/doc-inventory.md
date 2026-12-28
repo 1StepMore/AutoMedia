@@ -112,10 +112,10 @@
 | docs/user/account-management.md | 3314 | file |
 | docs/user/api-reference.md | 21255 | file |
 | docs/user/asset-library.md | 11894 | file |
-| docs/user/cli-reference.md | 35507 | file |
+| docs/user/cli-reference.md | 35943 | file |
 | docs/user/deployment.md | 8996 | file |
 | docs/user/hardware-and-remote-engines.md | 8486 | file |
-| docs/user/hitl-framework.md | 10052 | file |
+| docs/user/hitl-framework.md | 10360 | file |
 | docs/user/mcp-setup.md | 27499 | file |
 | docs/user/omni-integration.md | 13187 | file |
 | docs/user/platform-capability-matrix.md | 5470 | file |

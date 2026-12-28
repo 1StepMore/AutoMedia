@@ -60,6 +60,18 @@ _MODEL_CONFIG_PATH = get_user_config_dir() / "model_config.yaml"
 #: HITL gate — neither success nor failure).
 EXIT_AWAITING_REVIEW = 3
 
+#: Printed whenever a run parks at H0 without a human present.  It explains
+#: both why the run stopped (no blocking wait: non-interactive stdin, or
+#: ``gate_engine.wait_for_hitl: false``) and the three supported ways to make
+#: an unattended run proceed.
+HITL_PARK_FIX_HINT = (
+    "H0 parked without blocking: no human review decision has been delivered, "
+    "so the run stopped instead of waiting out gate_engine.hitl_timeout_s.\n"
+    "  fix_hint: pass `--skip-review` (auto-pass H0), set "
+    "`gate_engine.wait_for_hitl: false` (always park, even on a TTY), or block "
+    "with `--hitl-block --hitl-on-timeout approve` to auto-approve at timeout."
+)
+
 _GATE_ICONS: dict[str, str] = {
     "passed": "✓",
     "failed": "✗",
@@ -428,8 +440,9 @@ def run_cmd(
         False,
         "--skip-review",
         help=(
-            "Auto-pass the H0 human-review gate for unattended runs. "
-            "Default pauses for human approval."
+            "Auto-pass the H0 human-review gate for unattended runs. Without "
+            "it, H0 parks immediately (exit 3) when stdin is not a TTY, and "
+            "waits for a human on an interactive terminal."
         ),
     ),
     wait_for_review: bool = typer.Option(
@@ -535,7 +548,11 @@ def run_cmd(
             raise typer.Exit(code=1)
 
         # Warn once if HyperFrames is missing and mode may need video
-        if mode != "text_only" and shutil.which("hyperframes") is None:
+        if (
+            get_output_mode() == OutputMode.TEXT
+            and mode != "text_only"
+            and shutil.which("hyperframes") is None
+        ):
             typer.secho(
                 "⚠ HyperFrames not detected. Video quality gates (V0-V7) will be skipped.",
                 fg=typer.colors.YELLOW,
@@ -608,15 +625,15 @@ def run_cmd(
         failed = len(batch_results) - passed - awaiting
 
         if get_output_mode() == OutputMode.JSON:
-            output_text(
-                None,
-                data={
-                    "results": batch_results,
-                    "passed": passed,
-                    "awaiting": awaiting,
-                    "failed": failed,
-                },
-            )
+            batch_data: dict[str, Any] = {
+                "results": batch_results,
+                "passed": passed,
+                "awaiting": awaiting,
+                "failed": failed,
+            }
+            if awaiting:
+                batch_data["fix_hint"] = HITL_PARK_FIX_HINT
+            output_text(None, data=batch_data)
         else:
             if failed:
                 icon = typer.colors.YELLOW
@@ -642,6 +659,8 @@ def run_cmd(
                 typer.echo(f"  {status_icon} {r['topic']!r} → {r['status']}  [{pid}]")
                 if r["error"]:
                     typer.secho(f"       error: {r['error']}", fg=typer.colors.RED)
+            if awaiting:
+                typer.echo(HITL_PARK_FIX_HINT)
 
         if failed:
             raise typer.Exit(code=1)
@@ -700,7 +719,11 @@ def run_cmd(
             typer.echo(f"Source URL: {source_url}")
 
     # Warn if HyperFrames is missing and mode may need video
-    if mode != "text_only" and shutil.which("hyperframes") is None:
+    if (
+        get_output_mode() == OutputMode.TEXT
+        and mode != "text_only"
+        and shutil.which("hyperframes") is None
+    ):
         typer.secho(
             "⚠ HyperFrames not detected. Video quality gates (V0-V7) will be skipped.",
             fg=typer.colors.YELLOW,
@@ -753,6 +776,8 @@ def run_cmd(
         data["assets"] = [asdict(a) for a in pipeline_result.assets]
     if pipeline_result.error:
         data["error"] = pipeline_result.error
+    if pipeline_result.status == "awaiting_review":
+        data["fix_hint"] = HITL_PARK_FIX_HINT
 
     if output_text(None, data=data):
         if pipeline_result.status == "awaiting_review":
@@ -815,6 +840,7 @@ def run_cmd(
             f"  Then resume it: `automedia run --topic {topic!r} --brand {brand!r} "
             f"--project-id {parked_id}`."
         )
+        typer.echo(HITL_PARK_FIX_HINT)
         raise typer.Exit(code=EXIT_AWAITING_REVIEW)
 
     if _is_failure_status(pipeline_result.status, allow_partial):

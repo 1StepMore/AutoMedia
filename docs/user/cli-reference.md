@@ -202,7 +202,7 @@ automedia run --project-id <project_id> --resume-from H0
 | `--auto-resume` | | `bool` | `False` | Resume from the last passed gate (reads history.db) |
 | `--project-id` | | `str \| None` | `None` | Resume an existing (parked) project by id instead of starting a fresh one. Loads the project's persisted identity so a decision delivered to `.hitl_state.json` is preserved |
 | `--allow-partial` | | `bool` | `False` | Exit 0 when the pipeline stops at a gate (`partial`). A `failed` pipeline still exits non-zero. Does not change `awaiting_review`, which always exits 3 |
-| `--skip-review` | | `bool` | `False` | Auto-pass the H0 human-review gate for unattended runs. Default pauses for human approval. Mutually exclusive with `--wait-for-review` and `--hitl-block` |
+| `--skip-review` | | `bool` | `False` | Auto-pass the H0 human-review gate for unattended runs. Without it, H0 parks immediately (exit 3) when stdin is not a TTY, and waits for a human on an interactive terminal. Mutually exclusive with `--wait-for-review` and `--hitl-block` |
 | `--wait-for-review` | | `bool` | `False` | Force the run to block at H0 even when stdin is not a TTY. On a TTY it prompts (`[a]pprove` / `[r]eject`); off a TTY it waits for an out-of-band `automedia hitl approve\|reject <project_id>` under `--hitl-timeout`. Mutually exclusive with `--skip-review` |
 | `--hitl-block` | | `bool` | `False` | Explicit opt-in to the pre-1.8.0 blocking behaviour: wait at H0 when stdin is not a TTY instead of parking. Mutually exclusive with `--skip-review`; may be combined with `--wait-for-review`, in which case both force blocking and the prompt additionally runs |
 | `--hitl-timeout` | | `float \| None` | `None` | Seconds to wait for an H0 decision before the timeout policy applies. Overrides `gate_engine.hitl_timeout_s` (default `3600`) |
@@ -241,6 +241,13 @@ The final command consumes the delivered decision and continues. `--resume-from
 H0` requires `--project-id`: without a project id the runner mints a brand-new
 project instead of resuming the parked one. `--topic` and `--brand` remain
 required CLI options on resume.
+
+The parked output names the ways to make an unattended run proceed: text mode
+prints a `fix_hint` block, `--json` carries the same text in a `fix_hint` field.
+It covers `--skip-review`, the persistent
+`gate_engine.wait_for_hitl: false` (park even on a TTY), and
+`--hitl-block --hitl-on-timeout approve` for a blocking run that auto-approves at
+timeout.
 
 ## `automedia pool`
 
