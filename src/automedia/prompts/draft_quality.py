@@ -349,18 +349,35 @@ _LABEL_SEP = r"\*{0,2}\s*[【\[]?\s*"
 _LABEL_END = r"\s*[】\]]?\s*\*{0,2}\s*(?:[:：]\s*|\s+)\*{0,2}\s*"
 
 #: Claimed footer stats (value group is group 2; swapped for the real value).
+#: The unit suffix is optional: a footer may write ``分镜数：6`` (no 个) or
+#: ``口播字数：120`` (no 字) as well as the fuller ``**分镜数**：6 个`` form.
 _SPOKEN_TOTAL_RE = re.compile(
     r"(" + _LABEL_SEP + r"口播(?:文案|总)?字数" + _LABEL_END + r"(?:约\s*)?)"
-    r"(\d+)(\s*字)"
+    r"(\d+)(\s*字)?"
 )
 _SHOT_TOTAL_RE = re.compile(
-    r"(" + _LABEL_SEP + r"(?:分镜(?:数量|数)?)" + _LABEL_END + r")"
-    r"(\d+)(\s*个(?:镜头)?)"
+    r"(" + _LABEL_SEP + r"(?:分镜(?:数量|数)?)" + _LABEL_END + r"(?:约\s*)?)"
+    r"(\d+)(\s*个(?:镜头)?)?"
+)
+_SHOT_CLAIM_RE = re.compile(
+    r"(" + _LABEL_SEP + r"(?:分镜(?:数量|数)?)" + _LABEL_END + r"(?:约\s*)?)"
+    r"(\d+)?"
 )
 _DURATION_TOTAL_RE = re.compile(
     r"(" + _LABEL_SEP + r"(?:目标)?时长" + _LABEL_END + r"(?:约\s*)?)"
     r"(\d{1,2}:\d{2}(?::\d{2})?|\d+)(\s*(?:秒|s)?)"
 )
+
+#: Maximum plausible narration rate in characters per second.  Chinese speech
+#: runs roughly 4-6 chars/s; 48 chars in 3 seconds (~16 chars/s) cannot be
+#: spoken (blind6 am03).
+SPEECH_RATE_MAX: float = 6.5
+
+#: Below one character per second a shot is effectively an empty shot.
+_SPEECH_RATE_MIN: float = 1.0
+
+#: A storyboard shot number — ``镜头1`` / ``镜头 2``.
+_SHOT_NUMBER_RE = re.compile(r"镜头\s*(\d+)")
 
 
 def _duration_token_seconds(token: str) -> int | None:
@@ -488,12 +505,12 @@ def correct_footer_stats(content: str) -> str:
     spoken = spoken_char_count(text)
     if spoken > 0:
         text = _SPOKEN_TOTAL_RE.sub(
-            lambda match: f"{match.group(1)}{spoken}{match.group(3)}", text
+            lambda match: f"{match.group(1)}{spoken}{match.group(3) or ''}", text
         )
     shots = shot_count(text)
     if shots > 0:
         text = _SHOT_TOTAL_RE.sub(
-            lambda match: f"{match.group(1)}{shots}{match.group(3)}", text
+            lambda match: f"{match.group(1)}{shots}{match.group(3) or ''}", text
         )
     duration = timeline_duration_seconds(text)
     if duration is not None:
@@ -506,6 +523,109 @@ def correct_footer_stats(content: str) -> str:
             text,
         )
     return text
+
+
+def shot_count_mismatch_hits(content: str) -> list[DraftQualityHit]:
+    """Footer 分镜数 claim disagrees with the ``[画面：…]`` shot count.
+
+    A missing number after the label (``分镜数：``) is reported too.
+    """
+    text = content or ""
+    shots = shot_count(text)
+    hits: list[DraftQualityHit] = []
+    for match in _SHOT_CLAIM_RE.finditer(text):
+        token = match.group(2)
+        if token is None:
+            hits.append(
+                DraftQualityHit(
+                    "shot_count_mismatch",
+                    f"分镜数缺失（正文 {shots} 个）",
+                    match.group(0),
+                )
+            )
+            continue
+        claimed = int(token)
+        if claimed != shots:
+            hits.append(
+                DraftQualityHit(
+                    "shot_count_mismatch",
+                    f"分镜数 {claimed} != {shots}",
+                    match.group(0),
+                )
+            )
+    return hits
+
+
+def shot_numbering_hits(content: str) -> list[DraftQualityHit]:
+    """Shot numbers (``镜头N``) must run 1..N without gaps or repeats."""
+    text = content or ""
+    numbers = [int(match.group(1)) for match in _SHOT_NUMBER_RE.finditer(text)]
+    if not numbers:
+        return []
+    shots = shot_count(text)
+    expected_n = shots if shots > 0 else len(numbers)
+    expected = list(range(1, expected_n + 1))
+    if numbers == expected:
+        return []
+    return [
+        DraftQualityHit(
+            "shot_numbering",
+            f"镜头编号应为 1..{expected_n}，实际 {numbers}",
+            ",".join(str(number) for number in numbers),
+        )
+    ]
+
+
+def speech_rate_hits(content: str) -> list[DraftQualityHit]:
+    """Narration characters-per-second outside the speakable range.
+
+    Uses each timeline segment's ``m:ss-m:ss`` range (the same parser as
+    :func:`timeline_duration_seconds`).  Too fast (> :data:`SPEECH_RATE_MAX`)
+    is unplayable; a visual shot below 1 char/s is an empty shot.  The whole
+    script is also checked against the total timeline duration.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    ranges = list(_DURATION_RANGE_RE.finditer(text))
+    for index, match in enumerate(ranges):
+        start = int(match.group(1)) * 60 + int(match.group(2))
+        end = int(match.group(3)) * 60 + int(match.group(4))
+        duration = end - start
+        if duration <= 0:
+            continue
+        segment_end = ranges[index + 1].start() if index + 1 < len(ranges) else len(text)
+        segment = text[match.end() : segment_end]
+        chars = spoken_char_count(segment)
+        rate = chars / duration
+        if rate > SPEECH_RATE_MAX:
+            hits.append(
+                DraftQualityHit(
+                    "speech_rate",
+                    f"{chars}字/{duration}秒={rate:.1f}字/秒 > {SPEECH_RATE_MAX}",
+                    match.group(0),
+                )
+            )
+        elif rate < _SPEECH_RATE_MIN and _SHOT_CUE_RE.search(segment):
+            hits.append(
+                DraftQualityHit(
+                    "speech_rate",
+                    f"{chars}字/{duration}秒={rate:.1f}字/秒 < {_SPEECH_RATE_MIN}（空镜）",
+                    match.group(0),
+                )
+            )
+    total_duration = timeline_duration_seconds(text)
+    if total_duration is not None and total_duration > 0:
+        total_chars = spoken_char_count(text)
+        total_rate = total_chars / total_duration
+        if total_rate > SPEECH_RATE_MAX:
+            hits.append(
+                DraftQualityHit(
+                    "speech_rate",
+                    f"全片 {total_chars}字/{total_duration}秒={total_rate:.1f}字/秒 > {SPEECH_RATE_MAX}",
+                    "全片",
+                )
+            )
+    return hits
 
 
 def _to_int(token: str) -> int | None:
@@ -525,6 +645,9 @@ def draft_quality_violations(content: str, source_content: str = "") -> list[Dra
         *timecode_hits(content),
         *step_list_consistency_hits(content),
         *footer_stats_hits(content),
+        *shot_count_mismatch_hits(content),
+        *shot_numbering_hits(content),
+        *speech_rate_hits(content),
     ]
 
 
@@ -543,6 +666,7 @@ def prompt_vars() -> dict[str, str]:
 __all__ = [
     "PLACEHOLDER_BRAND_TOKENS",
     "PRESCRIPTIVE_FRAME_RE",
+    "SPEECH_RATE_MAX",
     "UNSOURCED_EVIDENCE_TOKENS",
     "DraftQualityError",
     "DraftQualityHit",
@@ -557,6 +681,9 @@ __all__ = [
     "prompt_vars",
     "repeated_frame_hits",
     "shot_count",
+    "shot_count_mismatch_hits",
+    "shot_numbering_hits",
+    "speech_rate_hits",
     "spoken_char_count",
     "step_list_consistency_hits",
     "timecode_hits",

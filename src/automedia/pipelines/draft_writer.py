@@ -19,6 +19,7 @@ from structlog import get_logger
 
 from automedia.core.layout import CONTENT
 from automedia.core.llm_client import LLMError, llm_complete
+from automedia.pipelines.review_pass import review_and_revise
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
     DraftQualityError,
@@ -49,6 +50,15 @@ _SOURCED_NUMBERS_RULE: str = (
     "qualitatively.\n"
     "- Do not fabricate citations."
 )
+
+
+def _review_pass_enabled(config: dict[str, Any] | None) -> bool:
+    if not isinstance(config, dict):
+        return True
+    quality = config.get("quality")
+    if not isinstance(quality, dict):
+        return True
+    return bool(quality.get("review_pass", True))
 
 
 def _build_source_material_block(source_content: str, source_reference: str) -> str:
@@ -220,12 +230,26 @@ def write_draft(gate_context: dict[str, Any]) -> Path:
     # before the quality check can see a stale number.
     content = correct_footer_stats(content)
 
+    source_content = str(gate_context.get("source_content", "") or "")
+    if _review_pass_enabled(config):
+        content, review_issues = review_and_revise(
+            content,
+            topic=topic,
+            config=config,
+            source_content=source_content,
+        )
+        if review_issues:
+            log.info(
+                "draft_writer.review_unresolved",
+                topic=topic,
+                issues=review_issues[:5],
+            )
+
     # #878: deterministic draft-quality enforcement.  A draft carrying a
     # placeholder brand, a repeated template frame, an unsourced evidence
     # claim, or a comparison count it does not enumerate is not publishable.
     # Fail closed rather than writing it — the module contract forbids a
     # placeholder fallback.
-    source_content = str(gate_context.get("source_content", "") or "")
     violations = draft_quality_violations(content, source_content)
     if violations:
         detail = "; ".join(f"{hit.kind}({hit.detail})" for hit in violations[:5])
