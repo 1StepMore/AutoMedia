@@ -220,6 +220,111 @@ def narration_wording_hits(content: str) -> list[DraftQualityHit]:
     return hits
 
 
+#: A colon timecode token — ``0:60`` / ``1:75``.  Seconds must stay below 60:
+#: 60 s carries into the next minute (``0:60`` → ``1:00``, issue #886).
+_TIMECODE_RE = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])")
+
+#: An on-screen step list cue — ``[文字：A → B → C]`` / ``[文字贴纸：…]`` /
+#: ``[TEXT: A -> B -> C]`` (issue #887).
+_STEP_CUE_RE = re.compile(
+    r"[\[【]\s*(?:文字贴纸|文字|text)\s*[:：]\s*([^\]】]*)[\]】]", re.IGNORECASE
+)
+_STEP_ARROW_RE = re.compile(r"\s*(?:→|⟶|➜|->|=>)\s*")
+_STEP_SPOKEN_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?\*{0,2}[\[【]?\s*(?:口播|旁白|画外音)(?:文案)?\s*[\]】]?\*{0,2}\s*[:：]\s*(.*)$"
+)
+_STEP_ENUM_ITEM = r"[^\s，。！？；：、,.;:!?\"'“”‘’「」『』()（）【】\[\]<>《》—–]{1,12}"
+_STEP_ENUM_RE = re.compile(rf"(?:{_STEP_ENUM_ITEM}、){{2,}}{_STEP_ENUM_ITEM}")
+
+
+def normalize_timecodes(text: str) -> str:
+    """Carry overflow seconds into minutes so every timecode is ``M:SS`` (#886)."""
+    def _fix(match: re.Match[str]) -> str:
+        minutes = int(match.group(1))
+        seconds = int(match.group(2))
+        if seconds < 60:
+            return match.group(0)
+        return f"{minutes + seconds // 60}:{seconds % 60:02d}"
+
+    return _TIMECODE_RE.sub(_fix, text or "")
+
+
+def timecode_hits(content: str) -> list[DraftQualityHit]:
+    """Illegal ``M:SS`` timecodes whose seconds are 60 or more (#886)."""
+    return [
+        DraftQualityHit(
+            "invalid_timecode",
+            f"秒位必须小于 60：{match.group(0)}",
+            match.group(0),
+        )
+        for match in _TIMECODE_RE.finditer(content or "")
+        if int(match.group(2)) >= 60
+    ]
+
+
+def _clean_step(token: str) -> str:
+    return token.strip().strip(" \t「」『』\"'“”‘’")
+
+
+def _arrow_step_lists(content: str) -> list[list[str]]:
+    lists: list[list[str]] = []
+    for match in _STEP_CUE_RE.finditer(content or ""):
+        body = match.group(1)
+        if not _STEP_ARROW_RE.search(body):
+            continue
+        items = [_clean_step(part) for part in _STEP_ARROW_RE.split(body)]
+        items = [item for item in items if item]
+        if len(items) >= 2:
+            lists.append(items)
+    return lists
+
+
+def _spoken_step_lists(content: str) -> list[list[str]]:
+    lists: list[list[str]] = []
+    for line in (content or "").splitlines():
+        match = _STEP_SPOKEN_RE.match(line)
+        if not match:
+            continue
+        for run in _STEP_ENUM_RE.findall(match.group(1)):
+            items = [_clean_step(part) for part in run.split("、") if _clean_step(part)]
+            if len(items) >= 3:
+                lists.append(items)
+    return lists
+
+
+def step_list_consistency_hits(content: str) -> list[DraftQualityHit]:
+    """Cross-section step/keyword lists that disagree (#887).
+
+    Blind review saw one section's ``[文字：搜集 → 归类 → 排队]`` (3 steps)
+    contradicted by another section's 口播 「搜集、归类、出初稿、标重点」
+    (4 keywords).  The on-screen list and the spoken enumeration must be the
+    same ordered list.  Only lists sharing their first two items are compared,
+    so unrelated enumerations elsewhere in the script do not false-positive.
+    """
+    step_lists = _arrow_step_lists(content)
+    spoken_lists = _spoken_step_lists(content)
+    hits: list[DraftQualityHit] = []
+    seen: set[tuple[str, str]] = set()
+    for steps in step_lists:
+        for spoken in spoken_lists:
+            if spoken == steps:
+                continue
+            if spoken[:2] != steps[:2]:
+                continue
+            key = ("、".join(steps), "、".join(spoken))
+            if key in seen:
+                continue
+            seen.add(key)
+            hits.append(
+                DraftQualityHit(
+                    "step_list_mismatch",
+                    f"文字 {len(steps)} 步 vs 口播 {len(spoken)} 步",
+                    "、".join(spoken),
+                )
+            )
+    return hits
+
+
 def _to_int(token: str) -> int | None:
     if token.isdigit():
         return int(token)
@@ -234,6 +339,8 @@ def draft_quality_violations(content: str, source_content: str = "") -> list[Dra
         *unsourced_evidence_hits(content, source_content),
         *comparison_count_hits(content),
         *narration_wording_hits(content),
+        *timecode_hits(content),
+        *step_list_consistency_hits(content),
     ]
 
 
@@ -259,8 +366,11 @@ __all__ = [
     "draft_quality_violations",
     "is_placeholder_brand",
     "narration_wording_hits",
+    "normalize_timecodes",
     "placeholder_brand_hits",
     "prompt_vars",
     "repeated_frame_hits",
+    "step_list_consistency_hits",
+    "timecode_hits",
     "unsourced_evidence_hits",
 ]

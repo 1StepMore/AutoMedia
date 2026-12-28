@@ -144,3 +144,4 @@ reports/
 
 # 本地租约锁（各机本地状态，不提交）
 .coding-agent.lock
+.coding-agent.lock.d/

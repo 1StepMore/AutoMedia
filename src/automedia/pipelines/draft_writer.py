@@ -24,6 +24,7 @@ from automedia.prompts.draft_quality import (
     DraftQualityError,
     draft_quality_violations,
     is_placeholder_brand,
+    normalize_timecodes,
 )
 
 log = get_logger(__name__)
@@ -209,6 +210,9 @@ def write_draft(gate_context: dict[str, Any]) -> Path:
 
     if not content.strip():
         raise RuntimeError("write_draft: LLM returned empty content")
+
+    # #886: carry overflow seconds so every script timecode is M:SS (SS < 60).
+    content = normalize_timecodes(content)
 
     # #878: deterministic draft-quality enforcement.  A draft carrying a
     # placeholder brand, a repeated template frame, an unsourced evidence
