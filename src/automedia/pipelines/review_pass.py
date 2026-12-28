@@ -10,6 +10,7 @@ the downstream quality gate still decides.
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -19,6 +20,7 @@ from structlog import get_logger
 from automedia.core.llm_client import llm_complete
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
+    SPEECH_RATE_MAX,
     correct_footer_stats,
     draft_quality_violations,
     normalize_timecodes,
@@ -143,6 +145,34 @@ def _rewrite_message(
     return message
 
 
+def _violation_rewrite_message(
+    content: str,
+    topic: str,
+    violations: list[str],
+    source_content: str,
+) -> str:
+    rendered = "\n".join(f"- {violation}" for violation in violations)
+    message = (
+        f"选题：{topic}\n\n"
+        "请按下面硬性约束逐条修掉，其余不变；输出完整修订稿本身，"
+        "不要输出解释、问题清单或 Markdown 代码围栏。\n\n"
+        f"硬性约束（必须全部修掉）：\n{rendered}\n\n"
+        f"原文：\n---\n{content}\n---"
+    )
+    if (source_content or "").strip():
+        message += (
+            "\n\n参考资料（只允许使用其中的事实和数字）：\n"
+            f"{source_content[:3500]}"
+        )
+    return message
+
+
+def _rewrite_accepted(rewritten: str, current: str) -> bool:
+    if not rewritten.strip():
+        return False
+    return len(rewritten) <= 1.2 * len(current)
+
+
 def _writer_system_prompt(config: dict[str, Any] | None) -> str:
     prompt = load_prompt("content_writer")
     if isinstance(config, dict):
@@ -165,9 +195,39 @@ def _issue_description(issue: ReviewIssue) -> str:
     return f"{issue.kind}: {issue.quote} -> {issue.fix}"
 
 
+def _violation_hint(kind: str, detail: str) -> str:
+    if kind == "shot_numbering":
+        match = re.search(r"1\.\.(\d+)", detail)
+        end = match.group(1) if match else "N"
+        return f"镜头编号必须 1..{end}，从 1 起连续递增，不跳号不重复"
+    if kind == "speech_rate":
+        return (
+            f"该场景口播字数÷时长 ≤ {SPEECH_RATE_MAX} 字/秒（每镜至少 1 字/秒，避免空镜）"
+        )
+    if kind == "stats_mismatch":
+        return "页脚口播字数/分镜数/目标时长必须与正文实际结构一致"
+    if kind == "shot_count_mismatch":
+        return "页脚分镜数必须等于正文 [画面：…] 的实际数量"
+    if kind == "invalid_timecode":
+        return "时间码秒位必须小于 60，按 M:SS 书写"
+    if kind == "placeholder_brand":
+        return "不得保留占位品牌名，使用真实品牌或改写为中性表述"
+    if kind == "repeated_template_frame":
+        return "不得重复套用「…的做法，是…」模板句式"
+    if kind == "unsourced_evidence":
+        return "不得声称没有来源依据的实测/数据/研究结论"
+    if kind == "comparison_count_mismatch":
+        return "比较数量不得超过正文实际点名的对象数"
+    if kind == "step_list_mismatch":
+        return "屏幕文字步骤与口播列举必须一致"
+    if kind == "narration_wording":
+        return "修正口播中的错字与病句"
+    return "按该约束修正正文"
+
+
 def _violation_descriptions(content: str, source_content: str) -> list[str]:
     return [
-        f"{hit.kind}({hit.detail})"
+        f"{hit.kind}({hit.detail})：{_violation_hint(hit.kind, hit.detail)}"
         for hit in draft_quality_violations(content, source_content)
     ]
 
@@ -222,25 +282,61 @@ def review_and_revise(
     try:
         for round_index in range(max_rounds):
             violations = _violation_descriptions(current, source_content)
-            raw_review = _llm_complete_with_retry(
-                _review_message(current, topic, source_content, violations),
-                config=config,
-                system_prompt=reviewer_prompt,
-            )
-            issues = _parse_issues(raw_review)
-            if issues or violations:
+            if violations:
                 rewritten = _llm_complete_with_retry(
-                    _rewrite_message(current, topic, issues, source_content, violations),
+                    _violation_rewrite_message(
+                        current, topic, violations, source_content
+                    ),
                     config=config,
                     system_prompt=writer_prompt,
                 )
-                if not rewritten.strip():
-                    raise ValueError("rewrite returned empty content")
+                if not _rewrite_accepted(rewritten, current):
+                    log.warning(
+                        "review_pass.rewrite_rejected",
+                        reason="empty_or_too_long",
+                        old_len=len(current),
+                        new_len=len(rewritten),
+                    )
+                    unresolved = violations
+                    continue
+                current = _finalize(rewritten)
+                remaining = _violation_descriptions(current, source_content)
+                if not remaining:
+                    return current, []
+                unresolved = remaining
+                continue
+
+            raw_review = _llm_complete_with_retry(
+                _review_message(current, topic, source_content),
+                config=config,
+                system_prompt=reviewer_prompt,
+            )
+            try:
+                issues = _parse_issues(raw_review)
+            except Exception as exc:
+                log.warning("review_pass.review_json_error", error=str(exc))
+                return _finalize(current), []
+
+            if issues:
+                rewritten = _llm_complete_with_retry(
+                    _rewrite_message(current, topic, issues, source_content),
+                    config=config,
+                    system_prompt=writer_prompt,
+                )
+                if not _rewrite_accepted(rewritten, current):
+                    log.warning(
+                        "review_pass.rewrite_rejected",
+                        reason="empty_or_too_long",
+                        old_len=len(current),
+                        new_len=len(rewritten),
+                    )
+                    unresolved = [_issue_description(issue) for issue in issues]
+                    continue
                 current = _finalize(rewritten)
                 remaining = _violation_descriptions(current, source_content)
                 if not remaining:
                     unresolved = []
-                    if not issues or round_index == max_rounds - 1:
+                    if round_index == max_rounds - 1:
                         return current, []
                     continue
                 unresolved = [
