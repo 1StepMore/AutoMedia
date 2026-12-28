@@ -25,13 +25,18 @@ from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
     DraftQualityError,
     comparison_count_hits,
+    correct_footer_stats,
     draft_quality_violations,
+    footer_stats_hits,
     is_placeholder_brand,
     normalize_timecodes,
     placeholder_brand_hits,
     repeated_frame_hits,
+    shot_count,
+    spoken_char_count,
     step_list_consistency_hits,
     timecode_hits,
+    timeline_duration_seconds,
     unsourced_evidence_hits,
 )
 
@@ -58,6 +63,28 @@ _TEMPLATE_DRAFT = (
 )
 _UNSourced_DRAFT = "实测发现，这6小时里有一半时间耗在返工上。\n"
 _COMPARISON_DRAFT = "以工具C为例：一体化方案单月249元，是三款里最贵的。\n"
+_FOOTER_MISMATCH_DRAFT = (
+    "**【黄金开头 0:00-0:03】**\n"
+    "口播：很多品牌的播客，做了几期就停了。\n"
+    "[画面：主播正面镜头，表情无奈]\n\n"
+    "---\n\n"
+    "**【引导互动 0:53-1:00】**\n"
+    "口播：评论区聊聊你的卡点。\n"
+    "[画面：主播指向屏幕下方]\n\n"
+    "**目标时长：约55秒**\n"
+    "**口播总字数：约195字 | 分镜：7个镜头**\n"
+)
+_FOOTER_CONSISTENT_DRAFT = (
+    "**【黄金开头 0:00-0:03】**\n"
+    "口播：很多品牌的播客，做了几期就停了。\n"
+    "[画面：主播正面镜头，表情无奈]\n\n"
+    "---\n\n"
+    "**【引导互动 0:53-1:00】**\n"
+    "口播：评论区聊聊你的卡点。\n"
+    "[画面：主播指向屏幕下方]\n\n"
+    "**目标时长：约60秒**\n"
+    "**口播总字数：约23字 | 分镜：2个镜头**\n"
+)
 
 
 def _make_project_dir(tmp_path: Path) -> Path:
@@ -220,6 +247,60 @@ class TestWriterEnforcesQuality:
         )
         out = write_draft(self._ctx(project_dir))
         assert out.read_text(encoding="utf-8") == clean
+
+
+class TestFooterStats:
+    def test_deterministic_counts_match_script_structure(self) -> None:
+        assert spoken_char_count(_FOOTER_MISMATCH_DRAFT) == 23
+        assert shot_count(_FOOTER_MISMATCH_DRAFT) == 2
+        assert timeline_duration_seconds(_FOOTER_MISMATCH_DRAFT) == 60
+
+    def test_inconsistent_footer_claims_are_flagged(self) -> None:
+        hits = footer_stats_hits(_FOOTER_MISMATCH_DRAFT)
+        assert [hit.kind for hit in hits] == ["stats_mismatch"] * 3
+        details = [hit.detail for hit in hits]
+        assert "口播字数 195 != 23" in details
+        assert "分镜数 7 != 2" in details
+        assert "目标时长 55 != 60" in details
+
+    def test_consistent_footer_claims_pass(self) -> None:
+        assert not footer_stats_hits(_FOOTER_CONSISTENT_DRAFT)
+
+    def test_correct_footer_stats_rewrites_all_three_claims(self) -> None:
+        corrected = correct_footer_stats(_FOOTER_MISMATCH_DRAFT)
+        assert "口播总字数：约23字" in corrected
+        assert "分镜：2个镜头" in corrected
+        assert "目标时长：约60秒" in corrected
+        assert not footer_stats_hits(corrected)
+
+    def test_stats_mismatch_reaches_draft_quality_violations(self) -> None:
+        kinds = [hit.kind for hit in draft_quality_violations(_FOOTER_MISMATCH_DRAFT)]
+        assert "stats_mismatch" in kinds
+
+    def test_writer_corrects_footer_stats_before_writing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        project_dir = _make_project_dir(tmp_path)
+        monkeypatch.setattr(
+            "automedia.pipelines.draft_writer.llm_complete",
+            lambda *args, **kwargs: _FOOTER_MISMATCH_DRAFT,
+        )
+        out = write_draft(
+            {
+                "topic": "T",
+                "brand": "壹目贯维",
+                "project_dir": str(project_dir),
+                "config": {},
+                "mode": "short-video",
+            }
+        )
+        written = out.read_text(encoding="utf-8")
+        assert "口播总字数：约23字" in written
+        assert "分镜：2个镜头" in written
+        assert "目标时长：约60秒" in written
+        assert "约195字" not in written
+        assert "7个镜头" not in written
+        assert "约55秒" not in written
 
 
 class TestPromptCarriesConstraints:

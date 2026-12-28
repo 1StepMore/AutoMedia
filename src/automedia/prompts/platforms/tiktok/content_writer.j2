@@ -67,5 +67,6 @@ Write a complete TikTok script that includes:
 
 - Every section time label must be `M:SS` with seconds 00-59 (e.g. `0:00-0:03`, `0:55-1:00`). Never write `0:60`; carry 60 s into the next minute as `1:00`.
 - Within one script the step/keyword list must come from one place: `[TEXT: A -> B -> C]`, any `N keywords` / `×N` count and the spoken `A, B, C` enumeration must give the same items, same order and same count — never three steps on screen and four keywords in narration.
+- Footer stats (spoken word count / scene count) and the header target duration are computed deterministically by the pipeline and rewritten: spoken count = characters of the spoken text, scene count = `[VISUAL: …]` cues (or `[画面：…]`), total duration = end second of the last timeline segment; do not estimate or inflate them.
 
 - Return only the script content, no explanations

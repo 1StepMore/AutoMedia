@@ -325,6 +325,149 @@ def step_list_consistency_hits(content: str) -> list[DraftQualityHit]:
     return hits
 
 
+#: A spoken line marker — ``口播：…`` / ``**旁白**：“…”`` / ``画外音：…`` (#890).
+_SPOKEN_LINE_RE = re.compile(
+    r"^\s*[>\-*]*\s*\*{0,2}\s*(?:口播(?:文案)?|旁白|画外音)\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(.*)$"
+)
+
+#: Characters that count toward 口播字数: CJK and ASCII letters/digits (#890).
+_WORD_CHAR_RE = re.compile(r"[\u4e00-\u9fffA-Za-z0-9]")
+
+#: A storyboard cue — ``[画面：…]`` / ``[VISUAL: …]`` (#890).
+_SHOT_CUE_RE = re.compile(
+    r"[\[【]\s*(?:画面|visual)(?:\s*[:：]|\s*[\]】])", re.IGNORECASE
+)
+
+#: A timeline segment — ``0:00-0:03`` / ``0:53-1:00`` (#890).
+_DURATION_RANGE_RE = re.compile(
+    r"(?<![\d:])(\d{1,2}):(\d{2})\s*[-–—~至]\s*(\d{1,2}):(\d{2})(?![\d:])"
+)
+
+#: Claimed footer stats (digit group is group 2; swapped for the real value).
+_SPOKEN_TOTAL_RE = re.compile(
+    r"(口播(?:文案|总)?字数\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:约\s*)?)(\d+)(\s*字)"
+)
+_SHOT_TOTAL_RE = re.compile(
+    r"((?:分镜(?:数量|数)?)\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*)(\d+)(\s*个(?:镜头)?)"
+)
+_DURATION_TOTAL_RE = re.compile(
+    r"((?:目标)?时长\s*\*{0,2}\s*[:：]\s*\*{0,2}\s*(?:约\s*)?)(\d+)(\s*秒)"
+)
+
+
+def _spoken_text(content: str) -> str:
+    lines = (content or "").splitlines()
+    parts: list[str] = []
+    index = 0
+    while index < len(lines):
+        match = _SPOKEN_LINE_RE.match(lines[index])
+        if not match:
+            index += 1
+            continue
+        body = match.group(1).strip()
+        if not body:
+            next_index = index + 1
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            if next_index < len(lines):
+                body = lines[next_index].strip()
+                index = next_index
+        if body:
+            parts.append(body)
+        index += 1
+    return "".join(parts)
+
+
+def spoken_char_count(content: str) -> int:
+    """Deterministic 口播字数: CJK + alphanumeric characters in spoken lines (#890)."""
+    return len(_WORD_CHAR_RE.findall(_spoken_text(content)))
+
+
+def shot_count(content: str) -> int:
+    """Deterministic 分镜数: number of ``[画面：…]`` cues (#890)."""
+    return len(_SHOT_CUE_RE.findall(content or ""))
+
+
+def timeline_duration_seconds(content: str) -> int | None:
+    """Deterministic 总时长: end second of the last timeline segment (#890)."""
+    ends = [
+        int(match.group(3)) * 60 + int(match.group(4))
+        for match in _DURATION_RANGE_RE.finditer(content or "")
+    ]
+    if not ends:
+        return None
+    return max(ends)
+
+
+def footer_stats_hits(content: str) -> list[DraftQualityHit]:
+    """Claimed footer stats that disagree with the draft structure (#890).
+
+    The writer template lets the model state 口播字数 / 分镜数 / 目标时长 in the
+    footer, but those numbers are derived from the script itself.  Each claim is
+    recomputed deterministically and compared here.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    spoken = spoken_char_count(text)
+    if spoken > 0:
+        for match in _SPOKEN_TOTAL_RE.finditer(text):
+            claimed = int(match.group(2))
+            if claimed != spoken:
+                hits.append(
+                    DraftQualityHit(
+                        "stats_mismatch",
+                        f"口播字数 {claimed} != {spoken}",
+                        match.group(0),
+                    )
+                )
+    shots = shot_count(text)
+    if shots > 0:
+        for match in _SHOT_TOTAL_RE.finditer(text):
+            claimed = int(match.group(2))
+            if claimed != shots:
+                hits.append(
+                    DraftQualityHit(
+                        "stats_mismatch",
+                        f"分镜数 {claimed} != {shots}",
+                        match.group(0),
+                    )
+                )
+    duration = timeline_duration_seconds(text)
+    if duration is not None:
+        for match in _DURATION_TOTAL_RE.finditer(text):
+            claimed = int(match.group(2))
+            if claimed != duration:
+                hits.append(
+                    DraftQualityHit(
+                        "stats_mismatch",
+                        f"目标时长 {claimed} != {duration}",
+                        match.group(0),
+                    )
+                )
+    return hits
+
+
+def correct_footer_stats(content: str) -> str:
+    """Rewrite claimed footer stats to the deterministically computed values (#890)."""
+    text = content or ""
+    spoken = spoken_char_count(text)
+    if spoken > 0:
+        text = _SPOKEN_TOTAL_RE.sub(
+            lambda match: f"{match.group(1)}{spoken}{match.group(3)}", text
+        )
+    shots = shot_count(text)
+    if shots > 0:
+        text = _SHOT_TOTAL_RE.sub(
+            lambda match: f"{match.group(1)}{shots}{match.group(3)}", text
+        )
+    duration = timeline_duration_seconds(text)
+    if duration is not None:
+        text = _DURATION_TOTAL_RE.sub(
+            lambda match: f"{match.group(1)}{duration}{match.group(3)}", text
+        )
+    return text
+
+
 def _to_int(token: str) -> int | None:
     if token.isdigit():
         return int(token)
@@ -341,6 +484,7 @@ def draft_quality_violations(content: str, source_content: str = "") -> list[Dra
         *narration_wording_hits(content),
         *timecode_hits(content),
         *step_list_consistency_hits(content),
+        *footer_stats_hits(content),
     ]
 
 
@@ -363,14 +507,19 @@ __all__ = [
     "DraftQualityError",
     "DraftQualityHit",
     "comparison_count_hits",
+    "correct_footer_stats",
     "draft_quality_violations",
+    "footer_stats_hits",
     "is_placeholder_brand",
     "narration_wording_hits",
     "normalize_timecodes",
     "placeholder_brand_hits",
     "prompt_vars",
     "repeated_frame_hits",
+    "shot_count",
+    "spoken_char_count",
     "step_list_consistency_hits",
     "timecode_hits",
+    "timeline_duration_seconds",
     "unsourced_evidence_hits",
 ]
