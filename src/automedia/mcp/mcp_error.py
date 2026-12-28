@@ -69,6 +69,25 @@ _RESOLUTIONS: dict[str, str] = {
     "UNKNOWN": "See documentation or contact support",
 }
 
+_DEFAULT_FIX_HINT = "See documentation or contact support"
+
+# §1.6 contract: whether retrying the same request may succeed unchanged.
+_RETRYABLE: dict[str, bool] = {
+    "INVALID_PARAM": False,
+    "NOT_FOUND": False,
+    "BRAND_NOT_FOUND": False,
+    "CONFIG_MISSING": False,
+    "PIPELINE_ERROR": True,
+    "GATE_FAILURE": False,
+    "ENGINE_ERROR": True,
+    "LLM_ERROR": True,
+    "IMPORT_ERROR": False,
+    "VALIDATION_ERROR": False,
+    "SESSION_LOST": False,
+    "ALLOWLIST_DENIED": False,
+    "UNKNOWN": False,
+}
+
 
 # ---------------------------------------------------------------------------
 # Response helpers
@@ -132,13 +151,16 @@ def error_response(
     """
     error_code = code.value if isinstance(code, MCPErrorCode) else code
     resolved = resolution or _RESOLUTIONS.get(str(error_code), "")
+    fallback = resolved or _DEFAULT_FIX_HINT
     return attach_trace_id(
         {
             "success": False,
             "error": {
                 "code": error_code,
                 "message": message,
-                "resolution": resolved or "See documentation or contact support",
+                "resolution": fallback,
+                "fix_hint": fallback,
+                "retryable": _RETRYABLE.get(str(error_code), False),
             },
         }
     )
@@ -172,12 +194,15 @@ def validation_error_response(
         with per-field breakdown.
     """
     error_code = MCPErrorCode.VALIDATION_ERROR
+    resolved = _RESOLUTIONS.get(str(error_code), "") or _DEFAULT_FIX_HINT
     payload: dict[str, Any] = {
         "success": False,
         "error": {
             "code": str(error_code),
             "message": message,
-            "resolution": _RESOLUTIONS.get(str(error_code), ""),
+            "resolution": resolved,
+            "fix_hint": resolved,
+            "retryable": _RETRYABLE.get(str(error_code), False),
         },
     }
     if errors:
