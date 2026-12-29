@@ -183,6 +183,57 @@ def unsourced_evidence_hits(content: str, source_content: str = "") -> list[Draf
     ]
 
 
+#: First-person observation/statistics claims (「我们发现」/「我们观察到」/…) that
+#: present lived experience as evidence without citing a source (#M5.4 B).
+_ATTRIBUTION_CLAIM_RE = re.compile(
+    r"我们(?:发现|观察到|观察|看到|注意到|统计|调研)"
+)
+
+#: Source / statistics-scope markers that excuse an attribution claim when they
+#: appear in the same sentence (#M5.4 B).
+_ATTRIBUTION_SOURCE_TOKENS: tuple[str, ...] = (
+    "据",
+    "来源",
+    "报告",
+    "调查显示",
+    "样本",
+    "数据来自",
+    "引自",
+)
+
+#: Sentence boundary used to scope the same-sentence source exception.
+_SENTENCE_BOUNDARY_RE = re.compile(r"[。！？!?；;\n]")
+
+
+def _sentence_around(text: str, start: int, end: int) -> str:
+    left = 0
+    for match in _SENTENCE_BOUNDARY_RE.finditer(text, 0, start):
+        left = match.end()
+    right_match = _SENTENCE_BOUNDARY_RE.search(text, end)
+    right = right_match.start() if right_match else len(text)
+    return text[left:right]
+
+
+def attribution_claim_hits(content: str) -> list[DraftQualityHit]:
+    """First-person experience assertions with no source in the sentence (#M5.4 B).
+
+    「我们发现一些能持续做下去的品牌…」 reads as an empirical claim but names no
+    sample or source.  A sentence that pairs the claim with a source marker
+    (「据…报告」/「样本」/「引自…」) is left alone so legitimately sourced prose
+    does not false-positive.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    for match in _ATTRIBUTION_CLAIM_RE.finditer(text):
+        sentence = _sentence_around(text, match.start(), match.end())
+        if any(token in sentence for token in _ATTRIBUTION_SOURCE_TOKENS):
+            continue
+        hits.append(
+            DraftQualityHit("unsourced_evidence", match.group(0), match.group(0))
+        )
+    return hits
+
+
 def comparison_count_hits(content: str) -> list[DraftQualityHit]:
     """A count claim larger than the number of comparables actually named (#878).
 
@@ -640,6 +691,7 @@ def draft_quality_violations(content: str, source_content: str = "") -> list[Dra
         *placeholder_brand_hits(content),
         *repeated_frame_hits(content),
         *unsourced_evidence_hits(content, source_content),
+        *attribution_claim_hits(content),
         *comparison_count_hits(content),
         *narration_wording_hits(content),
         *timecode_hits(content),
@@ -670,6 +722,7 @@ __all__ = [
     "UNSOURCED_EVIDENCE_TOKENS",
     "DraftQualityError",
     "DraftQualityHit",
+    "attribution_claim_hits",
     "comparison_count_hits",
     "correct_footer_stats",
     "draft_quality_violations",

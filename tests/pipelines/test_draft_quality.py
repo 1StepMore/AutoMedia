@@ -24,6 +24,7 @@ from automedia.pipelines.draft_writer import _build_user_message, write_draft
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
     DraftQualityError,
+    attribution_claim_hits,
     comparison_count_hits,
     correct_footer_stats,
     draft_quality_violations,
@@ -149,6 +150,22 @@ class TestUnsourcedEvidence:
 
     def test_evidence_claim_with_source_material_is_left_to_the_prompt(self) -> None:
         assert not unsourced_evidence_hits(_UNSourced_DRAFT, "工具A 上手需要6小时。")
+
+
+class TestAttributionClaim:
+    def test_first_person_observation_is_flagged(self) -> None:
+        hits = attribution_claim_hits("我们发现一些能持续做下去的品牌，更像是把内容当长期项目来管理。")
+        assert [hit.kind for hit in hits] == ["unsourced_evidence"]
+        assert hits[0].detail == "我们发现"
+
+    def test_claim_with_source_in_same_sentence_is_allowed(self) -> None:
+        text = "据一份行业报告，我们发现能持续做下去的品牌更看重长期。"
+        assert not attribution_claim_hits(text)
+
+    def test_claim_is_flagged_even_with_source_content_supplied(self) -> None:
+        text = "我们观察到不少品牌的播客，做了几期就停了。"
+        kinds = [hit.kind for hit in draft_quality_violations(text, "一段来源材料。")]
+        assert "unsourced_evidence" in kinds
 
 
 class TestComparisonCount:
