@@ -215,6 +215,8 @@ def _violation_hint(kind: str, detail: str) -> str:
     if kind == "repeated_template_frame":
         return "不得重复套用「…的做法，是…」模板句式"
     if kind == "unsourced_evidence":
+        if detail.startswith("我们"):
+            return "改为客观陈述或标出数据来源，不要用「我们发现」做经验断言"
         return "不得声称没有来源依据的实测/数据/研究结论"
     if kind == "comparison_count_mismatch":
         return "比较数量不得超过正文实际点名的对象数"
