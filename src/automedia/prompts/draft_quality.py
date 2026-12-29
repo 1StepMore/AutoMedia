@@ -234,6 +234,59 @@ def attribution_claim_hits(content: str) -> list[DraftQualityHit]:
     return hits
 
 
+#: Universal-quantifier claim tokens (「大部分」/「大多数」/…) that assert a
+#: population-wide fact with no source in the same sentence (#904).
+UNIVERSAL_CLAIM_TOKENS: tuple[str, ...] = (
+    "大部分",
+    "大多数",
+    "绝大多数",
+    "几乎所有",
+)
+
+#: Concrete fabricated numbers — episode/issue ordinal (「第7期」) and recency
+#: duration (「8个月前」) with no source in the same sentence (#904).
+_FABRICATED_NUMBER_RE = re.compile(r"第\s*\d+\s*期|\d+\s*个?月前")
+
+
+def _has_source_marker(sentence: str) -> bool:
+    return any(token in sentence for token in _ATTRIBUTION_SOURCE_TOKENS)
+
+
+def unsourced_universal_claim_hits(content: str) -> list[DraftQualityHit]:
+    """Universal-quantifier assertions with no source in the same sentence (#904).
+
+    「大部分品牌播客，做了几期就停了」 reads as a statistic but names no sample
+    or report; a sentence carrying a source marker is left alone.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    for token in UNIVERSAL_CLAIM_TOKENS:
+        for match in re.finditer(re.escape(token), text):
+            sentence = _sentence_around(text, match.start(), match.end())
+            if _has_source_marker(sentence):
+                continue
+            hits.append(DraftQualityHit("unsourced_evidence", token, token))
+    return hits
+
+
+def fabricated_number_hits(content: str) -> list[DraftQualityHit]:
+    """Concrete episode/recency numbers with no source in the same sentence (#904).
+
+    「第7期」 / 「最后更新：8个月前」 assert specific facts with no material behind
+    them; a sentence carrying a source marker is left alone.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    for match in _FABRICATED_NUMBER_RE.finditer(text):
+        sentence = _sentence_around(text, match.start(), match.end())
+        if _has_source_marker(sentence):
+            continue
+        hits.append(
+            DraftQualityHit("unsourced_evidence", match.group(0), match.group(0))
+        )
+    return hits
+
+
 def comparison_count_hits(content: str) -> list[DraftQualityHit]:
     """A count claim larger than the number of comparables actually named (#878).
 
@@ -694,6 +747,8 @@ def draft_quality_violations(content: str, source_content: str = "") -> list[Dra
         *repeated_frame_hits(content),
         *unsourced_evidence_hits(content, source_content),
         *attribution_claim_hits(content),
+        *unsourced_universal_claim_hits(content),
+        *fabricated_number_hits(content),
         *comparison_count_hits(content),
         *narration_wording_hits(content),
         *timecode_hits(content),
@@ -721,6 +776,7 @@ __all__ = [
     "PLACEHOLDER_BRAND_TOKENS",
     "PRESCRIPTIVE_FRAME_RE",
     "SPEECH_RATE_MAX",
+    "UNIVERSAL_CLAIM_TOKENS",
     "UNSOURCED_EVIDENCE_TOKENS",
     "DraftQualityError",
     "DraftQualityHit",
@@ -728,6 +784,7 @@ __all__ = [
     "comparison_count_hits",
     "correct_footer_stats",
     "draft_quality_violations",
+    "fabricated_number_hits",
     "footer_stats_hits",
     "is_placeholder_brand",
     "narration_wording_hits",
@@ -744,4 +801,5 @@ __all__ = [
     "timecode_hits",
     "timeline_duration_seconds",
     "unsourced_evidence_hits",
+    "unsourced_universal_claim_hits",
 ]

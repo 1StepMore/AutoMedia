@@ -28,6 +28,7 @@ from automedia.prompts.draft_quality import (
     comparison_count_hits,
     correct_footer_stats,
     draft_quality_violations,
+    fabricated_number_hits,
     footer_stats_hits,
     is_placeholder_brand,
     normalize_timecodes,
@@ -42,6 +43,7 @@ from automedia.prompts.draft_quality import (
     timecode_hits,
     timeline_duration_seconds,
     unsourced_evidence_hits,
+    unsourced_universal_claim_hits,
 )
 
 #: Synthetic fragments in the blind-review shapes — no production text.
@@ -484,3 +486,29 @@ class TestShotAndSpeechChecks:
     def test_am03_fragment_triggers_all_three_new_hit_kinds(self) -> None:
         kinds = {hit.kind for hit in draft_quality_violations(_AM03_SAMPLE)}
         assert {"shot_count_mismatch", "shot_numbering", "speech_rate"} <= kinds
+
+    def test_unsourced_universal_claim_is_flagged(self) -> None:
+        hits = unsourced_universal_claim_hits("说个扎心的事——大部分品牌播客，做了几期就停了。")
+        assert [hit.kind for hit in hits] == ["unsourced_evidence"]
+        assert hits[0].detail == "大部分"
+
+    def test_universal_claim_with_source_in_same_sentence_is_allowed(self) -> None:
+        assert not unsourced_universal_claim_hits("据一份行业报告，大部分品牌播客做了几期就停了。")
+
+    def test_fabricated_episode_and_months_are_flagged(self) -> None:
+        hits = fabricated_number_hits("文字贴纸：「第7期 · 最后更新：8个月前」")
+        assert [hit.kind for hit in hits] == ["unsourced_evidence", "unsourced_evidence"]
+        assert [hit.text for hit in hits] == ["第7期", "8个月前"]
+
+    def test_fabricated_number_with_source_in_same_sentence_is_allowed(self) -> None:
+        assert not fabricated_number_hits("据节目报告，第7期最后更新在8个月前。")
+
+    def test_ordinary_narration_is_not_flagged(self) -> None:
+        text = "我们做了三期节目，最近刚更新。"
+        assert not unsourced_universal_claim_hits(text)
+        assert not fabricated_number_hits(text)
+
+    def test_universal_claim_and_number_reach_draft_quality_violations(self) -> None:
+        text = "口播：大部分品牌播客做了几期就停了。\n文字贴纸：「第7期 · 最后更新：8个月前」"
+        kinds = [hit.kind for hit in draft_quality_violations(text)]
+        assert kinds.count("unsourced_evidence") >= 3
