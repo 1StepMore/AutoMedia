@@ -419,10 +419,12 @@ _DURATION_TOTAL_RE = re.compile(
     r"(\d{1,2}:\d{2}(?::\d{2})?|\d+)(\s*(?:秒|s)?)"
 )
 
-#: Maximum plausible narration rate in characters per second.  Chinese speech
-#: runs roughly 4-6 chars/s; 48 chars in 3 seconds (~16 chars/s) cannot be
-#: spoken (blind6 am03).
-SPEECH_RATE_MAX: float = 6.5
+#: Maximum plausible narration rate in characters per second.  Calibrated
+#: from measured outputs: the normal playable band is 4-7 chars/s, so >7.5 is
+#: unplayable; blind6's genuine defects were 11-16 chars/s (48 chars in 3
+#: seconds = 16.0, 33 chars in 3 seconds = 11.0).  The older 6.5 line rejected
+#: playable-but-fast drafts (6.6-7.7 chars/s) at post-production.
+SPEECH_RATE_MAX: float = 7.5
 
 #: Below one character per second a shot is effectively an empty shot.
 _SPEECH_RATE_MIN: float = 1.0
