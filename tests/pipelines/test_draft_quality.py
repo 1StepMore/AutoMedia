@@ -462,6 +462,20 @@ class TestShotAndSpeechChecks:
         assert "字/秒" in hits[0].detail
         assert ">" in hits[0].detail
 
+    def test_speech_rate_boundary_is_calibrated_to_7_5(self) -> None:
+        at_7_0 = (
+            "**镜头1（0:00-0:03）**\n"
+            f"口播：{'字' * 21}\n"
+            "[画面：主播正面特写]\n"
+        )
+        at_8_0 = (
+            "**镜头1（0:00-0:03）**\n"
+            f"口播：{'字' * 24}\n"
+            "[画面：主播正面特写]\n"
+        )
+        assert not speech_rate_hits(at_7_0)
+        assert speech_rate_hits(at_8_0)
+
     def test_empty_shot_is_reported(self) -> None:
         hits = speech_rate_hits(_EMPTY_SHOT_SAMPLE)
         assert [hit.kind for hit in hits] == ["speech_rate"]
