@@ -247,7 +247,7 @@ UNIVERSAL_CLAIM_TOKENS: tuple[str, ...] = (
 #: Concrete fabricated numbers — episode/issue ordinal (「第7期」) and recency
 #: duration (「8个月前」/「半年前」/「3年前」) with no source in the same sentence (#904).
 _FABRICATED_NUMBER_RE = re.compile(
-    r"第\s*\d+\s*期|\d+\s*个?月前|半年前|\d+\s*年?前"
+    r"第\s*[0-9一二三四五六七八九十百千]+\s*期|\d+\s*个?月前|半年前|\d+\s*年?前"
 )
 
 
@@ -737,6 +737,54 @@ def speech_rate_hits(content: str) -> list[DraftQualityHit]:
     return hits
 
 
+#: Speakable narration band for a single timeline segment (#908).  Normal
+#: Chinese narration runs 4-5 chars/s; below 2 reads as a stalled/empty shot
+#: and above 5.5 is a drift from a mis-sized timeline.
+TIMELINE_CHARS_PER_SECOND_MIN: float = 2.0
+TIMELINE_CHARS_PER_SECOND_MAX: float = 5.5
+
+
+def timeline_chars_per_second_hits(content: str) -> list[DraftQualityHit]:
+    """Per-segment narration rate outside the normal 2-5.5 chars/s band (#908).
+
+    Parses each ``m:ss-m:ss`` timeline range and counts the spoken characters
+    in its paragraph.  Blind9r2 am02 had 178 chars over 0:04-0:30 (6.8 chars/s),
+    a timeline whose durations no longer matched its text.
+    """
+    text = content or ""
+    hits: list[DraftQualityHit] = []
+    ranges = list(_DURATION_RANGE_RE.finditer(text))
+    for index, match in enumerate(ranges):
+        start = int(match.group(1)) * 60 + int(match.group(2))
+        end = int(match.group(3)) * 60 + int(match.group(4))
+        duration = end - start
+        if duration <= 0:
+            continue
+        segment_end = ranges[index + 1].start() if index + 1 < len(ranges) else len(text)
+        segment = text[match.end() : segment_end]
+        chars = spoken_char_count(segment)
+        if chars == 0:
+            continue
+        rate = chars / duration
+        if rate > TIMELINE_CHARS_PER_SECOND_MAX:
+            hits.append(
+                DraftQualityHit(
+                    "timeline_chars_per_second",
+                    f"{chars}字/{duration}秒={rate:.1f}字/秒 > {TIMELINE_CHARS_PER_SECOND_MAX}",
+                    match.group(0),
+                )
+            )
+        elif rate < TIMELINE_CHARS_PER_SECOND_MIN:
+            hits.append(
+                DraftQualityHit(
+                    "timeline_chars_per_second",
+                    f"{chars}字/{duration}秒={rate:.1f}字/秒 < {TIMELINE_CHARS_PER_SECOND_MIN}",
+                    match.group(0),
+                )
+            )
+    return hits
+
+
 def _to_int(token: str) -> int | None:
     if token.isdigit():
         return int(token)
@@ -779,6 +827,8 @@ __all__ = [
     "PLACEHOLDER_BRAND_TOKENS",
     "PRESCRIPTIVE_FRAME_RE",
     "SPEECH_RATE_MAX",
+    "TIMELINE_CHARS_PER_SECOND_MAX",
+    "TIMELINE_CHARS_PER_SECOND_MIN",
     "UNIVERSAL_CLAIM_TOKENS",
     "UNSOURCED_EVIDENCE_TOKENS",
     "DraftQualityError",
@@ -802,6 +852,7 @@ __all__ = [
     "spoken_char_count",
     "step_list_consistency_hits",
     "timecode_hits",
+    "timeline_chars_per_second_hits",
     "timeline_duration_seconds",
     "unsourced_evidence_hits",
     "unsourced_universal_claim_hits",

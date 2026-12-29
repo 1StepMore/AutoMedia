@@ -41,6 +41,7 @@ from automedia.prompts.draft_quality import (
     spoken_char_count,
     step_list_consistency_hits,
     timecode_hits,
+    timeline_chars_per_second_hits,
     timeline_duration_seconds,
     unsourced_evidence_hits,
     unsourced_universal_claim_hits,
@@ -503,6 +504,14 @@ class TestShotAndSpeechChecks:
     def test_fabricated_number_with_source_in_same_sentence_is_allowed(self) -> None:
         assert not fabricated_number_hits("据节目报告，第7期最后更新在8个月前。")
 
+    def test_fabricated_chinese_numeral_episode_is_flagged(self) -> None:
+        hits = fabricated_number_hits("文字贴纸：「品牌播客，为什么总在第七期消失？」")
+        assert [hit.kind for hit in hits] == ["unsourced_evidence"]
+        assert hits[0].text == "第七期"
+
+    def test_fabricated_chinese_numeral_episode_with_source_is_allowed(self) -> None:
+        assert not fabricated_number_hits("据节目报告，为什么总在第七期消失。")
+
     def test_ordinary_narration_is_not_flagged(self) -> None:
         text = "我们做了三期节目，最近刚更新。"
         assert not unsourced_universal_claim_hits(text)
@@ -524,3 +533,20 @@ class TestShotAndSpeechChecks:
         text = "据一份行业报告，不少号最新一期停在半年前。"
         assert not unsourced_universal_claim_hits(text)
         assert not fabricated_number_hits(text)
+
+    def test_timeline_chars_per_second_too_fast_is_flagged(self) -> None:
+        text = f"**【0:04-0:30】**\n口播：{'字' * 178}\n"
+        hits = timeline_chars_per_second_hits(text)
+        assert [hit.kind for hit in hits] == ["timeline_chars_per_second"]
+        assert "6.8字/秒" in hits[0].detail
+        assert ">" in hits[0].detail
+
+    def test_timeline_chars_per_second_normal_rate_passes(self) -> None:
+        text = f"**【0:04-0:30】**\n口播：{'字' * 104}\n"
+        assert not timeline_chars_per_second_hits(text)
+
+    def test_timeline_chars_per_second_too_slow_is_flagged(self) -> None:
+        text = "**【0:04-0:30】**\n口播：只有十个字。\n"
+        hits = timeline_chars_per_second_hits(text)
+        assert [hit.kind for hit in hits] == ["timeline_chars_per_second"]
+        assert "<" in hits[0].detail

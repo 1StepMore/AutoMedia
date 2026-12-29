@@ -21,9 +21,12 @@ from automedia.core.llm_client import llm_complete
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
     SPEECH_RATE_MAX,
+    TIMELINE_CHARS_PER_SECOND_MAX,
+    TIMELINE_CHARS_PER_SECOND_MIN,
     correct_footer_stats,
     draft_quality_violations,
     normalize_timecodes,
+    timeline_chars_per_second_hits,
 )
 
 log = get_logger(__name__)
@@ -204,6 +207,11 @@ def _violation_hint(kind: str, detail: str) -> str:
         return (
             f"该场景口播字数÷时长 ≤ {SPEECH_RATE_MAX} 字/秒（每镜至少 1 字/秒，避免空镜）"
         )
+    if kind == "timeline_chars_per_second":
+        return (
+            f"调整时间轴或口播字数，使每段口播在 "
+            f"{TIMELINE_CHARS_PER_SECOND_MIN}-{TIMELINE_CHARS_PER_SECOND_MAX} 字/秒"
+        )
     if kind == "stats_mismatch":
         return "页脚口播字数/分镜数/目标时长必须与正文实际结构一致"
     if kind == "shot_count_mismatch":
@@ -228,9 +236,13 @@ def _violation_hint(kind: str, detail: str) -> str:
 
 
 def _violation_descriptions(content: str, source_content: str) -> list[str]:
+    hits = [
+        *draft_quality_violations(content, source_content),
+        *timeline_chars_per_second_hits(content),
+    ]
     return [
         f"{hit.kind}({hit.detail})：{_violation_hint(hit.kind, hit.detail)}"
-        for hit in draft_quality_violations(content, source_content)
+        for hit in hits
     ]
 
 
