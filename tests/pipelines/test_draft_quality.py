@@ -512,3 +512,15 @@ class TestShotAndSpeechChecks:
         text = "口播：大部分品牌播客做了几期就停了。\n文字贴纸：「第7期 · 最后更新：8个月前」"
         kinds = [hit.kind for hit in draft_quality_violations(text)]
         assert kinds.count("unsourced_evidence") >= 3
+
+    def test_blind9_bulei_and_ban_nian_qian_are_flagged(self) -> None:
+        text = "打开某书搜品牌播客，不少号最新一期，停在半年前。"
+        assert unsourced_universal_claim_hits(text)
+        assert [hit.text for hit in fabricated_number_hits(text)] == ["半年前"]
+        kinds = [hit.kind for hit in draft_quality_violations(text)]
+        assert kinds.count("unsourced_evidence") >= 2
+
+    def test_blind9_bulei_ban_nian_qian_with_source_are_allowed(self) -> None:
+        text = "据一份行业报告，不少号最新一期停在半年前。"
+        assert not unsourced_universal_claim_hits(text)
+        assert not fabricated_number_hits(text)

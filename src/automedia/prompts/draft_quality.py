@@ -241,11 +241,14 @@ UNIVERSAL_CLAIM_TOKENS: tuple[str, ...] = (
     "大多数",
     "绝大多数",
     "几乎所有",
+    "不少",
 )
 
 #: Concrete fabricated numbers — episode/issue ordinal (「第7期」) and recency
-#: duration (「8个月前」) with no source in the same sentence (#904).
-_FABRICATED_NUMBER_RE = re.compile(r"第\s*\d+\s*期|\d+\s*个?月前")
+#: duration (「8个月前」/「半年前」/「3年前」) with no source in the same sentence (#904).
+_FABRICATED_NUMBER_RE = re.compile(
+    r"第\s*\d+\s*期|\d+\s*个?月前|半年前|\d+\s*年?前"
+)
 
 
 def _has_source_marker(sentence: str) -> bool:
