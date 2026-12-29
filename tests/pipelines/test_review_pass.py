@@ -9,6 +9,7 @@ import pytest
 
 from automedia.pipelines import review_pass
 from automedia.pipelines.review_pass import review_and_revise
+from automedia.prompts.draft_quality import timeline_chars_per_second_hits
 
 _CLEAN_CONTENT = "# 标题\n\n小团队选内容工具，先看总成本，再看单月价格。\n"
 _REVIEWER_MARKER = "资深内容审校"
@@ -226,6 +227,43 @@ class TestReviewAndRevise:
         assert content == _VIOLATING_SPEECH
         assert rewrite_calls == 1
         assert any("speech_rate" in issue for issue in issues)
+
+    def test_timeline_chars_per_second_hit_triggers_rewrite_and_clears(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        overlong_shot4 = "字" * 57
+        draft = (
+            "# 标题\n\n"
+            f"**镜头1（0:00-0:09）**\n口播：{'字' * 30}\n[画面：分镜一]\n\n"
+            f"**镜头2（0:09-0:18）**\n口播：{'字' * 30}\n[画面：分镜二]\n\n"
+            f"**镜头3（0:18-0:27）**\n口播：{'字' * 30}\n[画面：分镜三]\n\n"
+            f"**镜头4（0:27-0:35）**\n口播：{overlong_shot4}\n[画面：分镜四]\n"
+        )
+        fixed = draft.replace("0:27-0:35", "0:27-0:41")
+        assert len(timeline_chars_per_second_hits(draft)) == 1
+        assert "7.1字/秒" in timeline_chars_per_second_hits(draft)[0].detail
+
+        rewrite_messages: list[str] = []
+
+        def fake_llm(prompt: str, **kwargs: Any) -> str:
+            rewrite_messages.append(prompt)
+            return fixed
+
+        monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
+
+        content, issues = review_and_revise(
+            draft,
+            topic="内容工具怎么选",
+            config={},
+            max_rounds=2,
+        )
+
+        assert content == fixed
+        assert issues == []
+        assert timeline_chars_per_second_hits(content) == []
+        assert len(rewrite_messages) == 1
+        assert "timeline_chars_per_second[0:27-0:35]" in rewrite_messages[0]
+        assert "只许调整该段时间轴时长或删减口播字数" in rewrite_messages[0]
 
     def test_llm_error_returns_original_without_raising(
         self, monkeypatch: pytest.MonkeyPatch

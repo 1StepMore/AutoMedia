@@ -209,7 +209,8 @@ def _violation_hint(kind: str, detail: str) -> str:
         )
     if kind == "timeline_chars_per_second":
         return (
-            f"调整时间轴或口播字数，使每段口播在 "
+            f"只许调整该段时间轴时长或删减口播字数（不得新增事实），把改动后的时间码/字数"
+            f"写进该段，使其落在 "
             f"{TIMELINE_CHARS_PER_SECOND_MIN}-{TIMELINE_CHARS_PER_SECOND_MAX} 字/秒"
         )
     if kind == "stats_mismatch":
@@ -241,7 +242,9 @@ def _violation_descriptions(content: str, source_content: str) -> list[str]:
         *timeline_chars_per_second_hits(content),
     ]
     return [
-        f"{hit.kind}({hit.detail})：{_violation_hint(hit.kind, hit.detail)}"
+        f"{hit.kind}[{hit.text}]({hit.detail})：{_violation_hint(hit.kind, hit.detail)}"
+        if hit.kind == "timeline_chars_per_second" and hit.text
+        else f"{hit.kind}({hit.detail})：{_violation_hint(hit.kind, hit.detail)}"
         for hit in hits
     ]
 
@@ -280,8 +283,9 @@ def review_and_revise(
     """Run a bounded review -> targeted rewrite -> recheck loop.
 
     Returns ``(content, unresolved_issues)``.  Never raises on LLM or JSON
-    failures: logs the error, returns the original draft, and reports an
-    ``review_pass_error`` entry so the deterministic quality gate still runs.
+    failures: logs the error, returns the last accepted draft (the original
+    when no rewrite landed), and reports an ``review_pass_error`` entry so the
+    deterministic quality gate still runs.
     """
     original = content or ""
     max_rounds = _resolve_max_rounds(max_rounds, config)
@@ -307,15 +311,22 @@ def review_and_revise(
                 if not _rewrite_accepted(rewritten, current):
                     log.warning(
                         "review_pass.rewrite_rejected",
-                        reason="empty_or_too_long",
+                        reason="empty" if not rewritten.strip() else "too_long",
                         old_len=len(current),
                         new_len=len(rewritten),
+                        violations=violations[:5],
                     )
                     unresolved = violations
                     continue
                 current = _finalize(rewritten)
                 remaining = _violation_descriptions(current, source_content)
                 if not remaining:
+                    log.info(
+                        "review_pass.violation_rewrite_applied",
+                        old_len=len(original),
+                        new_len=len(current),
+                        fixed=violations[:5],
+                    )
                     return current, []
                 unresolved = remaining
                 continue
@@ -340,9 +351,10 @@ def review_and_revise(
                 if not _rewrite_accepted(rewritten, current):
                     log.warning(
                         "review_pass.rewrite_rejected",
-                        reason="empty_or_too_long",
+                        reason="empty" if not rewritten.strip() else "too_long",
                         old_len=len(current),
                         new_len=len(rewritten),
+                        issues=[_issue_description(issue) for issue in issues][:5],
                     )
                     unresolved = [_issue_description(issue) for issue in issues]
                     continue
@@ -367,7 +379,7 @@ def review_and_revise(
         return current, unresolved
     except Exception as exc:
         log.warning("review_pass.error", error=str(exc))
-        return original, [f'review_pass_error:"{exc}"']
+        return current, [f'review_pass_error:"{exc}"']
 
 
 __all__ = ["ReviewIssue", "review_and_revise"]
