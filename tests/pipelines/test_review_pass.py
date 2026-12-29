@@ -41,8 +41,8 @@ class TestReviewAndRevise:
                     [
                         {
                             "kind": "unsupported_claim",
-                            "quote": "不少工具都更快",
-                            "fix": "去掉无据的「不少」",
+                            "quote": "这些工具都更快",
+                            "fix": "去掉无据的速度断言",
                         }
                     ]
                 )
@@ -52,7 +52,7 @@ class TestReviewAndRevise:
         monkeypatch.setattr(review_pass, "llm_complete", fake_llm)
 
         content, issues = review_and_revise(
-            "# 标题\n\n不少工具都更快。\n\n小团队选内容工具怎么选。\n",
+            "# 标题\n\n这些工具都更快。\n\n小团队选内容工具怎么选。\n",
             topic="内容工具怎么选",
             config={},
             max_rounds=1,
