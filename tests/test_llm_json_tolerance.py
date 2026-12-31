@@ -38,6 +38,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for key in [k for k in os.environ if k.startswith("AUTOMEDIA_")]:
         monkeypatch.delenv(key, raising=False)
     llm_mod._provider_no_beta_api = {}
+    monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
 
 
 def _config() -> dict[str, Any]:

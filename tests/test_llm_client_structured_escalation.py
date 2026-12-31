@@ -52,6 +52,7 @@ def _isolate_llm_state(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(key, raising=False)
     llm_client_module._provider_no_beta_api = {}
     llm_client_module._structured_provenance.last = {}
+    monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
 
 
 def _config(max_tokens: int, timeout: float | None = None) -> dict[str, Any]:
