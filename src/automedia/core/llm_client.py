@@ -216,8 +216,8 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# BYOM (#913): engine=llm (default, live provider) vs engine=agent
-# (external harness answers via plan.jsonl / answers.jsonl, no network).
+# BYOM (#913/#915): engine=agent (default, external harness answers via
+# plan.jsonl / answers.jsonl, no network) vs engine=llm (live provider).
 # ---------------------------------------------------------------------------
 
 LLM_ENGINE_ENV = "AUTOMEDIA_LLM_ENGINE"
@@ -275,7 +275,7 @@ def resolve_llm_engine(
     config: dict[str, Any] | None = None,
     engine: str | None = None,
 ) -> str:
-    """Resolve the LLM engine: explicit arg -> env -> config.llm.engine -> ``llm``."""
+    """Resolve the LLM engine: explicit arg -> env -> config.llm.engine -> ``agent``."""
     raw = (engine or "").strip().lower()
     if not raw:
         raw = env_lookup(LLM_ENGINE_ENV, "").strip().lower()
@@ -283,7 +283,7 @@ def resolve_llm_engine(
         llm_cfg = config.get("llm")
         if isinstance(llm_cfg, dict):
             raw = str(llm_cfg.get("engine", "") or "").strip().lower()
-    return raw or LLM_ENGINE
+    return raw or AGENT_ENGINE
 
 
 def agent_engine_enabled(

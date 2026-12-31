@@ -1758,7 +1758,9 @@ class TestPreLockBehavior:
         mock_project: MagicMock,
         mock_config: MagicMock,
         tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
         mock_proj = MagicMock()
         mock_proj.project_id = "pre4"
         mock_proj.project_dir = str(tmp_path / "pre4")

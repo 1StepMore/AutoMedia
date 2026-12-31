@@ -161,7 +161,29 @@ def test_run_env_switch_enables_agent(tmp_path: Path, monkeypatch: pytest.Monkey
     assert rows[0]["messages"] == [{"role": "user", "content": "env switched"}]
 
 
-def test_run_default_engine_is_still_llm(
+def test_run_default_engine_is_agent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    def _pipeline(*_args: object, **_kwargs: object) -> PipelineResult:
+        assert resolve_llm_engine({}) == "agent"
+        llm_complete("hello default", config={})
+        raise AssertionError("unreachable")
+
+    with patch("automedia.cli.commands.run.run_full_pipeline", side_effect=_pipeline):
+        result = runner.invoke(
+            app, ["run", "--topic", "t", "--brand", "b", "--mode", "text_only"]
+        )
+
+    assert result.exit_code == EXIT_PENDING, result.output
+    assert "pending=1" in result.output
+    plan = tmp_path / ".automedia" / "byom" / "plan.jsonl"
+    rows = [json.loads(line) for line in plan.read_text(encoding="utf-8").splitlines() if line]
+    assert rows[0]["messages"] == [{"role": "user", "content": "hello default"}]
+
+
+def test_run_explicit_llm_engine_still_validates(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import automedia.cli.commands.run as run_mod
@@ -176,7 +198,8 @@ def test_run_default_engine_is_still_llm(
 
     with patch("automedia.cli.commands.run.run_full_pipeline", side_effect=_pipeline):
         result = runner.invoke(
-            app, ["run", "--topic", "t", "--brand", "b", "--mode", "text_only"]
+            app,
+            ["run", "--topic", "t", "--brand", "b", "--mode", "text_only", "--engine", "llm"],
         )
 
     assert result.exit_code == 0, result.output

@@ -101,7 +101,7 @@ def _byom_env(
             if resolved_engine not in ("llm", "agent"):
                 raise ValueError(f"Unknown --engine {engine!r}: expected 'llm' or 'agent'")
             os.environ[LLM_ENGINE_ENV] = resolved_engine
-        effective_engine = env_lookup(LLM_ENGINE_ENV, "").strip().lower()
+        effective_engine = resolve_llm_engine()
         byom_dir = Path.cwd() / ".automedia" / "byom"
         if plan is not None:
             os.environ[BYOM_PLAN_ENV] = plan
@@ -617,8 +617,8 @@ def run_cmd(
         None,
         "--engine",
         help=(
-            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
-            "answer from --answers, record misses in --plan; exit 4 = pending)."
+            "LLM engine: 'agent' (default, BYOM: answer from --answers, record "
+            "misses in --plan; exit 4 = pending) or 'llm' (live provider)."
         ),
     ),
     plan: str | None = typer.Option(
