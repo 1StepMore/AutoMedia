@@ -6,12 +6,18 @@ Config is read from the merged AutoMedia config dict at call time.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from pydantic import BaseModel, ValidationError
@@ -207,6 +213,271 @@ def _get_retryable_errors() -> tuple[type[BaseException], ...]:
 _RETRYABLE_ERRORS: tuple[type[BaseException], ...] = _get_retryable_errors()
 
 logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# BYOM (#913): engine=llm (default, live provider) vs engine=agent
+# (external harness answers via plan.jsonl / answers.jsonl, no network).
+# ---------------------------------------------------------------------------
+
+LLM_ENGINE_ENV = "AUTOMEDIA_LLM_ENGINE"
+BYOM_PLAN_ENV = "AUTOMEDIA_BYOM_PLAN"
+BYOM_ANSWERS_ENV = "AUTOMEDIA_BYOM_ANSWERS"
+BYOM_AGENT_ENV = "AUTOMEDIA_BYOM_AGENT"
+LLM_ENGINE = "llm"
+AGENT_ENGINE = "agent"
+
+_AGENT_PLAN_LOCK = threading.Lock()
+_AGENT_PENDING_LOCK = threading.Lock()
+_AGENT_PENDING_REQ_IDS: set[str] = set()
+_agent_stage: ContextVar[str] = ContextVar("automedia_agent_stage", default="")
+
+
+class AgentAnswerPending(BaseException):
+    """Signal that an ``engine=agent`` request has no answer yet (#913).
+
+    Derives from :class:`BaseException` on purpose: it is a control-flow
+    signal that must unwind past broad ``except Exception`` handlers in the
+    gates / review pass (which would otherwise swallow it as a failed LLM call
+    and silently skip or degrade a judge gate).  The CLI catches it explicitly,
+    prints ``pending=N`` and exits with code 4.
+    """
+
+    def __init__(self, req_id: str, stage: str = LLM_ENGINE) -> None:
+        self.req_id = req_id
+        self.stage = stage
+        super().__init__(f"agent answer pending: {req_id} (stage={stage})")
+
+
+@contextmanager
+def agent_stage(stage: str) -> Iterator[None]:
+    """Tag the ``kind``/``stage`` recorded in ``plan.jsonl`` for calls inside the block."""
+    token = _agent_stage.set(stage or "")
+    try:
+        yield
+    finally:
+        _agent_stage.reset(token)
+
+
+def reset_agent_pending() -> None:
+    """Clear the per-run pending-request counter (called at pipeline start)."""
+    with _AGENT_PENDING_LOCK:
+        _AGENT_PENDING_REQ_IDS.clear()
+
+
+def pending_answer_count() -> int:
+    """Return the number of distinct unanswered requests recorded in this run."""
+    with _AGENT_PENDING_LOCK:
+        return len(_AGENT_PENDING_REQ_IDS)
+
+
+def resolve_llm_engine(
+    config: dict[str, Any] | None = None,
+    engine: str | None = None,
+) -> str:
+    """Resolve the LLM engine: explicit arg -> env -> config.llm.engine -> ``llm``."""
+    raw = (engine or "").strip().lower()
+    if not raw:
+        raw = env_lookup(LLM_ENGINE_ENV, "").strip().lower()
+    if not raw and isinstance(config, dict):
+        llm_cfg = config.get("llm")
+        if isinstance(llm_cfg, dict):
+            raw = str(llm_cfg.get("engine", "") or "").strip().lower()
+    return raw or LLM_ENGINE
+
+
+def agent_engine_enabled(
+    config: dict[str, Any] | None = None,
+    engine: str | None = None,
+) -> bool:
+    """Return ``True`` only when the agent answer source is explicitly selected."""
+    return resolve_llm_engine(config, engine) == AGENT_ENGINE
+
+
+def _agent_plan_path() -> Path:
+    raw = env_lookup(BYOM_PLAN_ENV, "").strip()
+    if raw:
+        return Path(raw)
+    return Path.cwd() / ".automedia" / "byom" / "plan.jsonl"
+
+
+def _agent_answers_path() -> Path:
+    raw = env_lookup(BYOM_ANSWERS_ENV, "").strip()
+    if raw:
+        return Path(raw)
+    return Path.cwd() / ".automedia" / "byom" / "answers.jsonl"
+
+
+def agent_provenance() -> dict[str, Any]:
+    """Describe who produced agent-engine answers (E2 criterion, #913)."""
+    answers = _agent_answers_path()
+    digest = ""
+    try:
+        if answers.is_file():
+            digest = hashlib.sha256(answers.read_bytes()).hexdigest()
+    except OSError:
+        digest = ""
+    return {
+        "engine": AGENT_ENGINE,
+        "agent": env_lookup(BYOM_AGENT_ENV, "") or "harness",
+        "answers_sha256": digest,
+        "answers_path": str(answers),
+        "at": datetime.now(UTC).isoformat(),
+    }
+
+
+def agent_req_id(
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+    response_format: str | None = None,
+) -> str:
+    """Stable request id: sha256 of canonical JSON of the deterministic params."""
+    payload: dict[str, Any] = {
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "json_mode": json_mode,
+    }
+    if response_format is not None:
+        payload["response_format"] = response_format
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _load_agent_answers(path: Path) -> dict[str, str]:
+    """Read ``answers.jsonl`` (``{"req_id","text"}`` lines); malformed lines are skipped."""
+    answers: dict[str, str] = {}
+    try:
+        if not path.is_file():
+            return answers
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return answers
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        try:
+            row = json.loads(stripped)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if not isinstance(row, dict):
+            continue
+        req_id = row.get("req_id")
+        answer_text = row.get("text")
+        if isinstance(req_id, str) and req_id and isinstance(answer_text, str):
+            answers[req_id] = answer_text
+    return answers
+
+
+def _append_agent_plan(
+    path: Path,
+    *,
+    req_id: str,
+    stage: str,
+    messages: list[dict[str, Any]],
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+    response_format: str | None = None,
+) -> None:
+    """Append one plan entry unless *req_id* is already present (idempotent)."""
+    params: dict[str, Any] = {
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "json_mode": json_mode,
+    }
+    if response_format is not None:
+        params["response_format"] = response_format
+    entry: dict[str, Any] = {
+        "req_id": req_id,
+        "kind": stage,
+        "stage": stage,
+        "messages": messages,
+        "params": params,
+    }
+    with _AGENT_PLAN_LOCK:
+        existing: set[str] = set()
+        try:
+            if path.is_file():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    stripped = line.strip()
+                    if not stripped:
+                        continue
+                    try:
+                        row = json.loads(stripped)
+                    except (json.JSONDecodeError, ValueError):
+                        continue
+                    if isinstance(row, dict) and isinstance(row.get("req_id"), str):
+                        existing.add(str(row["req_id"]))
+        except OSError:
+            existing = set()
+        if req_id in existing:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def _agent_answer_text(
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+    stage: str,
+    response_format: str | None = None,
+) -> str:
+    """Resolve one request from ``answers.jsonl`` or record it in ``plan.jsonl``."""
+    req_id = agent_req_id(
+        messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        json_mode=json_mode,
+        response_format=response_format,
+    )
+    answers = _load_agent_answers(_agent_answers_path())
+    if req_id in answers:
+        logger.info("llm_client.agent_answer.hit req_id=%s stage=%s", req_id, stage)
+        return answers[req_id]
+    with _AGENT_PENDING_LOCK:
+        _AGENT_PENDING_REQ_IDS.add(req_id)
+    _append_agent_plan(
+        _agent_plan_path(),
+        req_id=req_id,
+        stage=stage,
+        messages=messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        json_mode=json_mode,
+        response_format=response_format,
+    )
+    logger.info("llm_client.agent_answer.pending req_id=%s stage=%s", req_id, stage)
+    raise AgentAnswerPending(req_id, stage)
+
+
+def agent_complete_messages(
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int,
+    temperature: float,
+    json_mode: bool,
+    stage: str = "",
+    response_format: str | None = None,
+) -> str:
+    """Public seam for non-text backends (VLM judge) to use the answer source."""
+    resolved_stage = stage or _agent_stage.get() or "agent"
+    return _agent_answer_text(
+        messages,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        json_mode=json_mode,
+        stage=resolved_stage,
+        response_format=response_format,
+    )
 
 
 def _is_timeout_or_connection_error(exc: BaseException) -> bool:
@@ -773,6 +1044,8 @@ def llm_provider_configured(
     Read-only probe: it never builds a client and never reads credentials —
     it only reports whether ``_iter_provider_specs`` would yield a chain.
     """
+    if agent_engine_enabled(config if isinstance(config, dict) else None):
+        return True
     if not isinstance(config, dict):
         return False
     try:
@@ -1586,6 +1859,53 @@ def _structured_completion_with_fallback(
         messages.append({"role": "system", "content": system_prompt})
     messages.append({"role": "user", "content": prompt})
 
+    effective_engine = resolve_llm_engine(config)
+    if effective_engine == AGENT_ENGINE:
+        llm_cfg: dict[str, Any] = config.get("llm", {}).get(task_type, {})
+        if not isinstance(llm_cfg, dict):
+            llm_cfg = {}
+        resolved_temp: float = (
+            temperature if temperature is not None else llm_cfg.get("temperature", 0.7)
+        )
+        resolved_max: int = (
+            max_tokens if max_tokens is not None else llm_cfg.get("max_tokens", 4096)
+        )
+        stage = _agent_stage.get() or task_type
+        raw_answer = _agent_answer_text(
+            messages,
+            max_tokens=int(resolved_max),
+            temperature=float(resolved_temp),
+            json_mode=True,
+            stage=stage,
+            response_format=response_format.__name__,
+        )
+        instance, invalid_fields, error_detail = _tolerant_validate(
+            response_format, raw_answer
+        )
+        if instance is None:
+            raise LLMError(
+                f"Failed to parse agent answer as {response_format.__name__}: "
+                f"{error_detail or 'unknown validation error'}"
+            )
+        if invalid_fields:
+            logger.warning(
+                "agent answer for %s salvaged; invalid_fields=%s",
+                response_format.__name__,
+                invalid_fields,
+            )
+        _record_structured_provenance(
+            finish_reason="stop",
+            attempt=1,
+            truncated=False,
+            max_tokens=int(resolved_max),
+            provider="agent",
+            model="agent/byom",
+            completion_tokens=None,
+        )
+        return instance
+    if effective_engine != LLM_ENGINE:
+        raise LLMError(f"Unknown LLM engine {effective_engine!r}: expected 'llm' or 'agent'")
+
     specs = _iter_provider_specs(config, task_type)
     if not specs:
         raise LLMError(
@@ -2035,6 +2355,36 @@ def llm_complete(
         messages.append({"role": "system", "content": system_prompt})
     messages.append({"role": "user", "content": prompt})
 
+    effective_engine = resolve_llm_engine(config)
+    if effective_engine == AGENT_ENGINE:
+        llm_cfg: dict[str, Any] = config.get("llm", {}).get(task_type, {})
+        if not isinstance(llm_cfg, dict):
+            llm_cfg = {}
+        resolved_temp: float = (
+            temperature if temperature is not None else llm_cfg.get("temperature", 0.7)
+        )
+        resolved_max: int = (
+            max_tokens if max_tokens is not None else llm_cfg.get("max_tokens", 2048)
+        )
+        content = _agent_answer_text(
+            messages,
+            max_tokens=int(resolved_max),
+            temperature=float(resolved_temp),
+            json_mode=False,
+            stage=_agent_stage.get() or task_type,
+        )
+        _record_completion_provenance(
+            finish_reason="stop",
+            attempt=1,
+            truncated=False,
+            max_tokens=int(resolved_max),
+            provider="agent",
+            model="agent/byom",
+        )
+        return content
+    if effective_engine != LLM_ENGINE:
+        raise LLMError(f"Unknown LLM engine {effective_engine!r}: expected 'llm' or 'agent'")
+
     specs = _iter_provider_specs(config, task_type)
     if not specs:
         raise LLMError(
@@ -2229,6 +2579,46 @@ def llm_complete_structured(
         messages.append({"role": "system", "content": system_prompt})
     messages.append({"role": "user", "content": prompt})
 
+    effective_engine = resolve_llm_engine(config)
+    if effective_engine == AGENT_ENGINE:
+        llm_cfg: dict[str, Any] = config.get("llm", {}).get(task_type, {})
+        if not isinstance(llm_cfg, dict):
+            llm_cfg = {}
+        resolved_temp: float = (
+            temperature if temperature is not None else llm_cfg.get("temperature", 0.7)
+        )
+        resolved_max: int = (
+            max_tokens if max_tokens is not None else llm_cfg.get("max_tokens", 4096)
+        )
+        raw_answer = _agent_answer_text(
+            messages,
+            max_tokens=int(resolved_max),
+            temperature=float(resolved_temp),
+            json_mode=True,
+            stage=_agent_stage.get() or task_type,
+            response_format=response_format.__name__,
+        )
+        instance, _invalid_fields, error_detail = _tolerant_validate(
+            response_format, raw_answer
+        )
+        if instance is None:
+            raise LLMError(
+                f"Failed to parse agent answer as {response_format.__name__}: "
+                f"{error_detail or 'unknown validation error'}"
+            )
+        _record_structured_provenance(
+            finish_reason="stop",
+            attempt=1,
+            truncated=False,
+            max_tokens=int(resolved_max),
+            provider="agent",
+            model="agent/byom",
+            completion_tokens=None,
+        )
+        return instance
+    if effective_engine != LLM_ENGINE:
+        raise LLMError(f"Unknown LLM engine {effective_engine!r}: expected 'llm' or 'agent'")
+
     specs = _iter_provider_specs(config, task_type)
     if not specs:
         raise LLMError(
@@ -2303,3 +2693,60 @@ def llm_complete_structured(
     raise LLMError(
         f"LLM structured completion failed for all {len(specs)} provider(s): " + "; ".join(errors)
     )
+
+
+# ---------------------------------------------------------------------------
+# BYOM (#913) LLM call-site inventory
+# ---------------------------------------------------------------------------
+#
+# Choke-point call sites in this file (all route through the engine=agent
+# answer source before any provider/network work):
+#   - llm_complete (public text API; agent branch at ~2370)
+#   - llm_complete_structured_safe -> _structured_completion_with_fallback
+#     (agent branch at ~1863)
+#   - llm_complete_structured (public structured API; agent branch at ~2595)
+#   - _llm_chat_completion_with_retry (line 1340) -> chat.completions.create
+#     (line 1397), also used by _attempt_structured_repair (1669)
+#   - _llm_structured_completion_with_retry (line 1413) ->
+#     beta.chat.completions.parse (line 1458)
+#   - _build_client (OpenAI client factory; never reached under engine=agent)
+#
+# LLM-judge / LLM-dependent gates (consume agent answers under engine=agent;
+# AgentAnswerPending is BaseException so broad except Exception handlers in
+# these gates cannot silently skip or degrade them):
+#   - D1 gates/distribution/d1_wechat.py:145        rewrite
+#   - D2 gates/distribution/d2_twitter.py:157       rewrite
+#   - D3 gates/distribution/d3_zhihu.py:162         rewrite
+#   - D4 gates/distribution/d4_xiaohongshu.py:175   rewrite
+#   - D5 gates/distribution/d5_bilibili.py:162      rewrite
+#   - D6 gates/distribution/d6_youtube.py:239       rewrite
+#   - D7 gates/distribution/d7_tiktok.py:153        rewrite
+#   - P1 gates/sub_pipelines/p1_wechat.py:133       rewrite
+#   - P1 gates/sub_pipelines/p1_wechat.py:209       fact-check judge
+#   - P1 gates/sub_pipelines/p1_wechat.py:299       humanize
+#   - P2 gates/sub_pipelines/p2_twitter.py:196      thread format
+#   - P2 gates/sub_pipelines/p2_twitter.py:254      fact-check judge
+#   - P2 gates/sub_pipelines/p2_twitter.py:307      humanize
+#   - P3 gates/sub_pipelines/p3_newsletter.py:94    rewrite
+#   - P3 gates/sub_pipelines/p3_newsletter.py:135   review judge
+#   - P3 gates/sub_pipelines/p3_newsletter.py:175   humanize
+#   - P4 gates/sub_pipelines/p4_bilibili.py:188     rewrite
+#   - P4 gates/sub_pipelines/p4_bilibili.py:251     fact-check/review judge
+#   - P4 gates/sub_pipelines/p4_bilibili.py:307     humanize
+#   - Semantic judge: pipelines/review_pass.py:267,273 -> reviewer/rewriter
+#     (call sites 304,334,346; invoked from pipelines/draft_writer.py:235)
+#   - V1 vision judge: pipelines/vlm_client.py:206 (OpenAICompatVLMClient)
+#     and AgentVLMClient.judge_frame -> llm_client.agent_complete_messages,
+#     consumed by pipelines/vision_entries.py (V1 gates/vision_qa.py)
+#
+# Deterministic gates (no LLM call; untouched by engine=agent):
+#   G3 gates/brand_cta.py, G4 gates/wechat_checklist.py, G5 gates/html_hard.py,
+#   V0 gates/lint.py, V2 gates/pre_send_whisper.py, V4 gates/tts_brand_asset.py,
+#   V6 gates/subtitle_render.py, V7 gates/six_step_hard.py, H0
+#   gates/h0_human_review.py, L1 gates/publish_log_schema.py, L2/L3/L4.
+#
+# Content-chain / non-gate callers (same choke point, also covered):
+#   pipelines/draft_writer.py:214, pipelines/image_pipeline.py:181,
+#   pool/collector.py:236, pool/scorer.py:276, core/doctor.py:549,
+#   mcp/tools/quality.py:116, mcp/tools/strategy.py:147,321,
+#   mcp/tools/topics.py:303.

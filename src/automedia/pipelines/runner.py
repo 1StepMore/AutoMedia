@@ -836,13 +836,14 @@ def _run_pipeline(
     resume_project_id: str | None = None,
 ) -> PipelineResult:
     from automedia.core.config_loader import load_config
-    from automedia.core.llm_client import reset_usage_tracking
+    from automedia.core.llm_client import reset_agent_pending, reset_usage_tracking
     from automedia.core.logging import bind_correlation_id
     from automedia.core.project import Project
 
     start = time.monotonic()
     correlation_id = bind_correlation_id()
     reset_usage_tracking()
+    reset_agent_pending()
 
     if decision_mode is not None and decision_mode != "build":
         warnings.warn(
