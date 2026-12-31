@@ -50,6 +50,7 @@ def _clear_automedia_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for key in [k for k in os.environ if k.startswith("AUTOMEDIA_")]:
         monkeypatch.delenv(key, raising=False)
     _llm_client_module._provider_no_beta_api = {}
+    monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
 
 
 # ---------------------------------------------------------------------------

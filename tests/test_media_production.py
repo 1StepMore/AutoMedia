@@ -538,6 +538,7 @@ class TestEngineAvailabilityFallback:
         """把引擎解析器换成假实现，同时让所有 CLI 探测失败。"""
         resolver = _fake_engine_resolver(asr_text)
         chain_resolver = _fake_engine_chain_resolver(asr_text)
+        monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
         monkeypatch.setattr(shutil, "which", lambda _cmd, *args, **kwargs: None)
         monkeypatch.setattr(_ENGINE_PATH, resolver)
         monkeypatch.setattr(_AUDIO_ENGINE_PATH, chain_resolver)

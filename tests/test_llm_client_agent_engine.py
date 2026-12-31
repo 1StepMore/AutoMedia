@@ -45,10 +45,10 @@ def _wire_byom(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, P
     return plan, answers
 
 
-def test_engine_defaults_to_llm_and_env_switch(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_engine_defaults_to_agent_and_env_switch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(LLM_ENGINE_ENV, raising=False)
-    assert resolve_llm_engine({}) == "llm"
-    assert resolve_llm_engine({"llm": {"engine": "agent"}}) == "agent"
+    assert resolve_llm_engine({}) == "agent"
+    assert resolve_llm_engine({"llm": {"engine": "llm"}}) == "llm"
 
     monkeypatch.setenv(LLM_ENGINE_ENV, "agent")
     assert resolve_llm_engine({}) == "agent"
@@ -135,10 +135,10 @@ def test_structured_agent_answer_uses_normal_parse_path(
     assert not plan.exists()
 
 
-def test_default_engine_still_uses_live_provider(
+def test_explicit_llm_engine_uses_live_provider(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv(LLM_ENGINE_ENV, raising=False)
+    monkeypatch.setenv(LLM_ENGINE_ENV, "llm")
     plan = tmp_path / "plan.jsonl"
     monkeypatch.setenv(BYOM_PLAN_ENV, str(plan))
     monkeypatch.setenv(BYOM_ANSWERS_ENV, str(tmp_path / "answers.jsonl"))
