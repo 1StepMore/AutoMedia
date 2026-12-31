@@ -15,6 +15,11 @@ from typing import Any
 
 import pytest
 
+# Legacy tests mock the live LLM provider; keep them on the llm engine path
+# while src defaults to engine=agent (#915). Tests asserting the default must
+# clear this env var explicitly (monkeypatch.delenv).
+os.environ.setdefault("AUTOMEDIA_LLM_ENGINE", "llm")
+
 # ---------------------------------------------------------------------------
 # pytest hooks
 # ---------------------------------------------------------------------------
