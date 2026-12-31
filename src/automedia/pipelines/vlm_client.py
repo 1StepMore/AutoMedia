@@ -32,6 +32,7 @@ from structlog import get_logger
 log = get_logger(__name__)
 
 __all__ = [
+    "AgentVLMClient",
     "MockVLMClient",
     "OpenAICompatVLMClient",
     "VLMClient",
@@ -76,6 +77,20 @@ def _parse_verdict_json(raw: str) -> dict[str, Any] | None:
     except ValueError:
         return None
     return parsed if isinstance(parsed, dict) else None
+
+
+def _verdict_from_text(raw: str) -> dict[str, Any]:
+    """Turn a raw VLM answer text into the structured verdict dict."""
+    parsed = _parse_verdict_json(raw)
+    if parsed is None:
+        return {"related": False, "reason": f"unparseable VLM answer: {raw[:120]}"}
+    related = bool(parsed.get("related"))
+    reason = str(parsed.get("reason") or "")[:200]
+    verdict: dict[str, Any] = {"related": related, "reason": reason}
+    determinable = parsed.get("determinable")
+    if isinstance(determinable, bool):
+        verdict["determinable"] = determinable
+    return verdict
 
 
 class VLMClient(Protocol):
@@ -203,20 +218,50 @@ class OpenAICompatVLMClient:
                     "reason": "empty content from reasoning model (raise max_tokens)",
                     "determinable": False,
                 }
-        parsed = _parse_verdict_json(raw)
-        if parsed is None:
-            # No JSON object anywhere in the answer: treat as unusable rather
-            # than guessing a verdict.
-            return {"related": False, "reason": f"unparseable VLM answer: {raw[:120]}"}
-        related = bool(parsed.get("related"))
-        reason = str(parsed.get("reason") or "")[:200]
-        verdict: dict[str, Any] = {"related": related, "reason": reason}
-        determinable = parsed.get("determinable")
-        if isinstance(determinable, bool):
-            # 结构化「判不了」标记（#638）：旧模型不给该字段时保持缺省，
-            # 调用方走文本兜底，不会把"判不了"误记成"判不过"。
-            verdict["determinable"] = determinable
-        return verdict
+        return _verdict_from_text(raw)
+
+
+class AgentVLMClient:
+    """BYOM ``engine=agent`` backend for V1 frame judging (#913).
+
+    Consumes the single answer source in :mod:`automedia.core.llm_client`
+    (``answers.jsonl`` / ``plan.jsonl``) instead of calling a vision provider,
+    so the V1 judge gate runs instead of being silently skipped when no vision
+    key exists.
+    """
+
+    model_name = "agent/byom"
+
+    def __init__(self, max_tokens: int | None = None) -> None:
+        self._max_tokens = max_tokens
+
+    def judge_frame(self, image_path: str, narration: str) -> dict[str, Any]:
+        from automedia.core.llm_client import agent_complete_messages
+
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": _JUDGE_SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": f"Narration line: {narration}"},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"file://{os.path.abspath(image_path)}",
+                            "path": os.path.abspath(image_path),
+                        },
+                    },
+                ],
+            },
+        ]
+        raw = agent_complete_messages(
+            messages,
+            max_tokens=self._max_tokens if self._max_tokens is not None else 512,
+            temperature=0.0,
+            json_mode=True,
+            stage="vision",
+        )
+        return _verdict_from_text(raw)
 
 
 def create_vlm_client(config: dict[str, Any] | None = None) -> VLMClient | None:
@@ -228,11 +273,25 @@ def create_vlm_client(config: dict[str, Any] | None = None) -> VLMClient | None:
     """
     try:
         from automedia.core.config_loader import load_config
-        from automedia.core.llm_client import _build_client, resolve_extra_body
+        from automedia.core.llm_client import (
+            _build_client,
+            agent_engine_enabled,
+            resolve_extra_body,
+        )
 
         cfg = config or load_config()
         vision_cfg = cfg.get("llm", {}).get("vision", {})
         model = str(vision_cfg.get("model") or "").strip()
+        if agent_engine_enabled(cfg):
+            raw_max_tokens = vision_cfg.get("max_tokens")
+            agent_max: int | None = None
+            if (
+                isinstance(raw_max_tokens, int)
+                and not isinstance(raw_max_tokens, bool)
+                and raw_max_tokens > 0
+            ):
+                agent_max = raw_max_tokens
+            return AgentVLMClient(max_tokens=agent_max)
         if not model:
             return None
         provider = str(vision_cfg.get("provider") or "").strip()

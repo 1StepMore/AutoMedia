@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import inspect
+import json
+import os
 import shutil
 import sys
 import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict
-from typing import TYPE_CHECKING, Any
+from functools import wraps
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, TypeVar
 
 import typer
 import yaml
@@ -21,6 +28,18 @@ from automedia.cli.output import (
     output_text,
 )
 from automedia.cli.output_format import output_formatted_error, output_pipeline_error
+from automedia.core.env_overlay import env_lookup
+from automedia.core.llm_client import (
+    AGENT_ENGINE,
+    BYOM_ANSWERS_ENV,
+    BYOM_PLAN_ENV,
+    LLM_ENGINE_ENV,
+    AgentAnswerPending,
+    agent_provenance,
+    pending_answer_count,
+    reset_agent_pending,
+    resolve_llm_engine,
+)
 from automedia.core.paths import get_user_config_dir
 from automedia.core.platforms import PLATFORMS, platform_names
 from automedia.hitl.constants import HITL_DEFAULT_TIMEOUT_S
@@ -59,6 +78,94 @@ _MODEL_CONFIG_PATH = get_user_config_dir() / "model_config.yaml"
 #: typer/click usage error, 3 = awaiting human review (the run parked at a
 #: HITL gate — neither success nor failure).
 EXIT_AWAITING_REVIEW = 3
+
+#: BYOM (#913): engine=agent round ended with unanswered requests still in
+#: plan.jsonl — write answers and re-run the same command.
+EXIT_PENDING = 4
+
+_TA = TypeVar("_TA", bound=Callable[..., Any])
+
+
+@contextmanager
+def _byom_env(
+    engine: str | None,
+    plan: str | None,
+    answers: str | None,
+) -> Iterator[None]:
+    """Temporarily export BYOM engine/plan/answers env vars for the run."""
+    keys = (LLM_ENGINE_ENV, BYOM_PLAN_ENV, BYOM_ANSWERS_ENV)
+    previous = {k: os.environ.get(k) for k in keys}
+    try:
+        if engine is not None:
+            resolved_engine = engine.strip().lower()
+            if resolved_engine not in ("llm", "agent"):
+                raise ValueError(f"Unknown --engine {engine!r}: expected 'llm' or 'agent'")
+            os.environ[LLM_ENGINE_ENV] = resolved_engine
+        effective_engine = env_lookup(LLM_ENGINE_ENV, "").strip().lower()
+        byom_dir = Path.cwd() / ".automedia" / "byom"
+        if plan is not None:
+            os.environ[BYOM_PLAN_ENV] = plan
+        elif effective_engine == "agent" and not env_lookup(BYOM_PLAN_ENV, "").strip():
+            os.environ[BYOM_PLAN_ENV] = str(byom_dir / "plan.jsonl")
+        if answers is not None:
+            os.environ[BYOM_ANSWERS_ENV] = answers
+        elif effective_engine == "agent" and not env_lookup(BYOM_ANSWERS_ENV, "").strip():
+            os.environ[BYOM_ANSWERS_ENV] = str(byom_dir / "answers.jsonl")
+        reset_agent_pending()
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def _with_byom_env(func: _TA) -> _TA:
+    """Wrap a CLI callback so --engine/--plan/--answers scope the env vars."""
+
+    @wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:  # noqa: ANN401
+        try:
+            bound = inspect.signature(func).bind_partial(*args, **kwargs)
+        except TypeError:
+            bound = None
+        arguments = bound.arguments if bound is not None else kwargs
+        engine = arguments.get("engine")
+        plan = arguments.get("plan")
+        answers = arguments.get("answers")
+        with _byom_env(engine, plan, answers):
+            return func(*args, **kwargs)
+
+    return wrapper  # type: ignore[return-value]
+
+
+def _emit_pending(exc: BaseException) -> None:
+    """BYOM (#913): unanswered plan requests remain — pending line + exit 4."""
+    count = max(pending_answer_count(), 1)
+    typer.echo(f"pending={count}")
+    raise typer.Exit(code=EXIT_PENDING) from exc
+
+
+def _write_agent_provenance(project_dir: str | None) -> None:
+    """Write the BYOM provenance sidecar for agent-engine output (E2, #913)."""
+    if resolve_llm_engine() != AGENT_ENGINE:
+        return
+    prov = agent_provenance()
+    targets: list[Path] = [Path(str(prov["answers_path"])).parent / "prov.json"]
+    if project_dir:
+        sidecar = Path(project_dir) / "prov.json"
+        if sidecar not in targets:
+            targets.append(sidecar)
+    for prov_path in targets:
+        try:
+            prov_path.parent.mkdir(parents=True, exist_ok=True)
+            prov_path.write_text(
+                json.dumps(prov, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            continue
 
 #: Printed whenever a run parks at H0 without a human present.  It explains
 #: both why the run stopped (no blocking wait: non-interactive stdin, or
@@ -280,6 +387,8 @@ def _missing_llm_credentials() -> str | None:
     tests routinely point ``_MODEL_CONFIG_PATH`` at a temp dir and must never
     read this machine's credentials.
     """
+    if resolve_llm_engine() == AGENT_ENGINE:
+        return None
     raw = _load_model_config()
     if raw is None:
         return None
@@ -374,6 +483,7 @@ def _is_failure_status(status: str, allow_partial: bool) -> bool:
     return status == "partial" and not allow_partial
 
 
+@_with_byom_env
 def run_cmd(
     topic: str | None = typer.Option(None, "--topic", "-t", help="Content topic / subject."),
     topics: str | None = typer.Option(
@@ -503,6 +613,24 @@ def run_cmd(
         "--source-url",
         help="URL to fetch source content from. Content is loaded into the pipeline.",
     ),
+    engine: str | None = typer.Option(
+        None,
+        "--engine",
+        help=(
+            "LLM engine: 'llm' (default, live provider) or 'agent' (BYOM: "
+            "answer from --answers, record misses in --plan; exit 4 = pending)."
+        ),
+    ),
+    plan: str | None = typer.Option(
+        None,
+        "--plan",
+        help="BYOM plan JSONL path for engine=agent (default .automedia/byom/plan.jsonl).",
+    ),
+    answers: str | None = typer.Option(
+        None,
+        "--answers",
+        help="BYOM answers JSONL path for engine=agent (default .automedia/byom/answers.jsonl).",
+    ),
 ) -> None:
     """Run the full AutoMedia pipeline for a given topic and brand.
 
@@ -516,7 +644,7 @@ def run_cmd(
     passing `--project-id <id>`.
     """
 
-    if not _MODEL_CONFIG_PATH.is_file():
+    if not _MODEL_CONFIG_PATH.is_file() and resolve_llm_engine() != AGENT_ENGINE:
         output_error(
             f"Model config not found: {_MODEL_CONFIG_PATH}\n"
             "Run 'automedia init' first to create it.",
@@ -599,6 +727,8 @@ def run_cmd(
                         "error": result.error,
                     }
                 )
+            except AgentAnswerPending as exc:
+                _emit_pending(exc)
             except Exception as exc:
                 batch_results.append(
                     {
@@ -754,6 +884,8 @@ def run_cmd(
             block_on_hitl=(True if hitl_block else None),
             resume_project_id=project_id,
         )
+    except AgentAnswerPending as exc:
+        _emit_pending(exc)
     except Exception as exc:
         output_formatted_error(
             "Pipeline stopped",
@@ -764,6 +896,7 @@ def run_cmd(
         )
         raise typer.Exit(code=1) from exc
 
+    _write_agent_provenance(pipeline_result.project_dir)
     data: dict[str, Any] = {
         "status": pipeline_result.status,
         "project_id": pipeline_result.project_id,

@@ -17,7 +17,7 @@ from typing import Any, NamedTuple
 
 from structlog import get_logger
 
-from automedia.core.llm_client import llm_complete
+from automedia.core.llm_client import agent_stage, llm_complete
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
     SPEECH_RATE_MAX,
@@ -262,14 +262,15 @@ def _resolve_max_rounds(max_rounds: int, config: dict[str, Any] | None) -> int:
 def _llm_complete_with_retry(
     message: str, *, config: dict[str, Any] | None, system_prompt: str
 ) -> str:
-    try:
-        return llm_complete(message, config=config, system_prompt=system_prompt)
-    except Exception as exc:
-        if "429" not in str(exc):
-            raise
-        log.warning("review_pass.rate_limited", error=str(exc))
-        time.sleep(35)
-        return llm_complete(message, config=config, system_prompt=system_prompt)
+    with agent_stage("review_pass"):
+        try:
+            return llm_complete(message, config=config, system_prompt=system_prompt)
+        except Exception as exc:
+            if "429" not in str(exc):
+                raise
+            log.warning("review_pass.rate_limited", error=str(exc))
+            time.sleep(35)
+            return llm_complete(message, config=config, system_prompt=system_prompt)
 
 
 def review_and_revise(

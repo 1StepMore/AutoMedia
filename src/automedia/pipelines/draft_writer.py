@@ -18,7 +18,7 @@ from typing import Any
 from structlog import get_logger
 
 from automedia.core.layout import CONTENT
-from automedia.core.llm_client import LLMError, llm_complete
+from automedia.core.llm_client import LLMError, agent_stage, llm_complete
 from automedia.pipelines.review_pass import review_and_revise
 from automedia.prompts import load_prompt
 from automedia.prompts.draft_quality import (
@@ -210,11 +210,12 @@ def write_draft(gate_context: dict[str, Any]) -> Path:
 
     # Fail-closed: let LLMError propagate (no placeholder fallback).
     try:
-        content: str = llm_complete(
-            user_message,
-            config=config,
-            system_prompt=writer_prompt,
-        )
+        with agent_stage("draft"):
+            content: str = llm_complete(
+                user_message,
+                config=config,
+                system_prompt=writer_prompt,
+            )
     except LLMError:
         log.error("draft_writer.llm_failed", topic=topic)
         raise
