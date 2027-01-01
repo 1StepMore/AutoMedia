@@ -21,7 +21,7 @@ First file an AI coding agent reads. **Keep it small** — this is the map; deep
 
 ## 1. Project Overview
 - **Language:** Python 3.11+ · **License:** MIT · **Install:** `pip install -e ".[all]"` (full) · `pip install -e ".[mcp]"` (MCP only) · `pip install -e ".[dev]"` (dev set — omits `omni`).
-- **Install self-check:** `automedia doctor` — healthy = all rows ✓ incl. `llm_api yes API reachable`, exit 0; that row ✗ = no usable key → §11b ladder.
+- **Install self-check:** `automedia doctor` — healthy = all rows ✓, exit 0. The llm_api row is engine-aware: the default agent engine reports `n/a (agent engine — no key needed)`; only `--engine llm` / `AUTOMEDIA_LLM_ENGINE=llm` requires `llm_api yes API reachable`, and that row ✗ = no usable key → §11b ladder.
 - Sizes (LOC/file counts) and Windows prerequisites: single source [README.md](README.md).
 
 ## 2. Three Entry Points

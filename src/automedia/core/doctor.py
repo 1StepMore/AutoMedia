@@ -55,6 +55,10 @@ logger = structlog.get_logger(__name__)
 _LLM_PROBE_TIMEOUT_S = 15.0
 _LLM_PROBE_MAX_ATTEMPTS = 1
 
+# Under the default ``agent`` engine there is no provider API key to probe;
+# the row is reported healthy with this status.
+_AGENT_ENGINE_STATUS = "n/a (agent engine — no key needed)"
+
 # ``hyperframes browser path`` is a local lookup; bound it so a wedged process
 # cannot hang ``automedia doctor``.
 _HYPERFRAMES_BROWSER_TIMEOUT_S = 15.0
@@ -443,17 +447,51 @@ class Doctor:
         return True, None
 
     @staticmethod
+    def _resolve_llm_engine() -> str:
+        """Resolve the active LLM engine with the same precedence as ``run``."""
+        from automedia.core.llm_client import resolve_llm_engine
+
+        config: dict[str, Any] | None = None
+        try:
+            from automedia.core.config_loader import load_config
+
+            config = load_config()
+        except Exception:
+            config = None
+        return resolve_llm_engine(config)
+
+    @staticmethod
     def _check_llm_api() -> tuple[bool, str | None]:
         """Run the LLM connectivity probe under a hard wall-clock cap.
 
-        :meth:`_probe_llm_api` does the actual work; this wrapper executes it
-        on a daemon thread and waits at most ``_LLM_PROBE_TIMEOUT_S`` for the
-        result.  The per-request socket timeout alone is not a wall-clock
+        The default ``agent`` engine needs no provider key, so no network probe
+        is issued and the row is reported healthy.  Under ``llm`` the probe
+        runs in a daemon thread and waits at most ``_LLM_PROBE_TIMEOUT_S`` for
+        the result.  The per-request socket timeout alone is not a wall-clock
         guarantee: SDK-side retries, lazy imports, and provider-chain walks can
         each add time on top of it (#757, #782).  A daemon thread is used on
         purpose — a non-daemon worker (or a joined ``ThreadPoolExecutor``)
         would keep the ``doctor`` process alive after the budget expired.
         """
+        from automedia.core.llm_client import AGENT_ENGINE
+
+        if Doctor._resolve_llm_engine() == AGENT_ENGINE:
+            # No provider probe under ``agent``, but config corruption (#208)
+            # must still surface instead of being masked by the engine mode.
+            from automedia.core.config_loader import load_config
+
+            try:
+                config = load_config()
+            except Exception as exc:
+                msg = str(exc).strip()
+                if len(msg) > 120:
+                    msg = msg[:117] + "..."
+                return False, msg or "config load failed"
+            config_ok, config_message = Doctor._check_llm_config_corruption(config)
+            if not config_ok:
+                return False, config_message
+            return True, _AGENT_ENGINE_STATUS
+
         # Pre-warm the SDK import before starting the clock (#847): a cold
         # ``import openai`` can take >10 s on a slow filesystem, which would
         # otherwise eat most of the budget and make the probe time out even
@@ -467,24 +505,52 @@ class Doctor:
             if not outcome.set_running_or_notify_cancel():
                 return
             try:
-                outcome.set_result(Doctor._probe_llm_api())
+                result = Doctor._probe_llm_api()
             except Exception as exc:
-                # Forwarded to the caller thread by ``outcome.result()``.
-                outcome.set_exception(exc)
+                msg = str(exc).strip()
+                if len(msg) > 120:
+                    msg = msg[:117] + "..."
+                result = (False, msg or "LLM API probe failed")
+            try:
+                outcome.set_result(result)
+            except concurrent.futures.InvalidStateError:
+                # The caller already hit the wall-clock cap and cancelled the
+                # future; never let a late worker exception escape the thread.
+                return
 
         threading.Thread(target=_run, name="doctor-llm-probe", daemon=True).start()
         try:
             return outcome.result(timeout=_LLM_PROBE_TIMEOUT_S)
         except concurrent.futures.TimeoutError:
-            if outcome.done():
-                # The worker itself raised TimeoutError: a real failure result,
-                # not the probe budget expiring.
-                raise
             outcome.cancel()
             return False, (
                 f"LLM API probe timed out after {_LLM_PROBE_TIMEOUT_S:.0f}s "
                 "(wall-clock cap; the provider did not answer)"
             )
+
+    @staticmethod
+    def _check_llm_config_corruption(config: dict[str, Any]) -> tuple[bool, str | None]:
+        """Check the resolved model config for empty providers / broken fallbacks."""
+        from automedia.core.config_loader import explicitly_empty_llm_provider_slot
+
+        # File-layer corruption check (#208/#467): an explicitly blank
+        # ``provider`` written into model_config.yaml must be named even when
+        # the AUTOMEDIA_LLM_* environment layer overrides the resolved config
+        # — the env rescue masks the corruption until the env disappears.
+        file_slot = explicitly_empty_llm_provider_slot()
+        if file_slot is not None:
+            slot, path = file_slot
+            return False, (
+                f"llm.{slot}.provider is empty in {path} — set a real provider "
+                "(e.g. openai, deepseek) in model_config.yaml or via the "
+                "AUTOMEDIA_* credential env vars; an empty provider resolves "
+                "to nothing at runtime."
+            )
+
+        chain_ok, chain_message = Doctor._check_llm_chain(config)
+        if not chain_ok:
+            return False, chain_message
+        return True, None
 
     @staticmethod
     def _probe_llm_api() -> tuple[bool, str | None]:
@@ -504,6 +570,11 @@ class Doctor:
         dry-run built by :meth:`_check_llm_chain` so an unusable fallback is
         reported instead of silently dropped.
         """
+        from automedia.core.llm_client import AGENT_ENGINE
+
+        if Doctor._resolve_llm_engine() == AGENT_ENGINE:
+            return True, _AGENT_ENGINE_STATUS
+
         try:
             import openai  # noqa: F401  # LLM client SDK from the [openai] extra
 
@@ -511,10 +582,7 @@ class Doctor:
         except ImportError:
             return False, 'openai SDK not installed: pip install -e ".[openai]"'
 
-        from automedia.core.config_loader import (
-            explicitly_empty_llm_provider_slot,
-            load_config,
-        )
+        from automedia.core.config_loader import load_config
 
         try:
             config = load_config()
@@ -527,23 +595,9 @@ class Doctor:
         if _is_fake_mode(config):
             return False, "fake LLM mode active — provider API not contacted"
 
-        # File-layer corruption check (#208/#467): an explicitly blank
-        # ``provider`` written into model_config.yaml must be named even when
-        # the AUTOMEDIA_LLM_* environment layer overrides the resolved config
-        # — the env rescue masks the corruption until the env disappears.
-        file_slot = explicitly_empty_llm_provider_slot()
-        if file_slot is not None:
-            slot, path = file_slot
-            return False, (
-                f"llm.{slot}.provider is empty in {path} — set a real provider "
-                "(e.g. openai, deepseek) in model_config.yaml or via the "
-                "AUTOMEDIA_* credential env vars; an empty provider resolves "
-                "to nothing at runtime."
-            )
-
-        chain_ok, chain_message = Doctor._check_llm_chain(config)
-        if not chain_ok:
-            return False, chain_message
+        config_ok, config_message = Doctor._check_llm_config_corruption(config)
+        if not config_ok:
+            return False, config_message
 
         try:
             llm_complete(
