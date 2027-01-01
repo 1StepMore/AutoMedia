@@ -83,7 +83,7 @@ missing tool degrades quality, it does not have to stop you:
 | hyperframes / Chrome | no HTML-motion video | ffmpeg slideshow fallback (static frames) |
 | edge-tts CLI / Piper | no narration | video renders silent; fix by installing either TTS |
 | Whisper | no source-audio transcription | only matters when ingesting audio/video sources |
-| LLM key | **hard stop** | no fallback — it is the one true requirement |
+| LLM key (`--engine llm`) | **hard stop** | no fallback — required only in `llm` engine; the default `agent` engine needs no key (`doctor` shows `llm_api` as n/a) |
 
 Exit-code honesty: `automedia doctor` exits 1 when **any** row is missing,
 even tools your tier never uses. Read the table; the exit code is the strict

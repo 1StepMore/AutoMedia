@@ -380,7 +380,7 @@ export AUTOMEDIA_LLM_BASE_URL=http://127.0.0.1:8787/v1   # any OpenAI-compatible
 export AUTOMEDIA_LLM_API_KEY=<key-for-that-endpoint>
 ```
 
-`automedia doctor` reports whether a real model is reachable. **When the call
+Under the default agent engine `automedia doctor` reports the llm_api row as `n/a (agent engine — no key needed)` and does not probe a provider. With `--engine llm` (or `AUTOMEDIA_LLM_ENGINE=llm`) it reports whether a real model is reachable. **When the call
 itself fails** — the case past "no key configured":
 
 | What you see | Meaning | What to do |
