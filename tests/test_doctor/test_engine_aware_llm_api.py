@@ -143,6 +143,65 @@ class TestEngineAwareLlmApi:
         assert status == "API reachable"
 
 
+class TestEngineAwareVisionSlot:
+    def test_agent_engine_without_vision_config_is_healthy(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given the default agent engine and no vision slot, when the check
+        runs, then it reports healthy n/a instead of a missing-model error."""
+        monkeypatch.delenv("AUTOMEDIA_LLM_ENGINE", raising=False)
+        _patch_load_config(monkeypatch, _healthy_config())
+
+        installed, status = Doctor._check_vision_slot(_healthy_config())
+
+        assert installed is True
+        assert status == _AGENT_ENGINE_STATUS
+
+    def test_agent_engine_still_reports_empty_provider_corruption(
+        self, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given an empty provider in the file layer, when the vision check
+        runs under the agent engine, then the corruption is still reported."""
+        monkeypatch.delenv("AUTOMEDIA_LLM_ENGINE", raising=False)
+        model_config = tmp_path / "model_config.yaml"
+        model_config.write_text(
+            "llm:\n  text_generation:\n    provider: ''\n    model: m\n",
+            encoding="utf-8",
+        )
+        corrupt = {"llm": {"text_generation": {"provider": "", "model": "m"}}}
+        _patch_load_config(monkeypatch, corrupt)
+
+        installed, status = Doctor._check_vision_slot(corrupt)
+
+        assert installed is False
+        assert "provider is empty" in (status or "")
+
+    def test_llm_engine_without_vision_model_still_fails(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given the llm engine, when no vision model is configured, then the
+        original missing-vision-model failure applies unchanged."""
+        monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
+
+        installed, status = Doctor._check_vision_slot(_healthy_config())
+
+        assert installed is False
+        assert "no vision model configured" in (status or "")
+
+    def test_llm_engine_with_vision_model_is_healthy(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given the llm engine, when a distinct vision model is configured,
+        then the original success path applies unchanged."""
+        monkeypatch.setenv("AUTOMEDIA_LLM_ENGINE", "llm")
+        config = _healthy_config(vision={"provider": "zhipu", "model": "glm-4v-flash"})
+
+        installed, status = Doctor._check_vision_slot(config)
+
+        assert installed is True
+        assert status == "zhipu/glm-4v-flash"
+
+
 class TestProbeExceptionDoesNotEscape:
     def test_probe_exception_becomes_failure_result(
         self, monkeypatch: pytest.MonkeyPatch

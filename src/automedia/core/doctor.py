@@ -628,7 +628,30 @@ class Doctor:
         Purely heuristic on the model-identity case: some models are both text
         and multimodal (e.g. ``gpt-4o``), so the message asks the operator to
         confirm image-input support rather than asserting impossibility.
+
+        Under the default ``agent`` engine no provider key is needed, so the
+        row is reported healthy with the same n/a status as ``llm_api`` (#923);
+        config corruption (#208) still surfaces instead of being masked.
         """
+        from automedia.core.llm_client import AGENT_ENGINE
+
+        if Doctor._resolve_llm_engine() == AGENT_ENGINE:
+            # No provider key under ``agent``, but config corruption (#208)
+            # must still surface instead of being masked by the engine mode.
+            from automedia.core.config_loader import load_config
+
+            try:
+                resolved = load_config()
+            except Exception as exc:
+                msg = str(exc).strip()
+                if len(msg) > 120:
+                    msg = msg[:117] + "..."
+                return False, msg or "config load failed"
+            config_ok, config_message = Doctor._check_llm_config_corruption(resolved)
+            if not config_ok:
+                return False, config_message
+            return True, _AGENT_ENGINE_STATUS
+
         llm_cfg = config.get("llm") or {}
         vision_cfg = llm_cfg.get("vision") or {}
         vision_model = str(vision_cfg.get("model") or "").strip()
