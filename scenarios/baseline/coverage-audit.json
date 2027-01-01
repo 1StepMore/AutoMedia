@@ -2,87 +2,87 @@
   "allowlist": {
     "active": [
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "run_validation_suite",
         "owner": "validation-maintainer",
         "reason": "Cannot be success-called without recursion (R-09); boundary-only by design.",
         "surface": "mcp"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "G3",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "gates"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "H0",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "gates"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "P1",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "gates"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "P2",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "gates"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "P3",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "gates"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "P4",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "gates"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "auto",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "modes"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "qa_only",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "modes"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "repurpose",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "modes"
       },
       {
-        "expires": "2026-12-31",
+        "expires": "2027-01-31",
         "name": "social-thread",
         "owner": "validation-maintainer",
-        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; review at expiry.",
+        "reason": "N3 (owner-approved 2026-12-24): proving journey deleted with frozen LLM gates (PR #868); surface stays declared; renewed at 2027-01-01 expiry review (still no proving journey for the frozen surface); next review at expiry.",
         "surface": "modes"
       }
     ],
     "expired": [],
     "path": "scenarios/boundary_only_allowlist.yml",
-    "release": "wave2",
-    "reviewed": "2026-12-24",
+    "release": "wave3",
+    "reviewed": "2027-01-01",
     "version": 1
   },
   "allowlisted": {
@@ -501,7 +501,7 @@
   ],
   "evidence_confidence": null,
   "evidence_run": null,
-  "generated_at": "2026-12-23T18:15:02.791786+00:00",
+  "generated_at": "2027-01-01T08:06:27.158221+00:00",
   "input_missing_keys": {
     "V6": [
       "avg_brightness",
@@ -1124,3 +1124,4 @@
     "video_only"
   ]
 }
+
