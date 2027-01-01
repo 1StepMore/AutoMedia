@@ -280,7 +280,7 @@ class Doctor:
         always visible. Returns ``(installed, version_message)``.
         """
         try:
-            result = subprocess.run(  # noqa: S603 — trusted internal command
+            result = subprocess.run(
                 [
                     sys.executable,
                     "-c",
