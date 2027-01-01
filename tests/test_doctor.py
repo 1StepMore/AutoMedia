@@ -21,6 +21,13 @@ def doctor() -> Doctor:
     return Doctor()
 
 
+@pytest.fixture(autouse=True)
+def _isolate_faster_whisper():
+    """Keep legacy CLI-resolution tests independent of installed extras."""
+    with patch.object(Doctor, "_check_faster_whisper", return_value=(False, None)):
+        yield
+
+
 # ===================================================================
 # Tests
 # ===================================================================

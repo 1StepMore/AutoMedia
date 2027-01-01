@@ -12,6 +12,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Any
@@ -90,9 +91,9 @@ _INSTALL_INSTRUCTIONS: dict[str, dict[str, str]] = {
         "Windows": "winget install ffmpeg  # or: scoop install ffmpeg",
     },
     "whisper": {
-        "Linux": "pip install faster-whisper",
-        "Darwin": "pip install faster-whisper",
-        "Windows": "pip install faster-whisper",
+        "Linux": 'pip install -e ".[asr-faster]"',
+        "Darwin": 'pip install -e ".[asr-faster]"',
+        "Windows": 'pip install -e ".[asr-faster]"',
     },
     "edge-tts": {
         "Linux": "pip install edge-tts",
@@ -264,6 +265,39 @@ class Doctor:
         except (FileNotFoundError, subprocess.TimeoutExpired):
             pass
         return None
+
+    @staticmethod
+    def _check_faster_whisper() -> tuple[bool, str | None]:
+        """Check whether ``faster_whisper`` is importable (#925).
+
+        The product's default ASR engine imports ``faster_whisper``
+        (``asr_faster_whisper``); it ships no ``whisper`` CLI, so probing only
+        the openai-whisper binary reported a false missing dependency after
+        installing the README-recommended ``.[asr-faster]`` extra.
+
+        Runs the probe with the *same* interpreter running doctor
+        (``sys.executable``) so a package installed into the active venv is
+        always visible. Returns ``(installed, version_message)``.
+        """
+        try:
+            result = subprocess.run(  # noqa: S603 — trusted internal command
+                [
+                    sys.executable,
+                    "-c",
+                    "import faster_whisper; print(faster_whisper.__version__)",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False, None
+        if result.returncode != 0:
+            return False, None
+        version = (result.stdout or "").strip().splitlines()
+        if not version:
+            return False, None
+        return True, f"faster-whisper {version[0]}"
 
     @staticmethod
     def _comfyui_endpoint_config() -> dict[str, str]:
@@ -944,6 +978,20 @@ class Doctor:
                     }
                 )
                 continue
+
+            # --- Whisper accepts faster_whisper (no CLI) or openai-whisper ---
+            if name == "whisper":
+                fw_ok, fw_version = self._check_faster_whisper()
+                if fw_ok:
+                    results.append(
+                        {
+                            "name": name,
+                            "installed": True,
+                            "version": fw_version,
+                            "path": sys.executable,
+                        }
+                    )
+                    continue
 
             # --- Standard CLI-based check ---------------------------------
             path = self._resolve_path(name)
